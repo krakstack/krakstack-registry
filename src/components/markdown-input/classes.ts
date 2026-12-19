@@ -1,5 +1,5 @@
 export const markdownInputClasses = {
-  root: "not-prose relative rounded-lg border bg-background text-foreground",
+  root: "not-prose relative rounded-lg border bg-background text-foreground transition-[border-color,box-shadow] has-[>[role=textbox]:focus-visible]:border-ring has-[>[role=textbox]:focus-visible]:ring-3 has-[>[role=textbox]:focus-visible]:outline-hidden",
   toolbar:
     "flex flex-wrap items-center gap-1 rounded-t-lg border-b bg-muted/25 p-1.5",
   group: "flex items-center gap-0.5",
@@ -17,7 +17,7 @@ export const markdownInputClasses = {
   codeLanguageChevron:
     "pointer-events-none absolute end-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground forced-colors:hidden",
   floating:
-    "fixed inset-auto z-50 m-0 max-w-[calc(100vw-0.5rem)] items-center gap-0.5 overflow-visible rounded-md border bg-popover p-1 text-popover-foreground shadow-md open:flex",
+    "fixed inset-auto z-50 m-0 max-w-[calc(100vw-0.5rem)] items-center gap-0.5 overflow-visible rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md open:flex",
   menu: "fixed inset-auto z-50 m-0 max-h-64 w-60 max-w-[calc(100vw-0.5rem)] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
   menuQuery: "truncate border-b px-2 py-1 text-xs text-muted-foreground",
   variableToken: "ml-auto min-w-0 truncate text-xs text-muted-foreground",
@@ -31,7 +31,7 @@ export const markdownInputClasses = {
   slashHint:
     "pointer-events-none absolute -translate-y-1/2 text-base leading-relaxed text-muted-foreground select-none",
   surface:
-    "relative min-h-36 px-4 py-3 text-base leading-relaxed wrap-break-word whitespace-pre-wrap outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring " +
+    "relative min-h-36 px-4 py-3 text-base leading-relaxed wrap-break-word whitespace-pre-wrap outline-none " +
     "before:pointer-events-none before:absolute before:start-4 before:top-3 before:text-muted-foreground before:content-[attr(data-placeholder)] " +
     "has-[[data-heading-placeholder]]:before:hidden " +
     "[&_[data-heading-placeholder]]:relative [&_[data-heading-placeholder]]:before:pointer-events-none [&_[data-heading-placeholder]]:before:absolute [&_[data-heading-placeholder]]:before:start-0 [&_[data-heading-placeholder]]:before:top-0 [&_[data-heading-placeholder]]:before:text-muted-foreground [&_[data-heading-placeholder]]:before:content-[attr(data-heading-placeholder)/''] " +

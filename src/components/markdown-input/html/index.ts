@@ -237,7 +237,9 @@ export const MarkdownInput = Html.component({
       });
     };
     return h.div
-      .class(`${classes.root} ${classes.codeHeaderHtml} ${className ?? ""}`)
+      .class(
+        `${classes.root} ${classes.codeHeaderHtml} has-[>[role=textbox]:focus-visible]:ring-ring/20 ${className ?? ""}`,
+      )
       .attr("data-slot", "markdown-input")
       .children(
         !!groups.length &&

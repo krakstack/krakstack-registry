@@ -255,7 +255,7 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
   return (
     <div
       data-slot="markdown-input"
-      className={`${classes.root} ${classes.codeHeaderReact} ${className ?? ""}`}
+      className={`${classes.root} ${classes.codeHeaderReact} has-[>[role=textbox]:focus-visible]:ring-ring/50 ${className ?? ""}`}
     >
       {!!groups.length && (
         <div
