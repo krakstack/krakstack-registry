@@ -96,7 +96,7 @@
         "@types/nodemailer": "^8.0.1",
         "@types/sanitize-html": "2.16.2",
         "effect": "4.2.1",
-        "nodemailer": "^9.0.6",
+        "nodemailer": "^10.1.4",
         "typescript": "7.0.1-rc",
         "vitest": "^5.0.3",
       },
@@ -112,7 +112,7 @@
         "cn": "^0.3.0",
         "effect": "^4.1.0",
         "lucide-react": "^1.18.0",
-        "nodemailer": "^9.0.6",
+        "nodemailer": "^10.1.4",
         "react": "^19.2.0",
         "react-dom": "^19.2.0",
       },
@@ -1568,7 +1568,7 @@
 
     "node-releases": ["node-releases@2.0.48", "", {}, "sha512-1uz8041X6LoI6ZSdZacM9lVY28vuzDlSKitnpbSNK0RfKoIJkX29NBPVEFXhnuSuEOA9Ww0xnPJ+ILWbGAv8DA=="],
 
-    "nodemailer": ["nodemailer@9.0.6", "", {}, "sha512-IQUGFdhdGwI9+AWX+FpUt4DLmvFaOjTMEoneTIWX/RXxuy1TdenPwWrvFMSfLkPKl+HQEXWuSAxEMMbPYXtBmg=="],
+    "nodemailer": ["nodemailer@10.6.7", "", {}, "sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ=="],
 
     "npm-run-path": ["npm-run-path@6.0.0", "", { "dependencies": { "path-key": "^4.0.0", "unicorn-magic": "^0.3.0" } }, "sha512-9qny7Z9DsQU8Ou39ERsPU4OZQlSTP47ShQzuKZ6PRXpYLtIFgl/DEBYEXKlvcEa+9tHVcK8CF81Y2V72qaZhWA=="],
 
