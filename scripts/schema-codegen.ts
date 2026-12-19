@@ -74,7 +74,7 @@ export const schemaCodegen = () => {
           );
         },
         catch: (cause) =>
-          new GenerationError({ message: `${origin} (${name}): ${cause}` }),
+          new GenerationError({ message: `${origin} (${name}): ${String(cause)}` }),
       }),
     addGroup: (
       [first, ...rest]: readonly [SchemaRoot, ...SchemaRoot[]],
@@ -123,7 +123,7 @@ export const schemaCodegen = () => {
         },
         catch: (cause) =>
           new GenerationError({
-            message: `Schema group beginning with ${first.name}: ${cause}`,
+            message: `Schema group beginning with ${first.name}: ${String(cause)}`,
           }),
       }),
     types: () => types.print(),

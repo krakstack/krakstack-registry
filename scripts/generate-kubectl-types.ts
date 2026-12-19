@@ -186,7 +186,8 @@ export const generateKubectlTypes = Effect.fnUntraced(function* <E, R>(
       );
       return yield* Effect.try({
         try: () => binding(path, markdown),
-        catch: (cause) => new GenerationError({ message: `${path}: ${cause}` }),
+        catch: (cause) =>
+          new GenerationError({ message: `${path}: ${String(cause)}` }),
       });
     }),
     { concurrency: 12 },

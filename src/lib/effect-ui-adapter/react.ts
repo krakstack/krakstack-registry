@@ -185,8 +185,12 @@ const useView = <
 >(
   component: ModelComponent<Name, Props, Model, Msg, Events, Queries>,
   props: NoInfer<Props>,
-  options: ModelOptions & { readonly onEmit?: (event: Events) => void } = {},
+  options: ModelOptions & {
+    readonly instanceKey?: string;
+    readonly onEmit?: (event: Events) => void;
+  } = {},
 ) => {
+  const { instanceKey } = options;
   const contextLog = useContext(ModelMessageLogContext);
   const messageLog =
     options.messageLog ??
@@ -194,10 +198,12 @@ const useView = <
   const [store] = useState(() => {
     const initial = {
       component,
+      instanceKey,
       value: { model: component.init(props).model, queries: undefined },
     };
     let snapshot: {
       component: typeof component;
+      instanceKey: string | undefined;
       value: Snapshot<Model, Queries>;
     } = initial;
     const listeners = new Set<() => void>();
@@ -210,9 +216,14 @@ const useView = <
       },
       getSnapshot: () => snapshot,
       getServerSnapshot: () => initial,
-      publish: (owner: typeof component, next: Snapshot<Model, Queries>) => {
+      publish: (
+        owner: typeof component,
+        key: string | undefined,
+        next: Snapshot<Model, Queries>,
+      ) => {
         if (
           owner === snapshot.component &&
+          key === snapshot.instanceKey &&
           "model" in snapshot.value &&
           "model" in next &&
           Object.is(snapshot.value.model, next.model) &&
@@ -221,12 +232,13 @@ const useView = <
           return;
         if (
           owner === snapshot.component &&
+          key === snapshot.instanceKey &&
           "error" in snapshot.value &&
           "error" in next &&
           snapshot.value.error === next.error
         )
           return;
-        snapshot = { component: owner, value: next };
+        snapshot = { component: owner, instanceKey: key, value: next };
         listeners.forEach((listener) => listener());
       },
     };
@@ -238,7 +250,7 @@ const useView = <
   );
   // The previous instance can still be mounted until React runs effect cleanup.
   const snapshot =
-    current.component === component
+    current.component === component && current.instanceKey === instanceKey
       ? current.value
       : { model: component.init(props).model, queries: undefined };
   const committed = useRef(props);
@@ -246,40 +258,47 @@ const useView = <
   const runtime = useRef<
     | {
         component: typeof component;
+        instanceKey: string | undefined;
         mounted: ModelRuntime<Props, Msg>;
       }
     | undefined
   >(undefined);
   const send = useCallback(
     (message: Msg) => {
-      if (runtime.current?.component === component)
+      if (
+        runtime.current?.component === component &&
+        runtime.current.instanceKey === instanceKey
+      )
         runtime.current.mounted.send(message);
     },
-    [component],
+    [component, instanceKey],
   );
 
   useLayoutEffect(() => {
     onEmit.current = options.onEmit;
     committed.current = props;
-    if (runtime.current?.component === component)
+    if (
+      runtime.current?.component === component &&
+      runtime.current.instanceKey === instanceKey
+    )
       runtime.current.mounted.setProps(props);
-  }, [component, props, options.onEmit]);
+  }, [component, instanceKey, props, options.onEmit]);
 
   useEffect(() => {
     if (messageLog === null) return;
     const mounted = mountModel(
       component,
       committed.current,
-      (snapshot) => store.publish(component, snapshot),
+      (snapshot) => store.publish(component, instanceKey, snapshot),
       messageLog,
       (event) => onEmit.current?.(event),
     );
-    runtime.current = { component, mounted };
+    runtime.current = { component, instanceKey, mounted };
     return () => {
       runtime.current = undefined;
       mounted.dispose();
     };
-  }, [component, messageLog, store]);
+  }, [component, instanceKey, messageLog, store]);
 
   if ("error" in snapshot) throw snapshot.error;
   return { model: snapshot.model, queries: snapshot.queries, send };
@@ -290,11 +309,18 @@ const useCommandBinding = <Args extends unknown[], Result, Binding>(
   callback: (...args: Args) => Result,
   bind: (run: (...args: Args) => Result) => Binding,
 ): Binding => {
-  const current = useRef(callback);
+  const [{ binding, update }] = useState(() => {
+    let current = callback;
+    return {
+      binding: bind((...args) => current(...args)),
+      update: (next: typeof callback) => {
+        current = next;
+      },
+    };
+  });
   useLayoutEffect(() => {
-    current.current = callback;
-  }, [callback]);
-  const [binding] = useState(() => bind((...args) => current.current(...args)));
+    update(callback);
+  }, [callback, update]);
   return binding;
 };
 

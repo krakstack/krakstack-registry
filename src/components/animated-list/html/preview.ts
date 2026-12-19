@@ -17,15 +17,15 @@ const Reverse = Html.ref("AnimatedListPreviewReverse", "button");
 const Message = UiSchema.TaggedEnum({
   Added: {},
   Reversed: {},
-  Removed: { item: Schema.Number },
-  Reordered: { items: Schema.Array(Schema.Number) },
+  Removed: { item: Schema.Finite },
+  Reordered: { items: Schema.Array(Schema.Finite) },
 });
 
 export const Preview = Html.component({
   name: "AnimatedListPreview",
   model: Schema.Struct({
-    next: Schema.Number,
-    items: Schema.Array(Schema.Number),
+    next: Schema.Finite,
+    items: Schema.Array(Schema.Finite),
   }),
   message: Message,
 }).make({

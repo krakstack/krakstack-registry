@@ -3361,10 +3361,7 @@ const DataTableBody = <TData extends RowData>({
   const model = deriveModel(store);
   const fields = getActiveGrouping(store);
   const rows = model.pageRows;
-  const sections = useMemo(
-    () => groupDataTableRows(rows, fields),
-    [rows, fields],
-  );
+  const sections = groupDataTableRows(rows, fields);
   const colSpan =
     model.visibleColumns.length +
     (store.config.features.selection ? 1 : 0) +

@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Struct } from "effect";
 import { AssetsClient } from "./index.js";
 import { AssetList } from "./library.js";
 export {
@@ -16,8 +16,8 @@ export type {
 export const assetListLayer = AssetList.toLayer(
   Effect.gen(function* () {
     const client = yield* AssetsClient;
-    return ({ scopeKey: _, showFiles, ...query }) =>
-      client.assets.list({ query }).pipe(
+    return (args) =>
+      client.assets.list({ query: Struct.omit(args, ["scopeKey", "showFiles"]) }).pipe(
         Effect.mapError((error) =>
           error._tag === "Unauthorized"
             ? "unauthorized"
@@ -26,11 +26,11 @@ export const assetListLayer = AssetList.toLayer(
               : "unavailable",
         ),
         Effect.map((page) =>
-          showFiles
+          args.showFiles
             ? page
             : {
                 ...page,
-                items: page.items.map(({ url: _, ...item }) => item),
+                items: page.items.map((item) => Struct.omit(item, ["url"])),
               },
         ),
       );

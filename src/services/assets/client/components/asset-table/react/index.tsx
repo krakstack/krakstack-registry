@@ -88,7 +88,7 @@ const ConnectedAssetTable = ({
   // Only restart the read when its grants change; management commands stay mounted.
   const library = useMemo(
     () => libraryModel.pipe(Component.provide(runtime.layer)),
-    [runtime, canList, showFiles],
+    [runtime],
   );
   const component = useMemo(
     () =>
@@ -99,7 +99,9 @@ const ConnectedAssetTable = ({
       ),
     [runtime],
   );
-  const { queries } = React.useView(library, { access });
+  const { queries } = React.useView(library, { access }, {
+    instanceKey: JSON.stringify([access.scopeKey, canList, showFiles]),
+  });
   const { model, send } = React.useView(component, {});
   const result = queries?.library ?? AsyncResult.initial();
   const locale = useKrakstackLocale(props.locale);

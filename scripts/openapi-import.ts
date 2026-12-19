@@ -120,7 +120,7 @@ export const importOpenApiSchema = (
         try {
           parsed = decodeSchemaObject(node);
         } catch (cause) {
-          throw new Error(`${location}: ${cause}`);
+          throw new Error(`${location}: ${String(cause)}`);
         }
         if (parsed.$ref !== undefined) {
           // OpenAPI 3.0 Reference Objects ignore siblings. Use allOf for a
@@ -145,7 +145,7 @@ export const importOpenApiSchema = (
               `${location}/${pointerToken(key)}: unsupported OpenAPI keyword ${key}`,
             );
         }
-        const converted = { ...node };
+        const converted = Object.fromEntries(Object.entries(node));
         if (parsed.properties) {
           converted.properties = Object.fromEntries(
             Object.entries(parsed.properties).map(([key, child]) => [
@@ -181,5 +181,6 @@ export const importOpenApiSchema = (
         definitions: Object.fromEntries(definitions),
       } satisfies JsonSchema.Document<"draft-2020-12">;
     },
-    catch: (cause) => new OpenApiImportError({ message: `${name}: ${cause}` }),
+    catch: (cause) =>
+      new OpenApiImportError({ message: `${name}: ${String(cause)}` }),
   });

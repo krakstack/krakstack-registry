@@ -178,7 +178,9 @@ describe("composable delivery administration", () => {
       screen.queryByRole("heading", { name: "Provider attempts" }),
     ).toBeNull();
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(String(fetchPreview.mock.calls[0]?.[0])).toBe(
+    const request = fetchPreview.mock.calls[0]?.[0];
+    if (!request) throw new Error("Expected an email preview request");
+    expect(new Request(request).url).toBe(
       `${location.origin}/api/send/staff/deliveries/${delivery.id}/preview`,
     );
   });

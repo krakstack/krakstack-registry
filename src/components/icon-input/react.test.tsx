@@ -34,7 +34,9 @@ describe("IconInput", () => {
     expect(option.textContent).toContain("circle");
     expect(screen.getAllByRole("option")).toHaveLength(1);
     const request = fetchIcons.mock.calls[0]?.[0];
-    expect(String(request)).toContain("prefix=lucide");
-    expect(String(request)).toContain("query=circle");
+    if (!request) throw new Error("Expected an icon search request");
+    const url = new URL(new Request(request).url);
+    expect(url.searchParams.get("prefix")).toBe("lucide");
+    expect(url.searchParams.get("query")).toBe("circle");
   });
 });

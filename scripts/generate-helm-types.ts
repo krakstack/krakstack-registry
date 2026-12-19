@@ -76,7 +76,7 @@ const normalize = (
   mode: SchemaMode,
   defaults?: Schema.Json,
 ): Schema.JsonObject => {
-  const result = { ...node };
+  const result = Object.fromEntries(Object.entries(node));
   const values = isJsonObject(defaults) ? defaults : undefined;
   const properties = isJsonObject(node.properties)
     ? node.properties

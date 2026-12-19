@@ -2,12 +2,11 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { ScriptOnce } from "@tanstack/react-router";
 import {
   createContext,
-  useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
@@ -112,53 +111,56 @@ const persistTheme = (payload: ThemePayload) => {
   window.localStorage.setItem("theme", payload.theme);
 };
 
+const makeThemeStore = (initialTheme?: ThemePayload) => {
+  const initial = initialTheme ?? {
+    theme: DEFAULT_THEME,
+    systemTheme: DEFAULT_SYSTEM_THEME,
+  };
+  let current = initial;
+  const listeners = new Set<() => void>();
+  const update = (payload: ThemePayload, persist: boolean) => {
+    current = payload;
+    if (persist) persistTheme(payload);
+    applyDocumentTheme(payload);
+    listeners.forEach((listener) => listener());
+  };
+  return {
+    getSnapshot: () => current,
+    getServerSnapshot: () => initial,
+    setTheme: (theme: Theme) => update({ ...current, theme }, true),
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      update(readBrowserTheme(initialTheme), false);
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+      const syncSystemTheme = () => {
+        const systemTheme = media.matches ? "dark" : "light";
+        if (current.systemTheme !== systemTheme)
+          update({ ...current, systemTheme }, true);
+      };
+      media.addEventListener("change", syncSystemTheme);
+      return () => {
+        listeners.delete(listener);
+        media.removeEventListener("change", syncSystemTheme);
+      };
+    },
+  };
+};
+
 export const ThemeProvider = ({
   children,
   initialTheme,
   scriptDisabled,
 }: ThemeProviderProps) => {
-  const [startupTheme] = useState(() => initialTheme);
-  const [{ theme, systemTheme }, setThemeState] = useState<ThemePayload>(
-    () =>
-      startupTheme ?? { theme: DEFAULT_THEME, systemTheme: DEFAULT_SYSTEM_THEME },
+  const [store] = useState(() => makeThemeStore(initialTheme));
+  const payload = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getServerSnapshot,
   );
 
-  const updateTheme = useCallback((payload: ThemePayload) => {
-    setThemeState(payload);
-    persistTheme(payload);
-    applyDocumentTheme(payload);
-  }, []);
-
-  useEffect(() => {
-    const initial = readBrowserTheme(startupTheme);
-    setThemeState(initial);
-    applyDocumentTheme(initial);
-
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const syncSystemTheme = () => {
-      const nextSystemTheme = currentSystemTheme();
-      setThemeState((current) => {
-        if (current.systemTheme === nextSystemTheme) return current;
-
-        const next = { ...current, systemTheme: nextSystemTheme };
-        persistTheme(next);
-        applyDocumentTheme(next);
-        return next;
-      });
-    };
-
-    media.addEventListener("change", syncSystemTheme);
-
-    return () => media.removeEventListener("change", syncSystemTheme);
-  }, [startupTheme]);
-
   const value = useMemo(
-    () => ({
-      systemTheme,
-      theme,
-      setTheme: (theme: Theme) => updateTheme({ theme, systemTheme }),
-    }),
-    [systemTheme, theme, updateTheme],
+    () => ({ ...payload, setTheme: store.setTheme }),
+    [payload, store],
   );
 
   return (

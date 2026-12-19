@@ -1,4 +1,4 @@
-import { Effect, Layer, Schedule, Stream, type Context } from "effect";
+import { Effect, Layer, Schedule, Stream, Struct, type Context } from "effect";
 import { HttpEffect, HttpServerResponse } from "effect/http";
 import { WorkflowEngine } from "effect/workflow";
 import {
@@ -185,8 +185,8 @@ export const makeAssetsHandlers = (
       const canRead = permissions.includes("read");
       const getDetails = () =>
         assets.getOverview({ organizationId, assetId, outlineOffset }).pipe(
-          Effect.map(({ processingId: _, ...details }) => ({
-            ...details,
+          Effect.map((details) => ({
+            ...Struct.omit(details, ["processingId"]),
             url: assetFileUrl(details.id),
           })),
         );
@@ -270,7 +270,7 @@ export const makeAssetsHandlers = (
           });
           return {
             assetId,
-            chunks: chunks.map(({ processingId: _, ...chunk }) => chunk),
+            chunks: chunks.map((chunk) => Struct.omit(chunk, ["processingId"])),
           };
         }
         if (terms === undefined)
@@ -286,7 +286,7 @@ export const makeAssetsHandlers = (
         });
         return {
           assetId,
-          hits: hits.map(({ processingId: _, ...hit }) => hit),
+          hits: hits.map((hit) => Struct.omit(hit, ["processingId"])),
           nextOffset,
         };
       }).pipe(

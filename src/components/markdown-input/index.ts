@@ -153,12 +153,12 @@ const HistoryAvailability = Schema.Struct({
 const ActiveHeading = Schema.NullOr(Schema.Literals(headingFormats));
 
 const SlashHint = Schema.NullOr(
-  Schema.Struct({ x: Schema.Number, y: Schema.Number }),
+  Schema.Struct({ x: Schema.Finite, y: Schema.Finite }),
 ).annotate({ identifier: "MarkdownInputSlashHint" });
 
 const LinkPosition = Schema.Struct({
-  x: Schema.Number,
-  y: Schema.Number,
+  x: Schema.Finite,
+  y: Schema.Finite,
   above: Schema.Boolean,
 }).annotate({ identifier: "MarkdownInputLinkPosition" });
 
@@ -166,9 +166,9 @@ const CodeBlocks = Schema.Array(
   Schema.Struct({
     id: Schema.Int,
     language: Schema.String,
-    left: Schema.Number,
-    right: Schema.Number,
-    top: Schema.Number,
+    left: Schema.Finite,
+    right: Schema.Finite,
+    top: Schema.Finite,
   }).annotate({ identifier: "MarkdownInputCodeBlock" }),
 );
 

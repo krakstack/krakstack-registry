@@ -85,12 +85,12 @@ export const AnimatedListMessage = UiSchema.TaggedEnum({
   Synced: {},
   Exited: { key: Schema.String },
   Announced: { key: Schema.String },
-  Moved: { key: Schema.String, to: Schema.Number },
+  Moved: { key: Schema.String, to: Schema.Finite },
 });
 export const AnimatedListEvent = UiSchema.TaggedEnum({
   Reordered: {
-    from: Schema.Number,
-    to: Schema.Number,
+    from: Schema.Finite,
+    to: Schema.Finite,
     items: Schema.Array(AnimatedListRow),
   },
 });

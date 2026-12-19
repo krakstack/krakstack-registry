@@ -168,27 +168,27 @@ const Size = Schema.Struct({ width: Schema.Int, height: Schema.Int }).annotate({
 });
 const Drag = Schema.Struct({
   pointer: Schema.Int,
-  x: Schema.Number,
-  y: Schema.Number,
+  x: Schema.Finite,
+  y: Schema.Finite,
   value: ImageCropStateSchema,
 }).annotate({ identifier: "ImageCropDrag" });
 export const ImageCropMessage = UiSchema.TaggedEnum({
   Loaded: { size: Schema.NullOr(Size) },
   SliderChanged: {
     control: Schema.Literals(["x", "y", "zoom"]),
-    value: Schema.Number,
+    value: Schema.Finite,
   },
   Rotated: {},
   Reset: {},
   Exported: {},
   ExportFailed: {},
   ExportSucceeded: { blob: ImageCropBlob },
-  DragStarted: { pointer: Schema.Int, x: Schema.Number, y: Schema.Number },
+  DragStarted: { pointer: Schema.Int, x: Schema.Finite, y: Schema.Finite },
   Dragged: {
     pointer: Schema.Int,
-    x: Schema.Number,
-    y: Schema.Number,
-    width: Schema.Number,
+    x: Schema.Finite,
+    y: Schema.Finite,
+    width: Schema.Finite,
   },
   DragEnded: { pointer: Schema.Int },
 }).annotate({ identifier: "ImageCropMessage" });

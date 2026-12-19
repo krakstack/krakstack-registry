@@ -2,7 +2,7 @@
 
 import { Check, LoaderCircle, RotateCcw } from "lucide-react";
 import { Component } from "effect/ui";
-import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useKrakstackLocale } from "@/components/ui/krakstack-provider";
@@ -52,25 +52,20 @@ export const AsyncActionButton = ({
     useKrakstackLocale(override),
     messages,
   );
-  const callbacks = useRef({ onAction, onPendingChange });
-  useLayoutEffect(() => {
-    callbacks.current = { onAction, onPendingChange };
-  }, [onAction, onPendingChange]);
-  const [component] = useState(() =>
-    AsyncActionButtonModel.pipe(
-      Component.provide(
-        RunAsyncAction.layerFromAction(async () => {
-          const { onAction, onPendingChange } = callbacks.current;
-          onPendingChange?.(true);
-          try {
-            await onAction();
-          } finally {
-            // The host promise and its paired notification outlive the view.
-            onPendingChange?.(false);
-          }
-        }),
+  const component = React.useCommandBinding(
+    async () => {
+      onPendingChange?.(true);
+      try {
+        await onAction();
+      } finally {
+        // The host promise and its paired notification outlive the view.
+        onPendingChange?.(false);
+      }
+    },
+    (action) =>
+      AsyncActionButtonModel.pipe(
+        Component.provide(RunAsyncAction.layerFromAction(action)),
       ),
-    ),
   );
   const {
     model: { status },

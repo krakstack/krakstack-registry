@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 import {
   AssetListItemSchema,
   AssetListQuerySchema,
@@ -321,26 +321,26 @@ export const AssetScopedReadChunkIdsSchema = Schema.Struct({
 }).annotate({ identifier: "AssetScopedReadChunkIds" });
 
 export const AssetDetailsSchema = AssetOverviewResponseSchema.mapFields(
-  ({ processingId: _, ...fields }) => ({ ...fields, url: Schema.String }),
+  (fields) => ({ ...Struct.omit(fields, ["processingId"]), url: Schema.String }),
 ).annotate({ identifier: "AssetDetails" });
 
 const AssetChunkMatchesSchema = AssetSearchResponseSchema.mapFields(
-  ({ processingId: _, ...fields }) => ({
-    ...fields,
+  (fields) => ({
+    ...Struct.omit(fields, ["processingId"]),
     hits: Schema.Array(
       AssetSearchHitSchema.mapFields(
-        ({ processingId: _, ...hit }) => hit,
+        (hit) => Struct.omit(hit, ["processingId"]),
       ).annotate({ identifier: "AssetChunkMatch" }),
     ),
   }),
 ).annotate({ identifier: "AssetChunkMatches" });
 
 const AssetChunkContentsSchema = AssetReadChunksResponseSchema.mapFields(
-  ({ processingId: _, ...fields }) => ({
-    ...fields,
+  (fields) => ({
+    ...Struct.omit(fields, ["processingId"]),
     chunks: Schema.Array(
       AssetChunkSchema.mapFields(
-        ({ processingId: _, ...chunk }) => chunk,
+        (chunk) => Struct.omit(chunk, ["processingId"]),
       ).annotate({ identifier: "AssetChunkContent" }),
     ),
   }),

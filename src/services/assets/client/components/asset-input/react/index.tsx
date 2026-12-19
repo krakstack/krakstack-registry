@@ -136,13 +136,15 @@ const AssetInputView = <Context,>(props: AssetInputProps<Context>) => {
       listRuntime
         ? pickerModel.pipe(Component.provide(listRuntime.layer))
         : disabledPickerModel,
-    [listRuntime, showFiles],
+    [listRuntime],
   );
-  const { queries } = React.useView(component, {
-    ...(listAccess && props.value !== undefined
+  const { queries } = React.useView(
+    component,
+    listAccess && props.value !== undefined
       ? { access: listAccess, value: props.value }
-      : {}),
-  });
+      : {},
+    { instanceKey: JSON.stringify([listAccess?.scopeKey, showFiles]) },
+  );
   const result = queries?.library ?? AsyncResult.initial();
   const assets =
     suppliedAssets ??

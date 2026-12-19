@@ -1,4 +1,4 @@
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Layer, ManagedRuntime } from "effect";
 import { useEffect, useState } from "react";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
@@ -12,17 +12,34 @@ const Example = ({
   example: (typeof previewExamples)[number];
 }) => {
   const locale = getLocale();
-  const [runtime, setRuntime] = useState<AssetLibraryRuntime>();
+  const [state, setState] = useState<
+    { runtime: AssetLibraryRuntime } | { error: unknown }
+  >();
   useEffect(() => {
     const demo = ManagedRuntime.make(example.layer);
-    setRuntime({
-      layer: Layer.effectContext(Effect.promise(() => demo.context())),
-      runPromise: demo.runPromise,
-    });
+    let active = true;
+    void demo.context().then(
+      (context) => {
+        if (active) {
+          setState({
+            runtime: {
+              layer: Layer.succeedContext(context),
+              runPromise: demo.runPromise,
+            },
+          });
+        }
+      },
+      (error) => {
+        if (active) setState({ error });
+      },
+    );
     return () => {
+      active = false;
       void demo.dispose();
     };
   }, [example]);
+  if (state && "error" in state) throw state.error;
+  const runtime = state?.runtime;
   const title =
     example.key === "empty"
       ? m.asset_table_preview_empty()

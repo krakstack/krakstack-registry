@@ -13,7 +13,9 @@
     ".opencode/**",
     ".pi/**",
     ".roo/**",
-    ".windsurf/**"
+    ".windsurf/**",
+    "tmp/**",
+    "src/lib/providers/**/*.generated.ts"
   ],
   "categories": {
     "correctness": "error"
@@ -24,10 +26,17 @@
     "node": true
   },
   "rules": {
+    "effecttsgo/any-unknown-in-error-context": "warn",
     "effecttsgo/unstable-api-usage": "off",
     "eslint/require-yield": "off"
   },
   "overrides": [
+    {
+      "files": ["src/components/virtualized-combobox/react/index.tsx"],
+      "rules": {
+        "react/incompatible-library": "warn"
+      }
+    },
     {
       "files": [
         "**/*.test.ts",

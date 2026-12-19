@@ -110,7 +110,7 @@ function SidebarLinkTooltip({
   sidebarState: "expanded" | "collapsed";
   render: (labelRef: Ref<HTMLSpanElement>) => ReactElement;
 }) {
-  const labelRef = useRef<HTMLSpanElement>(null);
+  const [labelElement, setLabelElement] = useState<HTMLSpanElement | null>(null);
   const [tooltip, setTooltip] = useState({ sidebarState, open: false });
   if (tooltip.sidebarState !== sidebarState)
     setTooltip({ sidebarState, open: false });
@@ -118,16 +118,17 @@ function SidebarLinkTooltip({
     <Tooltip
       open={tooltip.sidebarState === sidebarState && tooltip.open}
       onOpenChange={(requested) => {
-        const text = labelRef.current;
         setTooltip({
           sidebarState,
           open:
             requested &&
-            (collapsed || Boolean(text && text.scrollWidth > text.clientWidth)),
+            (collapsed || Boolean(
+              labelElement && labelElement.scrollWidth > labelElement.clientWidth,
+            )),
         });
       }}
     >
-      <TooltipTrigger render={render(labelRef)} />
+      <TooltipTrigger render={render(setLabelElement)} />
       <TooltipContent
         side="right"
         className="bg-white text-zinc-950 shadow-md ring-1 ring-black/10 [&>svg]:bg-white [&>svg]:fill-white"

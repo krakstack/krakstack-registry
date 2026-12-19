@@ -23,7 +23,7 @@ export const ReactPreviewDevTools = ({ children }: { children: ReactNode }) => {
             DevTools.layer({ webMcp: false }),
           );
           publish(Context.get(inspector, MessageLog.MessageLog));
-          yield* Effect.never;
+          return yield* Effect.never;
         }),
       ),
       { signal: controller.signal },

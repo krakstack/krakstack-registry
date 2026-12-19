@@ -36,7 +36,7 @@ const AnimateRow = Mount.makeStream(
     args: {
       key: Schema.String,
       present: Schema.Boolean,
-      duration: Schema.Number,
+      duration: Schema.Finite,
     },
   },
   (element: HTMLLIElement, initial, changes) =>
@@ -102,8 +102,8 @@ const TrackList = Mount.makeStream(
   {
     args: {
       keys: Schema.Array(Schema.String),
-      duration: Schema.Number,
-      overflow: Schema.Number,
+      duration: Schema.Finite,
+      overflow: Schema.Finite,
       enabled: Schema.Boolean,
     },
   },

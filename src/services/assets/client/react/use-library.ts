@@ -37,10 +37,12 @@ export const useAssetLibrary = (
       runtime && scopeKey !== undefined
         ? AssetLibraryView.pipe(Component.provide(runtime.layer))
         : disabled,
-    [runtime, scopeKey, showFiles],
+    [runtime, scopeKey],
   );
   const enabled = runtime !== undefined && scopeKey !== undefined;
-  const { queries } = React.useView(model, enabled && access ? { access } : {});
+  const { queries } = React.useView(model, enabled && access ? { access } : {}, {
+    instanceKey: JSON.stringify([scopeKey, showFiles]),
+  });
   const result = queries?.library;
   return useMemo(
     () =>
