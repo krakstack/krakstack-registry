@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "provider-kubectl",
+  "type": "registry:lib",
+  "meta": {
+    "createdAt": "2026-12-19",
+    "updatedAt": "2026-12-19",
+    "title": { "en": "Kubectl", "fr": "Kubectl" },
+    "description": {
+      "en": "Run typed kubectl commands and local port forwards in an Alchemy stack.",
+      "fr": "Exécutez des commandes kubectl typées et des redirections de ports locales dans une pile Alchemy."
+    },
+    "section": "providers",
+    "order": 192,
+    "install": {
+      "packages": [
+        "@krak-stack/registry",
+        "alchemy@2.0.0-beta.88",
+        "effect@^4.2.1"
+      ]
+    }
+  }
+}

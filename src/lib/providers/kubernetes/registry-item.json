@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "provider-kubernetes",
+  "type": "registry:lib",
+  "meta": {
+    "createdAt": "2026-12-19",
+    "updatedAt": "2026-12-19",
+    "title": { "en": "Kubernetes", "fr": "Kubernetes" },
+    "description": {
+      "en": "Declare typed built-in Kubernetes resources in an Alchemy stack.",
+      "fr": "Déclarez des ressources Kubernetes intégrées et typées dans une pile Alchemy."
+    },
+    "section": "providers",
+    "order": 179,
+    "install": {
+      "packages": [
+        "@krak-stack/registry",
+        "alchemy@2.0.0-beta.88",
+        "@alchemy.run/kubernetes@2.0.0-beta.88",
+        "effect@^4.2.1"
+      ]
+    }
+  }
+}

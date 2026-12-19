@@ -436,6 +436,14 @@
       "types": "./dist/lib/providers/kubeai/index.d.ts",
       "import": "./dist/lib/providers/kubeai/index.js"
     },
+    "./providers/kubectl": {
+      "types": "./dist/lib/providers/kubectl/index.d.ts",
+      "import": "./dist/lib/providers/kubectl/index.js"
+    },
+    "./providers/kubernetes": {
+      "types": "./dist/lib/providers/kubernetes/index.d.ts",
+      "import": "./dist/lib/providers/kubernetes/index.js"
+    },
     "./providers/metrics-server": {
       "types": "./dist/lib/providers/metrics-server/index.d.ts",
       "import": "./dist/lib/providers/metrics-server/index.js"

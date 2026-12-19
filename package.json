@@ -11,6 +11,10 @@
   "scripts": {
     "helm:types": "bun scripts/run-helm-types.ts",
     "helm:types:check": "bun scripts/run-helm-types.ts --check",
+    "kubernetes:types": "bun scripts/run-kubernetes-types.ts",
+    "kubernetes:types:check": "bun scripts/run-kubernetes-types.ts --check",
+    "kubectl:types": "bun scripts/run-kubectl-types.ts",
+    "kubectl:types:check": "bun scripts/run-kubectl-types.ts --check",
     "dev": "bun run registry:package:build && bun run docs:build && bun --bun vite dev --port 3003",
     "build": "bun run registry:package:build && bun run docs:build && bun --bun vite build",
     "docs:build": "bun run scripts/build-docs.ts",

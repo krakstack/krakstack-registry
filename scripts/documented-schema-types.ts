@@ -20,14 +20,18 @@ const descriptionOf = (
 export const documentedSchemaTypes = () => {
   const module = new Codegen.Module();
   const docs = new Map<Codegen.Binding, string>();
+  const aliases: string[] = [];
   const properties: { key: string; description: string }[] = [];
 
   return {
     add(
-      name: string,
-      { representation, references }: SchemaRepresentation.Document,
-      summary: string,
-      source: string,
+      roots: readonly {
+        name: string;
+        representation: SchemaRepresentation.Representation;
+        summary: string;
+        source: string;
+      }[],
+      references: SchemaRepresentation.References,
     ) {
       const describe = (
         node: SchemaRepresentation.Representation,
@@ -90,7 +94,12 @@ export const documentedSchemaTypes = () => {
         }
       };
       const bindings = module.addSchemas(
-        { [name]: visit(representation) },
+        Object.fromEntries(
+          roots.map(({ name, representation }) => [
+            name,
+            visit(representation),
+          ]),
+        ),
         {
           typeOnly: true,
           references: Object.fromEntries(
@@ -101,19 +110,26 @@ export const documentedSchemaTypes = () => {
           ),
         },
       );
-      const binding = bindings.get(name);
-      if (!binding || binding.name !== name) {
-        throw new Error(`Could not emit public type ${name}`);
-      }
-      const description = describe(representation);
-      docs.set(
-        binding,
-        Codegen.docComment([
+      for (const { name, representation, summary, source } of roots) {
+        const binding = bindings.get(name);
+        if (!binding) {
+          throw new Error(`Could not emit public type ${name}`);
+        }
+        const description = describe(representation);
+        const comment = Codegen.docComment([
           summary,
           ...(description ? ["", description] : []),
           `@see ${source}`,
-        ]),
-      );
+        ]);
+        if (binding.name === name) {
+          docs.set(binding, comment);
+        } else {
+          // The local reference can keep its name while the public alias
+          // exports the requested name in the module's export namespace.
+          new Codegen.Module().declare(name, { exact: true });
+          aliases.push(`${comment}export type { ${binding.name} as ${name} };`);
+        }
+      }
     },
     print() {
       const { imports, declarations } = module.finalize();
@@ -145,6 +161,7 @@ export const documentedSchemaTypes = () => {
           )
           .join("\n"),
         ...declarationSource,
+        ...aliases,
       ]
         .filter(Boolean)
         .join("\n\n");

@@ -1,6 +1,9 @@
 import type { Codegen } from "effect";
 
-export const runtimeSchemaSource = (module: Codegen.Module) => {
+export const runtimeSchemaSource = (
+  module: Codegen.Module,
+  aliases: ReadonlyMap<string, string> = new Map(),
+) => {
   const { imports, declarations } = module.finalize();
   const fragments = declarations.flatMap(
     (declaration) => declaration.fragments,
@@ -10,6 +13,12 @@ export const runtimeSchemaSource = (module: Codegen.Module) => {
   const hasSuspension = fragments.some((fragment) =>
     fragment.includes(".suspend(():"),
   );
+  const exportSchema = (fragment: string) =>
+    fragment.replace(
+      /^export const ([\w$]+)(?=[:\s])/,
+      (declaration, name: string) =>
+        aliases.has(name) ? `const ${name}` : declaration,
+    );
   return [
     ...imports,
     ...fragments.flatMap((fragment) =>
@@ -17,7 +26,11 @@ export const runtimeSchemaSource = (module: Codegen.Module) => {
         ? hasSuspension
           ? [fragment.slice("export ".length)]
           : []
-        : [fragment],
+        : [exportSchema(fragment)],
+    ),
+    ...Array.from(
+      aliases,
+      ([name, local]) => `export { ${local} as ${name} };`,
     ),
   ].join("\n\n");
 };

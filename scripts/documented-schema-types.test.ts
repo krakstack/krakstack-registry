@@ -16,11 +16,19 @@ it("documents nested properties without changing optionality or quoted keys", ()
     ).annotateKey({ description: "Items to retain." }),
   }).annotate({ description: "Backup policy." });
   const module = documentedSchemaTypes();
+  const { representation, references } = SchemaRepresentation.toRepresentation(
+    schema.ast,
+  );
   module.add(
-    "Backup",
-    SchemaRepresentation.toRepresentation(schema.ast),
-    "Backup configuration.",
-    "https://example.com/schema",
+    [
+      {
+        name: "Backup",
+        representation,
+        summary: "Backup configuration.",
+        source: "https://example.com/schema",
+      },
+    ],
+    references,
   );
 
   const output = module.print();
