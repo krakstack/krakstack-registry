@@ -6,11 +6,6 @@ const decodeItem = Schema.decodeSync(Schema.fromJsonString(RegistryRecord));
 const decodeFiles = Schema.decodeUnknownSync(Schema.Array(RegistryRecord));
 const isString = Schema.is(Schema.String);
 
-// Anti-slop is a source-repository plugin, not a dependency of installed items.
-// Keep its source suppressions out of consumers with different lint toolchains.
-const sourceLintDirective =
-  /^[ \t]*\/\/ oxlint-(?:disable(?:-next-line)?|enable) anti-slop\/[\w-]+(?:, ?anti-slop\/[\w-]+)*[ \t]*\r?\n/gm;
-
 // shadcn can prefer an unrelated react.tsx over the intended react.ts.
 const adapterImport = 'from "@/lib/effect-ui-adapter/react"';
 const registryAdapterImport = 'from "@/lib/effect-ui-adapter/react.ts"';
@@ -71,9 +66,7 @@ const normalizeRegistrySource = Effect.gen(function* () {
           file.path,
           file.target,
           file.content,
-        )
-          .replace(sourceLintDirective, "")
-          .replaceAll(adapterImport, registryAdapterImport),
+        ).replaceAll(adapterImport, registryAdapterImport),
       };
     });
     yield* fs.writeFileString(

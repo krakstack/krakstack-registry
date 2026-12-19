@@ -1,18 +1,15 @@
 ## Vue d’ensemble
 
-`lint-format` installe la configuration du formateur Bun et d’Oxlint à la racine du projet. Le code source modifiable du module d’extension Oxlint de KrakStack est inclus. Ses règles, inspirées d’anti-slop, signalent les constructions TypeScript et JavaScript insuffisamment justifiées. Chaque projet peut consulter, adapter et compléter ces règles.
+`lint-format` installe la configuration du formateur Bun et d’Oxlint à la racine du projet.
 
 ## Fichiers inclus
 
 - `bunfig.toml` — formatage sur 80 colonnes, tri des clés du manifeste de paquet et tri des classes Tailwind CSS
-- `.oxlintrc.json` — configuration pour React, TypeScript, les navigateurs, Node et le module d’extension inclus
-- `tools/oxlint/anti-slop/` — code source modifiable du module d’extension et utilitaires partagés
+- `.oxlintrc.json` — configuration pour React, TypeScript, les navigateurs et Node.js
 
 ## Choix de configuration
 
-- Inclut le code source du module d’extension sans imposer une version fixe du paquet
-- Signale toutes les violations des règles anti-slop comme des erreurs
-- Exclut les outils pour agents installés et le code source du module d’extension
+- Exclut les outils installés pour les agents
 - Configure le formateur intégré à Bun dans la section `[fmt]` de `bunfig.toml`, sans dépendance ni script supplémentaire
 - Active `sortTailwindcss` pour les projets shadcn et Tailwind
 - Désactive `eslint/require-yield`, car Effect utilise les générateurs comme langage de composition

@@ -93,7 +93,6 @@
     "@effect/ui-devtools": "4.2.1",
     "@effect/vitest": "4.2.1",
     "@krak-stack/auth": "0.6.2",
-    "@oxlint/plugins": "1.78.0",
     "@playwright/test": "^1.65.0",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.1",

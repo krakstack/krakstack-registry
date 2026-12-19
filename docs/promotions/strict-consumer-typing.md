@@ -15,12 +15,6 @@ Install affected items with `bunx shadcn@latest add -o @krak-stack/form
 after publication. Local acceptance uses the generated development registry
 without reinstalling already-satisfied dependencies.
 
-Anti-slop directives are source-toolchain configuration, not component behavior.
-The registry build removes only standalone directives for that plugin; safety
-comments, boundary types and other lint/TypeScript directives remain unchanged.
-This prevents unused-suppression failures in consumers that do not run the
-source repository's plugin. Source checks continue enforcing anti-slop.
-
 Consumer acceptance must include strict typechecking without `@ts-nocheck`,
 component behavior checks and the host's relevant form/table journeys.
 No provider configuration, database mutation or publication is implied.

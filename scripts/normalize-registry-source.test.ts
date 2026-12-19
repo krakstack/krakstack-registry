@@ -23,7 +23,7 @@ it("keeps the bare View item installable and selects explicit renderer dependenc
   expect(tableHtml.registryDependencies).toContain("@krak-stack/view-html");
 });
 
-it("ships table boundary types without source-only plugin directives", () => {
+it("ships the table boundary types", () => {
   const item = Schema.decodeSync(Schema.fromJsonString(RegistryItem))(
     readFileSync("public/r/data-table-react.json", "utf8"),
   );
@@ -33,11 +33,6 @@ it("ships table boundary types without source-only plugin directives", () => {
   if (!table) throw new Error("Missing table registry source");
   expect(table.target).toBe("components/data-table/react.tsx");
   expect(table.content).toContain('from "./schema"');
-  for (const { content } of item.files) {
-    expect(content).not.toMatch(
-      /\/\/ oxlint-(?:disable(?:-next-line)?|enable) anti-slop\//,
-    );
-  }
   expect(table.content).toContain(
     "Cell value types are intentionally owned and narrowed by each consumer.",
   );

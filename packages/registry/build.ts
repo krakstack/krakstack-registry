@@ -218,10 +218,10 @@ const buildRegistry = Effect.gen(function* () {
           { concurrency: 16 },
         )).flat();
       }
-      const sourceWithoutExtension =
-        relativeOutput === "oxlint/anti-slop/index.js"
-          ? resolve(packageRoot, "../../tools/oxlint/anti-slop/index")
-          : resolve(sourceRoot, relativeOutput.replace(/\.js$/, ""));
+      const sourceWithoutExtension = resolve(
+        sourceRoot,
+        relativeOutput.replace(/\.js$/, ""),
+      );
       const source = yield* sourcePath(sourceWithoutExtension);
 
       if (!source) throw new Error(`Source not found for ${output}`);

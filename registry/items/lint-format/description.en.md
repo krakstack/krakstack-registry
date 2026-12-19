@@ -1,18 +1,15 @@
 ## Overview
 
-`lint-format` installs root-level Bun formatter and Oxlint configuration for KrakStack projects. It includes editable source for KrakStack's Oxlint plugin, initially based on anti-slop's opinionated rules for rejecting low-evidence TypeScript and JavaScript patterns. The plugin is vendored so each project can inspect, customize, and extend its rules.
+`lint-format` installs root-level Bun formatter and Oxlint configuration for KrakStack projects.
 
 ## Included Files
 
 - `bunfig.toml` — Bun formatter config with 80-column formatting, package key sorting, and Tailwind CSS class sorting
-- `.oxlintrc.json` — Oxlint config for React, TypeScript, browser, Node, and the vendored plugin
-- `tools/oxlint/anti-slop/` — editable Oxlint plugin source and shared rule utilities
+- `.oxlintrc.json` — Oxlint config for React, TypeScript, browsers, and Node.js
 
 ## Choices
 
-- Vendors plugin source instead of coupling projects to a fixed lint package release
-- Enables all anti-slop rules as errors
-- Ignores installed agent tooling and the plugin source itself
+- Ignores installed agent tooling
 - Uses Bun's built-in formatter with settings in the `[fmt]` section of `bunfig.toml`; no formatter dependency or package script is needed
 - Enables `sortTailwindcss` for shadcn/Tailwind projects
 - Disables `eslint/require-yield` because Effect uses generator functions as a DSL

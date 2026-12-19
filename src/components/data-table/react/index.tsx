@@ -609,7 +609,6 @@ export interface DataTableBaseColDef<TData extends RowData> {
   // sorting, and export. Use comparator for count sorting while retaining labels.
   // A valueGetter explicitly overrides that model value; cellRenderer overrides display.
   // Cell value types are intentionally owned and narrowed by each consumer.
-  // oxlint-disable-next-line anti-slop/no-unknown-returns
   valueGetter?: (params: DataTableValueGetterParams<TData>) => unknown;
   /** Independently searchable, sortable, and exported values; display stays combined.
    * Sort state and JSON exports use stable IDs such as `learner.email`.
@@ -619,14 +618,12 @@ export interface DataTableBaseColDef<TData extends RowData> {
   valueFormatter?: (params: DataTableCellRendererParams<TData>) => ReactNode;
   cellRenderer?: (params: DataTableCellRendererParams<TData>) => ReactNode;
   sortable?: boolean;
-  // oxlint-disable anti-slop/no-unknown-parameters
   comparator?: (
     left: unknown,
     right: unknown,
     leftData: TData,
     rightData: TData,
   ) => number;
-  // oxlint-enable anti-slop/no-unknown-parameters
   searchable?: boolean;
   /** Typed filters are inferred from the column type. Parent false disables all fields. */
   filterable?: boolean;
@@ -719,7 +716,6 @@ export interface DataTableExportFeature {
   builtIn?: boolean;
   actions?: readonly DataTableExportAction[];
   // App callbacks may throw arbitrary values; the app owns error classification.
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters
   onError?: (error: unknown, action: DataTableExportAction) => void;
 }
 
@@ -1094,7 +1090,6 @@ const booleanLabel = <TData,>(
 ) => (value ? options?.trueLabel : options?.falseLabel);
 
 // Columns without a built-in scalar type retain their original export values.
-// oxlint-disable-next-line anti-slop/no-unknown-returns
 export const getDataTableExportValue = <TData extends RowData>(
   row: DataTableModelRow<TData>,
   column: DataTableColumn<TData>,

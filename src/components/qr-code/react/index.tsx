@@ -19,7 +19,6 @@ export const QRCode = ({
       width={size}
       height={size}
       viewBox={`0 0 ${qr.width} ${qr.width}`}
-      // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Standard SVG attribute.
       shapeRendering="crispEdges"
     >
       <rect width={qr.width} height={qr.width} fill="white" />

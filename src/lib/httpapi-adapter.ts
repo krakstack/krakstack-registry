@@ -1,5 +1,4 @@
 import * as Data from "effect/Data";
-/* oxlint-disable anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type -- Runtime endpoint codecs validate heterogeneous values at this dynamic adapter boundary. */
 import {
   Context,
   Effect,

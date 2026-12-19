@@ -231,7 +231,6 @@ type DateColumnType = "date" | "dateTime";
 const decodeDateInput = Schema.decodeUnknownOption(DataTableDateInputSchema);
 
 // Decode at the typed-column boundary while preserving the raw value for consumers.
-// oxlint-disable-next-line anti-slop/no-unknown-parameters
 export const resolveDate = (value: unknown, type: DateColumnType) =>
   Option.getOrUndefined(
     Option.flatMap(decodeDateInput(value), (input) => {
