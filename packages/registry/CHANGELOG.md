@@ -1,5 +1,24 @@
 # @krak-stack/registry
 
+## 0.11.36
+
+### Patch Changes
+
+- d770756: Use `Filter` in React and Effect UI HTML with `variant="button"` (the default), `"icon"`, or `"bar"`. The bar adds, edits, and removes filters inline and can share controlled state with a button or icon instance. Migrate `FilterButton` imports to `Filter` and replace `iconOnly` with `variant="icon"`.
+- 918ee28: Add typed Alchemy constructors and Effect input schemas for 62 built-in Kubernetes v1.35.0 resources under `@krak-stack/registry/providers/kubernetes`. Use Alchemy's existing workload resources for Deployment, Job, and CronJob.
+
+  Add a Kubectl SDK generated from all 110 commands and subcommands in the v1.35 reference under `@krak-stack/registry/providers/kubectl`, including local port forwarding and proxy managed by `alchemy dev`.
+- 3ab627b: Let React and Effect UI HTML export buttons emit manual export requests, with a shared `ExportSchema` for applications that send them to a server endpoint.
+- c06534f: Add PDF and Excel (.xlsx) downloads to Export Button and Data Table in React and Effect UI HTML without adding dependencies.
+- f1b872e: Reuse published renderer modules when registry components compose each other, so apps do not ship a separate copy for every import. Data Table also shares its model, schemas, and styles across renderers and services. Use `@krak-stack/registry/tailwind-html.css` or `@krak-stack/registry/tailwind-react.css` to scan only your renderer and shared registry styles. The existing `@krak-stack/registry/tailwind.css` continues to scan both renderers.
+- e7f94da: Close the React Theme Switcher menu after a theme is selected, matching Effect UI HTML.
+- fb5ff59: Animate changes to the effective theme from the Theme Switcher button in React and Effect UI HTML. Set `animate` to `false` for instant changes. The switcher also respects reduced-motion preferences and falls back to instant changes in unsupported browsers.
+- 2b238e3: Add standalone Filter, View, and Export components for React and Effect UI HTML. View groups sort order, grouping, layout, and visibility. Filter and View offer Reset actions. Use `ListQuery` for paginated requests and `ListQueryStandard` for router validation; existing query imports remain compatible.
+
+  Filter, pagination, and view schemas are also available as renderer-independent package exports. `ListQuery` composes the filter and pagination schemas with the view's sort field.
+
+  Data Table uses individual Filter, View, and Export buttons that hide their labels on small screens. Filter and View show an active dot, and standalone Export downloads JSON data as CSV or JSON.
+
 ## 0.11.35
 
 ### Patch Changes
