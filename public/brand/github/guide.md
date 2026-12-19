@@ -27,17 +27,17 @@ Use the [monochrome stack](../krakstack.svg) and Geist Bold wordmark for the sui
 | Uptime   | Green `#007551`  | Green `#4BE9AB`  |
 | Template | Orange `#B4440C` | Orange `#FF9D5D` |
 
-The GitHub artwork uses a deep ink surface (`#10131C`) and an off-white wordmark (`#F8FAFC`). Keep the avatar free of text so the mark reads at small sizes. Keep the banner language-neutral and put the tagline and product descriptions in the profile README.
+The GitHub artwork uses a deep ink surface (`#10131C`) and an off-white wordmark (`#F8FAFC`). Keep the avatar free of text so the mark reads at small sizes. Use the language-neutral banner as the sole content of the profile README.
 
 ## GitHub assets
 
 | Asset                                                                            | Where it goes                                                                                                                                   |
 | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Profile README](README.md)                                                      | `profile/README.md` in a public `krakstack/.github` repository                                                                                  |
-| [Profile banner](krakstack-banner.png) · [SVG source](krakstack-banner.svg)      | `profile/krakstack-banner.png` alongside the README. The same 1280 × 640 PNG can be used as the social preview for the suite’s main repository. |
+| [Profile banner](krakstack-banner.png) · [SVG source](krakstack-banner.svg)      | Place the 1280 × 520 PNG alongside the README in `profile/`. If you rename the PNG, update the image path in the README. |
 | [Organization avatar](krakstack-avatar.png) · [SVG source](krakstack-avatar.svg) | Upload the 512 × 512 PNG in the organization’s profile settings.                                                                                |
 
-The profile README links to the current project repositories under [`krakcons`](https://github.com/krakcons). If they move to `krakstack`, update the links and pin Registry, Template, Auth, and Uptime in that order.
+If the project repositories move from [`krakcons`](https://github.com/krakcons) to `krakstack`, pin Registry, Template, Auth, and Uptime in that order.
 
 ## Français
 
@@ -50,4 +50,4 @@ L’[organisation KrakStack sur GitHub](https://github.com/krakstack) présente 
 - **Profil GitHub :** placez le [README](README.md) et la [bannière](krakstack-banner.png) dans le dossier `profile/` du dépôt public `krakstack/.github`. La bannière peut aussi servir d’image de partage du dépôt principal.
 - **Avatar :** téléversez le [fichier PNG](krakstack-avatar.png) dans les paramètres du profil de l’organisation.
 
-Le README pointe vers les dépôts actuels dans [`krakcons`](https://github.com/krakcons). S’ils sont transférés dans `krakstack`, mettez les liens à jour et épinglez Registry, Template, Auth et Uptime dans cet ordre.
+Le README ne contient que la bannière. Si les dépôts sont transférés de [`krakcons`](https://github.com/krakcons) vers `krakstack`, épinglez Registry, Template, Auth et Uptime dans cet ordre.
