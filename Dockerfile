@@ -20,7 +20,6 @@ COPY public ./public
 COPY registry ./registry
 COPY scripts ./scripts
 COPY src ./src
-COPY tools ./tools
 
 ARG VITE_SITE_URL
 ENV VITE_SITE_URL=$VITE_SITE_URL
