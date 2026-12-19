@@ -8050,7 +8050,7 @@
       "title": "Theme Switcher",
       "description": "A localStorage-persisted light, dark, and system theme switcher with a ScriptOnce startup script to avoid theme flash.",
       "meta": {
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-19",
         "title": {
           "en": "Theme Switcher",
           "fr": "Sélecteur de thème"
@@ -8076,6 +8076,11 @@
           "target": "components/theme-switcher/schema.ts"
         },
         {
+          "path": "src/components/theme-switcher/transition.ts",
+          "type": "registry:lib",
+          "target": "components/theme-switcher/transition.ts"
+        },
+        {
           "path": "src/components/theme-switcher/react/index.tsx",
           "type": "registry:component",
           "target": "components/theme-switcher/react.tsx"
@@ -8090,6 +8095,7 @@
       "dependencies": [
         "lucide-react",
         "react",
+        "react-dom",
         "@tanstack/react-router",
         "effect@^4.2.0"
       ]
@@ -8100,7 +8106,7 @@
       "title": "Theme Switcher",
       "description": "A localStorage-persisted light, dark, and system theme switcher with a ScriptOnce startup script to avoid theme flash.",
       "meta": {
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-19",
         "title": {
           "en": "Theme Switcher",
           "fr": "Sélecteur de thème"
@@ -8126,6 +8132,11 @@
           "target": "components/theme-switcher/schema.ts"
         },
         {
+          "path": "src/components/theme-switcher/transition.ts",
+          "type": "registry:lib",
+          "target": "components/theme-switcher/transition.ts"
+        },
+        {
           "path": "src/components/theme-switcher/react/index.tsx",
           "type": "registry:component",
           "target": "components/theme-switcher/react.tsx"
@@ -8140,6 +8151,7 @@
       "dependencies": [
         "lucide-react",
         "react",
+        "react-dom",
         "@tanstack/react-router",
         "effect@^4.2.0"
       ]
@@ -8151,7 +8163,7 @@
       "description": "A controlled light, dark, and system theme menu for Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-19",
         "externalRegistryDependencies": ["@effectcn/menu"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -8171,6 +8183,11 @@
           "path": "src/components/theme-switcher/schema.ts",
           "type": "registry:lib",
           "target": "components/theme-switcher/schema.ts"
+        },
+        {
+          "path": "src/components/theme-switcher/transition.ts",
+          "type": "registry:lib",
+          "target": "components/theme-switcher/transition.ts"
         },
         {
           "path": "src/lib/lucide-effect.ts",

@@ -11,10 +11,15 @@ beforeEach(() => {
     escape: (id: string) => id.replace(/[^a-zA-Z0-9_-]/g, "\\$&"),
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete document.documentElement.dataset.theme;
+  document.documentElement.classList.remove("light", "dark");
+  localStorage.removeItem("theme");
+});
 
 it.effect(
-  "picks a theme with the keyboard and returns focus to the trigger",
+  "applies and saves a theme picked with the keyboard, then restores focus",
   () =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -49,7 +54,13 @@ it.effect(
           waitFor(() => {
             expect(trigger.getAttribute("aria-expanded")).toBe("false");
             expect(document.activeElement).toBe(trigger);
-            expect(trigger.querySelector("svg")?.innerHTML).not.toBe(systemIcon);
+            expect(trigger.querySelector("svg")?.innerHTML).not.toBe(
+              systemIcon,
+            );
+            expect(document.documentElement.classList.contains("dark")).toBe(
+              true,
+            );
+            expect(localStorage.getItem("theme")).toBe("dark");
           }),
         );
         fireEvent.keyDown(trigger, { key: "ArrowDown" });

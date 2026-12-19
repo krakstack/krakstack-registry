@@ -27,6 +27,7 @@ export const themeMessages = (
 export const ThemeSwitcherMessage = UiSchema.TaggedEnum({
   Opened: {},
   Closed: {},
+  RequestedReveal: { value: ThemeSchema },
   Picked: { value: ThemeSchema },
 }).annotate({ identifier: "ThemeSwitcherMessage" });
 const Events = UiSchema.TaggedEnum({
@@ -51,6 +52,7 @@ const update: (
 ).update({
   Opened: () => true,
   Closed: () => false,
+  RequestedReveal: ($) => $.model,
   Picked: ($, { value }) =>
     ($.props.options ?? themes).includes(value)
       ? $.set(false).emit(Events.ThemeChanged({ value }))

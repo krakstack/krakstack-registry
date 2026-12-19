@@ -6,9 +6,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +26,7 @@ import {
 import { useKrakstackLocale } from "@/components/ui/krakstack-provider";
 import { cn } from "@/lib/utils";
 import { themeMessages } from "../index";
+import { startThemeReveal } from "../transition";
 import {
   themes,
   type Theme,
@@ -177,6 +180,7 @@ export const useTheme = () => {
 };
 
 export const ThemeSwitcher = ({
+  animate = true,
   className,
   contentClassName,
   locale: localeOverride,
@@ -188,12 +192,14 @@ export const ThemeSwitcher = ({
   const locale = useKrakstackLocale(localeOverride);
   const labels = themeMessages(locale, messages);
   const Icon = iconForTheme[value];
+  const trigger = useRef<HTMLButtonElement>(null);
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
           <Button
+            ref={trigger}
             variant="outline"
             size="icon"
             aria-label={labels.title}
@@ -212,7 +218,16 @@ export const ThemeSwitcher = ({
             value={value}
             onValueChange={(theme) => {
               const selected = options.find((option) => option === theme);
-              if (selected) onChange(selected);
+              if (!selected) return;
+              if (
+                animate &&
+                startThemeReveal(trigger.current, value, selected, () =>
+                  flushSync(() => onChange(selected)),
+                )
+              ) {
+                return;
+              }
+              onChange(selected);
             }}
           >
             {options.map((theme) => (

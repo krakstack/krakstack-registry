@@ -6,7 +6,7 @@
   "description": "A controlled light, dark, and system theme menu for Effect UI HTML.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-19"
   },
   "registryDependencies": ["@krak-stack/krakstack-provider-html"],
   "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
@@ -25,6 +25,11 @@
       "path": "src/components/theme-switcher/schema.ts",
       "type": "registry:lib",
       "target": "components/theme-switcher/schema.ts"
+    },
+    {
+      "path": "src/components/theme-switcher/transition.ts",
+      "type": "registry:lib",
+      "target": "components/theme-switcher/transition.ts"
     },
     {
       "path": "src/lib/lucide-effect.ts",

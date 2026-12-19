@@ -15,6 +15,7 @@ const Translations = Schema.Record(Schema.String, Schema.UndefinedOr(Messages));
 export type ThemeSwitcherMessages = typeof Messages.Type;
 export type ThemeSwitcherMessageTranslations = typeof Translations.Type;
 export const ThemeSwitcherPropsSchema = Schema.Struct({
+  animate: Schema.optional(Schema.Boolean),
   className: Schema.optional(Schema.String),
   contentClassName: Schema.optional(Schema.String),
   locale: Schema.optional(Schema.String),
