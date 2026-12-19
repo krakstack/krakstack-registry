@@ -231,7 +231,7 @@ export const ThemeSwitcher = ({
             }}
           >
             {options.map((theme) => (
-              <DropdownMenuRadioItem key={theme} value={theme}>
+              <DropdownMenuRadioItem key={theme} value={theme} closeOnClick>
                 <ThemeOptionIcon theme={theme} />
                 <span>{labels[theme]}</span>
               </DropdownMenuRadioItem>

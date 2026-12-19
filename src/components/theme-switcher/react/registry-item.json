@@ -5,7 +5,7 @@
   "title": "Theme Switcher",
   "description": "A localStorage-persisted light, dark, and system theme switcher with a ScriptOnce startup script to avoid theme flash.",
   "meta": {
-    "updatedAt": "2026-12-19",
+    "updatedAt": "2026-01-24",
     "title": {
       "en": "Theme Switcher",
       "fr": "Sélecteur de thème"

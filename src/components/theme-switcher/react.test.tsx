@@ -91,7 +91,14 @@ describe("ThemeSwitcher", () => {
         expect(document.documentElement.classList.contains(resolved)).toBe(
           true,
         );
-        expect(item.getAttribute("aria-checked")).toBe("true");
+        expect(trigger.getAttribute("aria-expanded")).toBe("false");
+        fireEvent.click(trigger);
+        expect(
+          await screen.findByRole("menuitemradio", {
+            name: label,
+            checked: true,
+          }),
+        ).toBeDefined();
       }
       view.unmount();
       mount();
