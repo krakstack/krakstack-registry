@@ -1,12 +1,24 @@
 import { expect, it } from "@effect/vitest";
-import { Effect, Stream, type Schema } from "effect";
+import { Effect, Schema, Stream } from "effect";
 import { Zip } from "effect/encoding";
-import { exportFile, exportFilename, exportFormatActions } from "./index";
+import {
+  exportFile,
+  exportFilename,
+  exportFormatActions,
+  exportRequest,
+} from "./index";
+import { ExportSchema } from "./schema";
 
 const rows: typeof Schema.Json.Type = [
   { name: "A, B", info: { score: 2 } },
   { name: "C", active: false, info: null },
 ];
+
+it("uses a schema-valid default filename for an empty manual export name", () => {
+  expect(
+    Schema.decodeUnknownSync(ExportSchema)(exportRequest("csv", "")),
+  ).toEqual({ format: "csv", fileName: "export" });
+});
 
 it("uses the union of keys for CSV and quotes nested JSON values", () => {
   expect(exportFile(rows, "csv", "report.json")).toEqual({

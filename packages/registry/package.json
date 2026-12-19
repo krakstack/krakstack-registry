@@ -149,6 +149,10 @@
       "types": "./dist/components/*/html/index.d.ts",
       "import": "./dist/components/*/html/index.js"
     },
+    "./export/schema": {
+      "types": "./dist/components/export/schema.d.ts",
+      "import": "./dist/components/export/schema.js"
+    },
     "./filter/schema": {
       "types": "./dist/components/filter/schema.d.ts",
       "import": "./dist/components/filter/schema.js"

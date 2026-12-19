@@ -24,9 +24,11 @@ import {
   exportDisabled,
   exportLabels,
   exportFormatActions,
+  exportRequest,
   isExportFormat,
   DownloadExport,
   DownloadMessage,
+  ExportButtonEvents,
   ExportMessage as Message,
 } from "../index";
 import { ExportButtonPropsSchema } from "../schema";
@@ -43,10 +45,13 @@ const triggerFields = {
   customTrigger: Schema.optionalKey(Schema.Boolean),
   triggerClassName: Schema.optionalKey(Schema.String),
 };
-const propsSchema = Schema.Struct({
-  ...ExportButtonPropsSchema.fields,
-  ...triggerFields,
-}).annotate({ identifier: "HtmlExportButtonProps" });
+const propsSchema = ExportButtonPropsSchema.mapFields(
+  ({ data, ...fields }) => ({
+    ...fields,
+    ...triggerFields,
+    data: Schema.optionalKey(data),
+  }),
+).annotate({ identifier: "HtmlExportButtonProps" });
 export type ExportButtonProps = typeof propsSchema.Type;
 
 export const ExportMenu = Html.component({
@@ -149,19 +154,25 @@ export const ExportButton = Html.component({
   slots: ["trigger"],
   model: Schema.Boolean,
   message: DownloadMessage,
+  events: ExportButtonEvents,
   restore: false,
   reads: { localeConfig: krakstackLocaleRead },
 }).make({
   init: () => false,
   update: {
-    Download: ($, { format }) =>
-      $.set(false).run(
+    Download: ($, { format }) => {
+      if ($.props.data === undefined)
+        return $.set(false).emit(
+          ExportButtonEvents.Requested(exportRequest(format, $.props.fileName)),
+        );
+      return $.set(false).run(
         DownloadExport.make({
           fileName: $.props.fileName ?? "export",
-          data: Redacted.make($.props.data),
           format,
+          data: Redacted.make($.props.data),
         }),
-      ),
+      );
+    },
     Finished: (_, { failed }) => failed,
   },
   view: (h, failed) => {

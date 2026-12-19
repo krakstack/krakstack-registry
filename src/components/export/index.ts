@@ -7,9 +7,11 @@ import {
   ExportCell,
   ExportFormat,
   ExportMenuPropsSchema,
+  ExportSchema,
   type DocumentExportFormat,
   type ExportButtonProps,
   type ExportMenuProps,
+  type ExportRequest,
   type TabularExport,
 } from "./schema";
 
@@ -190,6 +192,15 @@ export const exportFile = (
 });
 
 export const isExportFormat = Schema.is(ExportFormat);
+
+export const exportRequest = (
+  format: ExportFormat,
+  fileName?: string,
+): ExportRequest => ({ format, fileName: fileName || "export" });
+
+export const ExportButtonEvents = UiSchema.TaggedEnum({
+  Requested: ExportSchema.fields,
+}).annotate({ identifier: "ExportButtonRequestEvents" });
 
 export const DownloadMessage = UiSchema.TaggedEnum({
   Download: { format: ExportFormat },

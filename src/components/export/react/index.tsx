@@ -1,4 +1,10 @@
-import { Fragment, useState, type ReactElement, type ReactNode } from "react";
+import {
+  Fragment,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import {
   Braces,
   Download,
@@ -25,16 +31,24 @@ import {
   exportFile,
   exportFormatActions,
   exportLabels,
+  exportRequest,
   isExportFormat,
 } from "../index";
 import type {
   ExportAction,
   ExportButtonProps as ExportButtonOptions,
   ExportMenuProps,
+  ExportRequest,
 } from "../schema";
 
 export type { ExportAction } from "../schema";
-export type ExportButtonProps = ExportButtonOptions & {
+export type ExportButtonProps = (
+  | (ExportButtonOptions & { onRequest?: never })
+  | (Omit<ExportButtonOptions, "data"> & {
+      data?: never;
+      onRequest: (request: ExportRequest) => void | Promise<void>;
+    })
+) & {
   trigger?: ReactElement;
 };
 
@@ -154,27 +168,44 @@ export const ExportButton = ({
   data,
   formats,
   fileName,
+  onRequest,
+  pending,
   ...props
 }: ExportButtonProps) => {
   const [failed, setFailed] = useState(false);
+  const [requestPending, setRequestPending] = useState(false);
+  const requestInFlight = useRef(false);
   const locale = useKrakstackLocale(props.locale);
   return (
     <>
       <ExportMenu
         {...props}
+        pending={pending || requestPending}
         actions={exportFormatActions({ ...(formats && { formats }) })}
-        onExport={(format) => {
-          if (!isExportFormat(format)) return;
+        onExport={async (format) => {
+          if (pending || requestInFlight.current || !isExportFormat(format))
+            return;
+          setFailed(false);
           try {
-            const { content, type, filename } = exportFile(
-              data,
-              format,
-              fileName,
-            );
-            downloadBlob(content, type, filename);
-            setFailed(false);
+            if (onRequest) {
+              requestInFlight.current = true;
+              setRequestPending(true);
+              await onRequest(exportRequest(format, fileName));
+            } else {
+              const { content, type, filename } = exportFile(
+                data,
+                format,
+                fileName,
+              );
+              downloadBlob(content, type, filename);
+            }
           } catch {
             setFailed(true);
+          } finally {
+            if (onRequest) {
+              requestInFlight.current = false;
+              setRequestPending(false);
+            }
           }
         }}
       />

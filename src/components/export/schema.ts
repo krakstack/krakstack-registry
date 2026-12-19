@@ -10,6 +10,12 @@ export const ExportFormat = Schema.Literals([
 });
 export type ExportFormat = typeof ExportFormat.Type;
 
+export const ExportSchema = Schema.Struct({
+  format: ExportFormat,
+  fileName: Schema.NonEmptyString,
+}).annotate({ identifier: "ExportRequest" });
+export type ExportRequest = typeof ExportSchema.Type;
+
 export const DocumentExportFormat = Schema.Literals(
   documentExportFormats,
 ).annotate({
@@ -51,7 +57,7 @@ export const ExportMenuPropsSchema = Schema.Struct({
 export const ExportButtonPropsSchema = Schema.Struct({
   ...triggerFields,
   data: Schema.Json,
-  fileName: Schema.optionalKey(Schema.NonEmptyString),
+  fileName: Schema.optionalKey(ExportSchema.fields.fileName),
   formats: Schema.optionalKey(Schema.Array(ExportFormat)),
 }).annotate({ identifier: "ExportButtonProps" });
 
