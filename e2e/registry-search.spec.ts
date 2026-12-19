@@ -19,6 +19,24 @@ test("the French homepage can find registry items by their install name", async 
   await expect(page).toHaveURL(/\/fr\/docs\/hint$/);
 });
 
+test("homepage search includes provider documentation", async ({ page }) => {
+  await page.goto(`${origin}/fr/`);
+  const trigger = page.getByRole("button", {
+    name: "Rechercher dans le registre...",
+  });
+  const dialog = page.getByRole("dialog", { name: "Recherche du registre" });
+  const provider = dialog.getByRole("option", { name: /CloudNativePG/ });
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await trigger.click();
+    await expect(dialog).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 5000 });
+
+  await expect(provider).toBeVisible();
+  await dialog.getByRole("combobox").fill("Barman Cloud");
+  await provider.click();
+  await expect(page).toHaveURL(/\/fr\/docs\/provider-cnpg$/);
+});
+
 test("editing the registry search returns the results to the top", async ({
   page,
 }) => {
@@ -39,6 +57,7 @@ test("editing the registry search returns the results to the top", async ({
 
   await expect(input).toBeFocused();
   await expect(clear).toBeHidden();
+  await expect(dialog.getByRole("option", { name: /^Hint\b/ })).toBeVisible();
   await results.evaluate((list) => {
     list.scrollTop = list.scrollHeight;
   });
@@ -139,6 +158,7 @@ test("docs search responds before its index loads and searches full text locally
   const dialog = page.getByRole("dialog", { name: "Search documentation" });
   const input = dialog.getByRole("combobox");
   const options = dialog.getByRole("option");
+  const fileInput = dialog.getByRole("option", { name: /^File Input\b/ });
 
   try {
     expect(indexRequests).toEqual([]);
@@ -148,7 +168,7 @@ test("docs search responds before its index loads and searches full text locally
     }).toPass({ timeout: 5000 });
     await indexReady.promise;
     await input.press("F");
-    await expect(options.first()).toContainText("File Input");
+    await expect(fileInput).toBeVisible();
     await expect(input).toHaveAttribute(
       "aria-activedescendant",
       (await options.first().getAttribute("id"))!,
@@ -161,7 +181,7 @@ test("docs search responds before its index loads and searches full text locally
 
     await input.press("i");
     await expect(input).toHaveValue("Fi");
-    await expect(options.first()).toContainText("File Input");
+    await expect(fileInput).toBeVisible();
     await expect(input).toHaveAttribute(
       "aria-activedescendant",
       (await options.first().getAttribute("id"))!,

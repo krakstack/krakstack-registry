@@ -1,5 +1,6 @@
 import { Schema } from "effect";
-import { Head, UiSchema } from "effect/ui";
+import { AsyncResult } from "effect/reactivity";
+import { Component, Head, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 import { NavigationMenu } from "effect/ui/kit";
 import { Badge } from "@/components/effectcn/badge";
@@ -22,32 +23,28 @@ import {
   krakstackModules,
   krakstackProducts,
 } from "@/components/krakstack-logo";
-import {
-  SearchMenu,
-  type SearchMenuGroup,
-} from "@/components/search-menu/html";
+import { SearchMenu } from "@/components/search-menu/html";
 import { SiteAppearance } from "@/components/site-appearance";
+import { siteDocsSectionLabels } from "@/components/site-docs-layout";
 import { HomeGallery } from "@/components/home-gallery";
 import {
   krakstackRepositories,
   krakstackTemplateHref,
 } from "@/lib/krakstack-repositories";
 import { Blocks, ChevronRight, PanelLeft } from "@/lib/lucide-effect";
-import {
-  getRegistryDocsSlug,
-  getRegistryGroup,
-  registryItems,
-} from "@/lib/registry";
 import { createSeo } from "@/lib/seo";
 import { m } from "@/paraglide/messages";
 import { localizeHref } from "@/paraglide/runtime";
-import assetsModule from "@/services/assets/registry-item.json";
-import assetInput from "@/services/assets/client/components/asset-input/registry-item.json";
-import assetTable from "@/services/assets/client/components/asset-table/registry-item.json";
-import { DocsLocale, DocsSourceRegistryItem } from "@/services/docs/schema";
+import { docsSearchIndexLayer, docsSearchLayer } from "@/services/docs/client";
+import {
+  DocsMessage,
+  docsBehaviours,
+  docsGroups,
+  docsOptions,
+  docsSearchResults,
+} from "@/services/docs/components";
+import { DocsLocale } from "@/services/docs/schema";
 import { matchesDocsSearch, normalizeDocsSearch } from "@/services/docs/search";
-import webhooksModule from "@/services/webhooks/registry-item.json";
-import notificationsModule from "../../packages/notifications/src/registry-item.json";
 
 const githubHref = "https://github.com/krakcons/krakstack";
 const origin = "https://krakstack.net";
@@ -58,82 +55,95 @@ const siteSeo = createSeo({
   sameAs: [githubHref],
 });
 const Message = UiSchema.TaggedEnum({
-  Selected: { id: Schema.String },
-  SearchQueryChanged: { query: Schema.String },
+  Selected: { href: Schema.String },
   NavigationOpened: { value: Schema.String },
   NavigationClosed: {},
 });
 const Events = UiSchema.TaggedEnum({ Navigate: { href: Schema.String } });
-type SearchItem =
-  | (typeof registryItems)[number]
-  | typeof assetsModule
-  | typeof webhooksModule
-  | typeof notificationsModule;
 
-const catalogCopy = Schema.decodeUnknownOption(
-  DocsSourceRegistryItem.fields.meta
-    .mapFields(({ title, description }) => ({
-      title,
-      description,
-    }))
-    .annotate({ identifier: "HomeSearchCatalogCopy" }),
-);
-const assetComponentCopy = new Map([
-  [assetInput.name, assetInput.meta],
-  [assetTable.name, assetTable.meta],
-]);
-const legacyNotificationCopy = new Map([
-  [
-    "service-notification",
-    [
-      m.registry_search_notification_service,
-      m.registry_search_notification_service_description,
-    ] as const,
-  ],
-  [
-    "notification-channel-email-ses",
-    [
-      m.registry_search_ses_channel,
-      m.registry_search_ses_channel_description,
-    ] as const,
-  ],
-]);
-const searchSectionLabels = new Map([
-  ["Components", m.docs_section_components],
-  ["Configuration", m.docs_section_configuration],
-  ["Libraries", m.docs_section_libraries],
-  ["Modules", m.docs_section_modules],
-  ["Notifications", m.registry_search_section_notifications],
-  ["Providers", m.docs_section_providers],
-  ["Registry", m.docs_section_registry],
-  ["Services", m.docs_section_services],
-]);
-
-// These modules have npm install guides but no shadcn registry entries.
-const bySection = new Map<string, SearchItem[]>([
-  ["Modules", [assetsModule, webhooksModule, notificationsModule]],
-]);
-for (const item of registryItems) {
-  const name = getRegistryGroup(item);
-  const group = bySection.get(name);
-  if (group) group.push(item);
-  else bySection.set(name, [item]);
-}
+const HomeSearch = Html.component({ ...docsOptions, name: "HomeSearch" })
+  .make({
+    ...docsBehaviours,
+    view: (h, { open, query }) => {
+      const { locale, remoteSearch } = h.props;
+      const { searchIndex, fallback } = h.queries;
+      const href = (path: string) => localizeHref(path, { locale });
+      const browsing = !query.trim();
+      const docs = docsSearchResults(
+        browsing && AsyncResult.isSuccess(searchIndex)
+          ? docsGroups(
+              searchIndex.value.map(({ link }) => link),
+              href,
+              siteDocsSectionLabels(locale),
+            )
+          : [],
+        query,
+        searchIndex,
+        remoteSearch,
+        href,
+        fallback,
+      );
+      const template = {
+        id: krakstackTemplateHref,
+        label: m.krakstack_site_template_title({}, { locale }),
+        description: m.krakstack_site_template_description({}, { locale }),
+      };
+      const showTemplate = matchesDocsSearch(query)(
+        normalizeDocsSearch(
+          `${template.label} template starter demo template.krakstack.net`,
+        ),
+      );
+      return SearchMenu(h, {
+        props: {
+          locale,
+          query,
+          groups: showTemplate
+            ? [
+                {
+                  heading: m.krakstack_repositories_heading({}, { locale }),
+                  items: [template],
+                },
+                ...docs.groups,
+              ]
+            : docs.groups,
+          loading:
+            (open && browsing && AsyncResult.isInitial(searchIndex)) ||
+            (docs.loading && !showTemplate),
+          shouldFilter: false,
+          className:
+            "sm:!size-9 sm:!justify-center sm:!px-0 lg:!h-9 lg:!w-56 lg:!justify-start lg:!gap-2.5 lg:!px-2.5 sm:[&>kbd]:!hidden lg:[&>kbd]:!inline-flex sm:[&>span]:!hidden lg:[&>span]:!block",
+          title: m.registry_search_title({}, { locale }),
+          description: m.registry_search_description({}, { locale }),
+          placeholder: m.registry_search_placeholder({}, { locale }),
+          inputPlaceholder: m.registry_search_input_placeholder({}, { locale }),
+          emptyMessage: m.registry_search_empty({}, { locale }),
+        },
+        onEmit: {
+          Selected: ({ id }) => DocsMessage.Selected({ href: id }),
+          OpenChanged: ({ open }) => (open ? DocsMessage.Opened() : undefined),
+          Closed: () => DocsMessage.Closed(),
+          QueryChanged: DocsMessage.QueryChanged,
+        },
+      });
+    },
+  })
+  .pipe(
+    Component.provide(docsSearchIndexLayer),
+    Component.provide(docsSearchLayer),
+  );
 
 export const Home = Html.component({
   name: "Home",
   props: Schema.Struct({ locale: DocsLocale }),
   model: Schema.Struct({
     openNavigation: Schema.NullOr(Schema.String),
-    searchQuery: Schema.String,
   }),
   message: Message,
   events: Events,
 }).make({
-  init: () => ({ openNavigation: null, searchQuery: "" }),
+  init: () => ({ openNavigation: null }),
   update: {
-    Selected: ($, { id }) => $.emit(Events.Navigate({ href: id })),
-    SearchQueryChanged: ($, { query }) => $.evolve({ searchQuery: query }),
+    Selected: ($, { href }) => $.emit(Events.Navigate({ href })),
     NavigationOpened: ($, { value }) => $.evolve({ openNavigation: value }),
     NavigationClosed: ($) => $.evolve({ openNavigation: null }),
   },
@@ -179,52 +189,6 @@ export const Home = Html.component({
       { product: "registry" as const, href: docs },
       ...krakstackRepositories,
     ];
-    const groups: readonly SearchMenuGroup[] = [
-      {
-        heading: m.krakstack_repositories_heading(),
-        items: [
-          {
-            id: krakstackTemplateHref,
-            label: m.krakstack_site_template_title(),
-            description: m.krakstack_site_template_description(),
-            keywords: ["template", "starter", "demo", "template.krakstack.net"],
-          },
-        ],
-      },
-      ...Array.from(bySection, ([heading, items]) => ({
-        heading: searchSectionLabels.get(heading)?.({}, { locale }) ?? heading,
-        items: items.map((item) => {
-          const slug = getRegistryDocsSlug(item.name);
-          const copy = catalogCopy(
-            assetComponentCopy.get(item.name) ?? item.meta,
-          );
-          const [title, description] =
-            legacyNotificationCopy.get(item.name) ?? [];
-          const englishTitle = "title" in item ? item.title : undefined;
-          return {
-            id: localizeHref(`/docs/${slug}`, { locale }),
-            label:
-              copy._tag === "Some"
-                ? copy.value.title[locale]
-                : (title?.({}, { locale }) ?? englishTitle ?? item.name),
-            description:
-              copy._tag === "Some"
-                ? copy.value.description[locale]
-                : description?.({}, { locale }),
-            keywords: englishTitle
-              ? [item.name, slug, englishTitle]
-              : [item.name, slug],
-          };
-        }),
-      })),
-    ];
-    const matches = matchesDocsSearch(model.searchQuery);
-    const searchGroups = groups.flatMap(({ heading, items }) => {
-      const filtered = items.filter(({ label, keywords }) =>
-        matches(normalizeDocsSearch([label, ...(keywords ?? [])].join(" "))),
-      );
-      return filtered.length ? [{ heading, items: filtered }] : [];
-    });
     const navigation = NavigationMenu(h, {
       props: { value: model.openNavigation, align: "start", sideOffset: 8 },
       onEmit: {
@@ -365,26 +329,9 @@ export const Home = Html.component({
                     "text-muted-foreground hover:text-foreground hidden px-2 md:inline-flex",
                   )
                   .children(m.home_view_github()),
-                SearchMenu(h, {
-                  props: {
-                    locale,
-                    groups: searchGroups,
-                    query: model.searchQuery,
-                    shouldFilter: false,
-                    className:
-                      "sm:!size-9 sm:!justify-center sm:!px-0 lg:!h-9 lg:!w-56 lg:!justify-start lg:!gap-2.5 lg:!px-2.5 sm:[&>kbd]:!hidden lg:[&>kbd]:!inline-flex sm:[&>span]:!hidden lg:[&>span]:!block",
-                    title: m.registry_search_title(),
-                    description: m.registry_search_description(),
-                    placeholder: m.registry_search_placeholder(),
-                    inputPlaceholder: m.registry_search_input_placeholder(),
-                    emptyMessage: m.registry_search_empty(),
-                  },
-                  onEmit: {
-                    Selected: Message.Selected,
-                    OpenChanged: () => undefined,
-                    Closed: () => Message.SearchQueryChanged({ query: "" }),
-                    QueryChanged: Message.SearchQueryChanged,
-                  },
+                HomeSearch(h, {
+                  props: { locale, remoteSearch: true },
+                  onEmit: { Selected: Message.Selected },
                 }),
                 SiteAppearance(h, { props: { locale } }),
               ),

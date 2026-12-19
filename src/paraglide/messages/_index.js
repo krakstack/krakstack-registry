@@ -657,11 +657,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Registry_Search_DescriptionInputs */
 /** @typedef {{}} Registry_Search_Input_PlaceholderInputs */
 /** @typedef {{}} Registry_Search_EmptyInputs */
-/** @typedef {{}} Registry_Search_Section_NotificationsInputs */
-/** @typedef {{}} Registry_Search_Notification_ServiceInputs */
-/** @typedef {{}} Registry_Search_Notification_Service_DescriptionInputs */
-/** @typedef {{}} Registry_Search_Ses_ChannelInputs */
-/** @typedef {{}} Registry_Search_Ses_Channel_DescriptionInputs */
 /** @typedef {{}} Registry_NewInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Registry_Last_UpdatedInputs */
 /** @typedef {{}} Table_Clear_SearchInputs */
@@ -9896,7 +9891,7 @@ export const registry_search_title = /** @type {((inputs?: Registry_Search_Title
 /**
 * | output |
 * | --- |
-* | "Search registry items and open their documentation." |
+* | "Search documentation and KrakStack projects." |
 *
 * @param {Registry_Search_DescriptionInputs} inputs
 * @param {{ locale?: "en" | "fr" }} options
@@ -9910,7 +9905,7 @@ export const registry_search_description = /** @type {((inputs?: Registry_Search
 /**
 * | output |
 * | --- |
-* | "Search registry items..." |
+* | "Search documentation and projects..." |
 *
 * @param {Registry_Search_Input_PlaceholderInputs} inputs
 * @param {{ locale?: "en" | "fr" }} options
@@ -9924,7 +9919,7 @@ export const registry_search_input_placeholder = /** @type {((inputs?: Registry_
 /**
 * | output |
 * | --- |
-* | "No registry items found." |
+* | "No results found." |
 *
 * @param {Registry_Search_EmptyInputs} inputs
 * @param {{ locale?: "en" | "fr" }} options
@@ -9934,76 +9929,6 @@ export const registry_search_empty = /** @type {((inputs?: Registry_Search_Empty
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "en") return __en.registry_search_empty(inputs)
 	return __fr.registry_search_empty(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Notifications" |
-*
-* @param {Registry_Search_Section_NotificationsInputs} inputs
-* @param {{ locale?: "en" | "fr" }} options
-* @returns {LocalizedString}
-*/
-export const registry_search_section_notifications = /** @type {((inputs?: Registry_Search_Section_NotificationsInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Registry_Search_Section_NotificationsInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "en") return __en.registry_search_section_notifications(inputs)
-	return __fr.registry_search_section_notifications(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Notification Service" |
-*
-* @param {Registry_Search_Notification_ServiceInputs} inputs
-* @param {{ locale?: "en" | "fr" }} options
-* @returns {LocalizedString}
-*/
-export const registry_search_notification_service = /** @type {((inputs?: Registry_Search_Notification_ServiceInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Registry_Search_Notification_ServiceInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "en") return __en.registry_search_notification_service(inputs)
-	return __fr.registry_search_notification_service(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Legacy Effect dispatcher. Use @krak-stack/notifications for durable delivery." |
-*
-* @param {Registry_Search_Notification_Service_DescriptionInputs} inputs
-* @param {{ locale?: "en" | "fr" }} options
-* @returns {LocalizedString}
-*/
-export const registry_search_notification_service_description = /** @type {((inputs?: Registry_Search_Notification_Service_DescriptionInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Registry_Search_Notification_Service_DescriptionInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "en") return __en.registry_search_notification_service_description(inputs)
-	return __fr.registry_search_notification_service_description(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "SES Channel" |
-*
-* @param {Registry_Search_Ses_ChannelInputs} inputs
-* @param {{ locale?: "en" | "fr" }} options
-* @returns {LocalizedString}
-*/
-export const registry_search_ses_channel = /** @type {((inputs?: Registry_Search_Ses_ChannelInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Registry_Search_Ses_ChannelInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "en") return __en.registry_search_ses_channel(inputs)
-	return __fr.registry_search_ses_channel(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Legacy SES channel for the direct dispatcher. Use the package SES adapter for durable delivery." |
-*
-* @param {Registry_Search_Ses_Channel_DescriptionInputs} inputs
-* @param {{ locale?: "en" | "fr" }} options
-* @returns {LocalizedString}
-*/
-export const registry_search_ses_channel_description = /** @type {((inputs?: Registry_Search_Ses_Channel_DescriptionInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Registry_Search_Ses_Channel_DescriptionInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "en") return __en.registry_search_ses_channel_description(inputs)
-	return __fr.registry_search_ses_channel_description(inputs)
 });
 /**
 * | output |

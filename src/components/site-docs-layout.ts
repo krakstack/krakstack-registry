@@ -3,7 +3,11 @@ import { isRegistryItemNew } from "@/lib/registry";
 import { m } from "@/paraglide/messages";
 import { localizeHref } from "@/paraglide/runtime";
 import { docsDefaultMessages } from "@/services/docs/components";
-import type { DocsLink, DocsPageSchema } from "@/services/docs/schema";
+import type {
+  DocsLink,
+  DocsLocale,
+  DocsPageSchema,
+} from "@/services/docs/schema";
 
 const sectionLabels = new Map([
   ["getting-started", m.docs_section_getting_started],
@@ -16,6 +20,14 @@ const sectionLabels = new Map([
   ["configuration", m.docs_section_configuration],
   ["registry", m.docs_section_registry],
 ]);
+
+export const siteDocsSectionLabels = (locale: typeof DocsLocale.Type) =>
+  Object.fromEntries(
+    Array.from(sectionLabels, ([section, label]) => [
+      section,
+      label({}, { locale }),
+    ]),
+  );
 
 const moduleIcons = new Map(
   krakstackModules.map(({ href, icon }) => [href, icon]),
@@ -42,6 +54,7 @@ export const siteDocsLayout = (
 ) => {
   const { locale } = page;
   const href = (path: string) => localizeHref(path, { locale });
+  const labels = siteDocsSectionLabels(locale);
   const sections = [...new Set(links.map((link) => link.section))];
   const componentsIndex = sections.indexOf("components");
   const servicesIndex = sections.indexOf("services");
@@ -50,7 +63,7 @@ export const siteDocsLayout = (
     sections.splice(servicesIndex, 0, "components");
   }
   const groups = sections.map((section) => ({
-    label: sectionLabels.get(section)?.({}, { locale }) ?? section,
+    label: labels[section] ?? section,
     items: links
       .filter(
         (link) =>
