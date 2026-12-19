@@ -30,7 +30,13 @@ it.effect(
         });
         yield* root.adopted;
         const page = within(document.body);
-        const trigger = within(target).getByRole("button");
+        const animated = within(target).getByRole("group", {
+          name: "With animation",
+        });
+        const unanimated = within(target).getByRole("group", {
+          name: "Without animation",
+        });
+        const trigger = within(unanimated).getByRole("button");
         expect(trigger.querySelectorAll("svg")).toHaveLength(1);
         const systemIcon = trigger.querySelector("svg")?.innerHTML;
         trigger.focus();
@@ -57,6 +63,10 @@ it.effect(
             expect(trigger.querySelector("svg")?.innerHTML).not.toBe(
               systemIcon,
             );
+            expect(
+              within(animated).getByRole("button").querySelector("svg")
+                ?.innerHTML,
+            ).toBe(trigger.querySelector("svg")?.innerHTML);
             expect(document.documentElement.classList.contains("dark")).toBe(
               true,
             );

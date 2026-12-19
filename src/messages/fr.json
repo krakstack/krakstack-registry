@@ -199,6 +199,8 @@
   "email_editor_demo_subject_label": "Objet",
   "email_editor_demo_preheader_label": "Texte d’aperçu",
   "email_editor_demo_data": "Données du document",
+  "theme_switcher_preview_animated": "Avec animation",
+  "theme_switcher_preview_unanimated": "Sans animation",
   "time_picker_demo_label": "Heure souhaitée",
   "time_picker_demo_help": "Modifiez l’heure directement ou utilisez le menu de sélection. Le réglage sur 24 heures modifie le menu, pas le format de saisie du navigateur. Cet exemple accepte 09:00–17:30, sans date ni fuseau horaire.",
   "time_picker_demo_24_hour": "Menu sur 24 heures",

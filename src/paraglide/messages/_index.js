@@ -202,6 +202,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Email_Editor_Demo_Subject_LabelInputs */
 /** @typedef {{}} Email_Editor_Demo_Preheader_LabelInputs */
 /** @typedef {{}} Email_Editor_Demo_DataInputs */
+/** @typedef {{}} Theme_Switcher_Preview_AnimatedInputs */
+/** @typedef {{}} Theme_Switcher_Preview_UnanimatedInputs */
 /** @typedef {{}} Time_Picker_Demo_LabelInputs */
 /** @typedef {{}} Time_Picker_Demo_HelpInputs */
 /** @typedef {{}} Time_Picker_Demo_24_HourInputs */
@@ -3562,6 +3564,34 @@ export const email_editor_demo_data = /** @type {((inputs?: Email_Editor_Demo_Da
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "en") return __en.email_editor_demo_data(inputs)
 	return __fr.email_editor_demo_data(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "With animation" |
+*
+* @param {Theme_Switcher_Preview_AnimatedInputs} inputs
+* @param {{ locale?: "en" | "fr" }} options
+* @returns {LocalizedString}
+*/
+export const theme_switcher_preview_animated = /** @type {((inputs?: Theme_Switcher_Preview_AnimatedInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Theme_Switcher_Preview_AnimatedInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "en") return __en.theme_switcher_preview_animated(inputs)
+	return __fr.theme_switcher_preview_animated(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Without animation" |
+*
+* @param {Theme_Switcher_Preview_UnanimatedInputs} inputs
+* @param {{ locale?: "en" | "fr" }} options
+* @returns {LocalizedString}
+*/
+export const theme_switcher_preview_unanimated = /** @type {((inputs?: Theme_Switcher_Preview_UnanimatedInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Theme_Switcher_Preview_UnanimatedInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "en") return __en.theme_switcher_preview_unanimated(inputs)
+	return __fr.theme_switcher_preview_unanimated(inputs)
 });
 /**
 * | output |

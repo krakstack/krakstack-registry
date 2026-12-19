@@ -38,7 +38,10 @@ const RefreshSystemTheme = Command.make(
 
 export const SiteThemeSwitcher = Html.component({
   name: "SiteThemeSwitcher",
-  props: Schema.Struct({ locale: DocsLocale }),
+  props: Schema.Struct({
+    locale: DocsLocale,
+    animate: Schema.optional(Schema.Boolean),
+  }),
   model: ThemeSchema,
   message: ThemeMessage,
   restore: false,
@@ -63,7 +66,7 @@ export const SiteThemeSwitcher = Html.component({
   ],
   view: (h, value) =>
     ThemeSwitcher(h, {
-      props: { locale: h.props.locale, value },
+      props: { ...h.props, value },
       onEmit: {
         ThemeChanged: ({ value }) =>
           ThemeMessage.SelectedTheme({ theme: value }),
