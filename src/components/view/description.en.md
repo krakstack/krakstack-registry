@@ -2,7 +2,7 @@
 
 Display, Grouping, and Columns are directly selectable in the menu. Each field under Sorting opens its direction options.
 
-The button emits a typed `ViewAction`. Apply the action to your own state and pass the resulting `value` back to the button. **Reset** emits `{ _tag: "Reset" }`: return to the first available layout, clear sorting and grouping, and show all columns. `ViewSchema` validates those settings for storage.
+The button emits a typed `ViewAction`. Apply the action to your own state and pass the resulting `value` back to the button. **Clear all** emits `{ _tag: "Reset" }`: return to the first available layout, clear sorting and grouping, and show all columns. `ViewSchema` validates those settings for storage.
 
 Use `iconOnly` for an icon trigger that keeps its accessible name. Use `inMenubar` when composing the button into a menubar. Labels default to English or French through the provider or the `locale` prop and can be overridden individually.
 

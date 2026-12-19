@@ -3,7 +3,7 @@
   "name": "filter",
   "type": "registry:component",
   "title": "Filter",
-  "description": "A controlled filter menu for lists, galleries, and tables.",
+  "description": "A controlled filter menu and inline toolbar for lists, galleries, and tables.",
   "meta": {
     "createdAt": "2026-12-19",
     "updatedAt": "2026-12-19",
@@ -32,6 +32,11 @@
       "path": "src/components/filter/schema.ts",
       "type": "registry:lib",
       "target": "components/filter/schema.ts"
+    },
+    {
+      "path": "src/components/filter/classes.ts",
+      "type": "registry:lib",
+      "target": "components/filter/classes.ts"
     },
     {
       "path": "src/lib/effect-ui-adapter/react.ts",

@@ -9,7 +9,7 @@ import {
 } from "@/components/effectcn/checkbox";
 import { Input } from "@/components/effectcn/input";
 import {
-  FilterButton,
+  Filter,
   FilterEditor,
   type FilterField,
 } from "@/components/filter/html";
@@ -1750,7 +1750,7 @@ export const DataTable = Html.component({
                     ),
                 }),
               features.filtering &&
-                FilterButton(h, {
+                Filter(h, {
                   props: {
                     hideLabelOnMobile: true,
                     locale,

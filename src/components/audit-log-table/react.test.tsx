@@ -49,7 +49,7 @@ describe("server event-name filter", () => {
       );
     };
     render(<ControlledTable />);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Action" }));
     fireEvent.click(
       await screen.findByRole("menuitemcheckbox", { name: "Task updated" }),
@@ -90,7 +90,7 @@ describe("server event-name filter", () => {
       }),
     );
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Clear all filters" }),
+      await screen.findByRole("menuitem", { name: "Clear all" }),
     );
     expect(changes.at(-1)).toMatchObject({
       page: 0,
@@ -109,7 +109,7 @@ describe("server event-name filter", () => {
         onStateChange={() => {}}
       />,
     );
-    fireEvent.click(screen.getByRole("menuitem", { name: "Filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Action" }));
     expect(
       (
@@ -127,7 +127,7 @@ describe("server event-name filter", () => {
         onStateChange={(next) => changes.push(next)}
       />,
     );
-    fireEvent.click(screen.getByRole("menuitem", { name: "Filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     for (const name of ["Time", "Action", "Target", "Actor", "Method"]) {
       expect(await screen.findByRole("menuitem", { name })).toBeTruthy();
     }

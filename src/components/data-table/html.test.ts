@@ -394,7 +394,7 @@ describe("DataTable HTML", () => {
       });
       const viewTrigger = button("View");
       const filterTrigger = button("Filters");
-      const reset = item("Reset");
+      const reset = item("Clear all");
       const activeHeader = HtmlLocator.role("columnheader", { name: "Active" });
       yield* play.expect(activeHeader).toBeAbsent();
       yield* play.click(viewTrigger);
@@ -410,6 +410,9 @@ describe("DataTable HTML", () => {
         filters,
         sort: undefined,
       });
+      yield* play.click(viewTrigger);
+      yield* play.expect(reset).toBeAbsent();
+      yield* play.click(viewTrigger);
       yield* play.click(filterTrigger);
       yield* play.click(reset);
       yield* play
@@ -421,7 +424,7 @@ describe("DataTable HTML", () => {
           .at(-1)?.state.filters,
       ).toBeUndefined();
       yield* play.click(filterTrigger);
-      yield* play.expect(reset).toHaveAttribute("aria-disabled", "true");
+      yield* play.expect(reset).toBeAbsent();
     }).pipe(Effect.provide(TestHost.layer())),
   );
   it.effect(
@@ -440,7 +443,7 @@ describe("DataTable HTML", () => {
           }),
         );
         yield* play.click(button("Project"));
-        yield* play.click(item("Clear sorting"));
+        yield* play.click(item("Clear"));
         yield* play
           .expect(HtmlLocator.role("columnheader", { name: "Project" }))
           .toHaveAttribute("aria-sort", false);
@@ -607,7 +610,7 @@ describe("DataTable HTML", () => {
         yield* play
           .expect(button("Filters"))
           .toHaveAttribute("aria-description", "Filters active");
-        yield* play.click(button("Clear all filters"));
+        yield* play.click(button("Clear all"));
         yield* play
           .expect(button("Filters"))
           .toHaveAttribute("aria-description", false);
@@ -667,7 +670,7 @@ describe("DataTable HTML", () => {
       yield* play.expect(checkbox("Select row: A")).toExist();
       yield* play.expect(checkbox("Select row: B")).toExist();
       yield* play.expect(checkbox("Select row: C")).toBeAbsent();
-      yield* play.click(item("Clear filter"));
+      yield* play.click(item("Clear"));
       yield* play.expect(grace).toHaveAttribute("aria-checked", "false");
       yield* play.expect(checkbox("Select row: C")).toExist();
     }).pipe(Effect.provide(TestHost.layer())),

@@ -150,7 +150,7 @@ export const ViewButton = Html.component({
             label: entry.name,
             checked: "action" in entry ? entry.checked : undefined,
           })),
-          { value: "reset", label: labels.reset, disabled: !active },
+          ...(active ? [{ value: "reset", label: labels.reset }] : []),
         ],
       },
       onEmit: {
@@ -209,11 +209,13 @@ export const ViewButton = Html.component({
                       ),
                   ),
                 ),
-                MenuSeparator(h, menu),
-                MenuItem(h, menu, { value: "reset" }).children(
-                  RotateCcw(h, { size: 16 }),
-                  labels.reset,
-                ),
+                active && [
+                  sections.length > 0 && MenuSeparator(h, menu),
+                  MenuItem(h, menu, { value: "reset" }).children(
+                    RotateCcw(h, { size: 16 }),
+                    labels.reset,
+                  ),
+                ],
               ),
             ),
           ),

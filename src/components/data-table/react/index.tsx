@@ -168,7 +168,7 @@ import type {
 } from "../schema";
 import { defaultDataTableListDisplay } from "../schema";
 import {
-  FilterButton,
+  Filter,
   FilterEditor,
   type FilterField,
   type FilterLabels,
@@ -2285,7 +2285,7 @@ const DataTableToolbar = <TData extends RowData>({
             {toolbar && toolbar.items}
           </Menubar>
         )}
-        <FilterButton
+        <Filter
           hideLabelOnMobile
           locale={store.config.locale}
           fields={filterFields}

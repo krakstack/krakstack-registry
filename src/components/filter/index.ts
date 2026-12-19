@@ -3,19 +3,27 @@ import { Component, UiSchema } from "effect/ui";
 import {
   ColumnFilter,
   TextFilterOperator,
-  FilterButtonPropsSchema,
+  FilterPropsSchema,
   FilterDraftSchema,
   FilterField,
   type FilterLabels,
+  type FilterProps,
 } from "./schema";
 
-export const filterMessages = (locale = "en"): FilterLabels =>
+type ToolbarLabels = Required<
+  Pick<FilterLabels, "filterAdd" | "filterEdit" | "filterRemove">
+>;
+
+const defaultFilterMessages = (locale = "en"): FilterLabels & ToolbarLabels =>
   locale.toLowerCase().startsWith("fr")
     ? {
         filters: "Filtres",
-        filtersClear: "Réinitialiser",
+        filtersClear: "Tout effacer",
         filterApplied: "Filtre appliqué",
         filtersActive: "Filtres actifs",
+        filterAdd: "Ajouter un filtre",
+        filterEdit: "Modifier le filtre",
+        filterRemove: "Supprimer le filtre",
         filter: "Rechercher",
         filterOperator: "Opérateur",
         filterContains: "Contient",
@@ -36,9 +44,12 @@ export const filterMessages = (locale = "en"): FilterLabels =>
       }
     : {
         filters: "Filters",
-        filtersClear: "Reset",
+        filtersClear: "Clear all",
         filterApplied: "Filter applied",
         filtersActive: "Filters active",
+        filterAdd: "Add filter",
+        filterEdit: "Edit filter",
+        filterRemove: "Remove filter",
         filter: "Search",
         filterOperator: "Operator",
         filterContains: "Contains",
@@ -57,6 +68,19 @@ export const filterMessages = (locale = "en"): FilterLabels =>
         filterInvalid: "Enter a valid filter.",
         empty: "No options",
       };
+
+export const filterMessages = (
+  locale?: string,
+  labels?: Partial<FilterLabels>,
+) => {
+  const defaults = defaultFilterMessages(locale);
+  return {
+    ...defaults,
+    ...labels,
+    filtersClear:
+      labels?.filtersClear ?? labels?.reset ?? defaults.filtersClear,
+  };
+};
 
 export const filterDraft = (
   id: string,
@@ -96,6 +120,71 @@ export const filterOperators = (labels: FilterLabels) =>
     { value: "startsWith", label: labels.filterStartsWith },
     { value: "endsWith", label: labels.filterEndsWith },
   ] as const;
+
+export const filterToolbarFields = (
+  fields: readonly FilterField[],
+  filters: readonly ColumnFilter[],
+) => {
+  const active = activeFieldFilters(fields, filters);
+  return {
+    applied: fields.flatMap((field) => {
+      const filter = active.find(({ id }) => id === field.id);
+      return filter ? [{ field, filter }] : [];
+    }),
+    available: fields.filter(
+      (field) => !active.some(({ id }) => id === field.id),
+    ),
+  };
+};
+
+export const filterSummary = (
+  field: FilterField,
+  filter: ColumnFilter,
+  labels: FilterLabels,
+): string => {
+  switch (filter.kind) {
+    case "text":
+      return `${filterOperators(labels).find(({ value }) => value === filter.operator)?.label} ${filter.value}`;
+    case "number":
+      return filterRangeSummary(
+        filter.min,
+        filter.max,
+        labels.filterMin,
+        labels.filterMax,
+      );
+    case "date":
+      return filterRangeSummary(
+        filter.from,
+        filter.to,
+        labels.filterFrom,
+        labels.filterTo,
+      );
+    case "boolean":
+      return filter.value
+        ? (field.trueLabel ?? labels.filterTrue)
+        : (field.falseLabel ?? labels.filterFalse);
+    case "values":
+      return filter.values
+        .map(
+          (value) =>
+            field.options?.find((option) => option.value === value)?.label ??
+            value,
+        )
+        .join(", ");
+  }
+};
+
+const filterRangeSummary = (
+  start: string | number | undefined,
+  end: string | number | undefined,
+  startLabel: string,
+  endLabel: string,
+) =>
+  start === undefined
+    ? `${endLabel}: ${end}`
+    : end === undefined
+      ? `${startLabel}: ${start}`
+      : `${start} – ${end}`;
 
 const decodeFilter = Schema.decodeUnknownOption(ColumnFilter);
 const decodeBound = Schema.decodeOption(Schema.FiniteFromString);
@@ -147,13 +236,16 @@ export const FilterMessage = UiSchema.TaggedEnum({
   Closed: {},
   FieldOpened: { id: Schema.String },
   FieldClosed: { id: Schema.String },
+  EditOpened: { id: Schema.String },
+  VariantChanged: {},
   SelectionChanged: { id: Schema.String, filter: Schema.NullOr(ColumnFilter) },
+  SelectionAdded: { id: Schema.String, filter: ColumnFilter },
   ClearAll: {},
 }).annotate({ identifier: "FilterMessage" });
 
-export const filterButtonOptions = {
-  name: "FilterButton",
-  props: FilterButtonPropsSchema,
+export const filterOptions = {
+  name: "Filter",
+  props: FilterPropsSchema,
   model: Schema.Struct({
     open: Schema.Boolean,
     field: Schema.NullOr(Schema.String),
@@ -163,35 +255,46 @@ export const filterButtonOptions = {
   restore: false,
 } as const;
 
-type FilterButtonModel = typeof filterButtonOptions.model.Type;
-type FilterButtonMessage = typeof FilterMessage.Type;
-type FilterButtonEvent = typeof FilterEvents.Type;
-const updateFilterButton: (
+type FilterModel = typeof filterOptions.model.Type;
+type FilterMsg = typeof FilterMessage.Type;
+type FilterEvent = typeof FilterEvents.Type;
+const updateFilter: (
   $: Component.Update<
-    FilterButtonModel,
-    FilterButtonMessage,
-    FilterButtonEvent,
-    typeof FilterButtonPropsSchema.Type
+    FilterModel,
+    FilterMsg,
+    FilterEvent,
+    typeof FilterPropsSchema.Type
   >,
-  message: FilterButtonMessage,
-) =>
-  | FilterButtonModel
-  | Component.Step<FilterButtonModel, FilterButtonMessage, FilterButtonEvent> =
-  Component.define(filterButtonOptions).update({
+  message: FilterMsg,
+) => FilterModel | Component.Step<FilterModel, FilterMsg, FilterEvent> =
+  Component.define(filterOptions).update({
     Opened: ($) => $.evolve({ open: true }),
-    Closed: ($) => $.evolve({ open: false, field: null }),
+    Closed: ($) =>
+      $.model.open ? $.evolve({ open: false, field: null }) : $.model,
     FieldOpened: ($, { id }) => $.evolve({ field: id }),
     FieldClosed: ($, { id }) =>
       $.model.field === id ? $.evolve({ field: null }) : $.model,
+    EditOpened: ($, { id }) => $.evolve({ open: false, field: id }),
+    VariantChanged: ($) => $.evolve({ open: false, field: null }),
     SelectionChanged: ($, { id, filter }) =>
-      $.set($.model).emit(FilterEvents.Changed({ id, filter })),
+      $.evolve(
+        !filter && !$.model.open && $.model.field === id ? { field: null } : {},
+      ).emit(FilterEvents.Changed({ id, filter })),
+    SelectionAdded: ($, { id, filter }) =>
+      $.evolve({ open: false, field: null }).emit(
+        FilterEvents.Changed({ id, filter }),
+      ),
     ClearAll: ($) =>
       $.evolve({ open: false, field: null }).emit(FilterEvents.Cleared()),
   });
 
-export const filterButtonBehaviours = {
+export const filterBehaviours = {
   init: () => ({ open: false, field: null }),
-  update: updateFilterButton,
+  update: updateFilter,
+  onPropsChange: (props: FilterProps, previous: FilterProps) =>
+    (props.variant === "bar") !== (previous.variant === "bar")
+      ? FilterMessage.VariantChanged()
+      : undefined,
 };
 
 export const FilterEditorMessage = UiSchema.TaggedEnum({
@@ -208,10 +311,11 @@ export const FilterEditorMessage = UiSchema.TaggedEnum({
 export const filterEditorOptions = {
   name: "FilterEditor",
   props: Schema.Struct({
-    labels: FilterButtonPropsSchema.fields.labels,
-    locale: FilterButtonPropsSchema.fields.locale,
+    labels: FilterPropsSchema.fields.labels,
+    locale: FilterPropsSchema.fields.locale,
     field: FilterField,
     current: Schema.optional(ColumnFilter),
+    hideClear: Schema.optionalKey(Schema.Boolean),
   }),
   model: Schema.Struct({
     draft: FilterDraftSchema,
@@ -229,13 +333,13 @@ const updateFilterEditor: (
   $: Component.Update<
     FilterEditorModel,
     FilterEditorMsg,
-    FilterButtonEvent,
+    FilterEvent,
     typeof filterEditorOptions.props.Type
   >,
   message: FilterEditorMsg,
 ) =>
   | FilterEditorModel
-  | Component.Step<FilterEditorModel, FilterEditorMsg, FilterButtonEvent> =
+  | Component.Step<FilterEditorModel, FilterEditorMsg, FilterEvent> =
   Component.define(filterEditorOptions).update({
     InputChanged: ($, { field, value }) =>
       $.evolve({ draft: { ...$.model.draft, [field]: value }, invalid: false }),

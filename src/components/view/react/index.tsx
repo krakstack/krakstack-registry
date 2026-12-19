@@ -235,18 +235,23 @@ export const ViewButton = ({
             </DropdownMenuGroup>
           </Fragment>
         ))}
-        <DropdownMenuSeparator
-          data-table-slot="menu-separator"
-          className={classes?.separator}
-        />
-        <DropdownMenuItem
-          data-table-slot="menu-item"
-          className={classes?.item}
-          disabled={!active}
-          onClick={() => onChange({ _tag: "Reset" })}
-        >
-          <RotateCcw /> {labels.reset}
-        </DropdownMenuItem>
+        {active && (
+          <>
+            {sections.length > 0 && (
+              <DropdownMenuSeparator
+                data-table-slot="menu-separator"
+                className={classes?.separator}
+              />
+            )}
+            <DropdownMenuItem
+              data-table-slot="menu-item"
+              className={classes?.item}
+              onClick={() => onChange({ _tag: "Reset" })}
+            >
+              <RotateCcw /> {labels.reset}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

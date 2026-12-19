@@ -40,6 +40,7 @@
     "updatedAt": "2026-12-14",
     "externalRegistryDependencies": [
       "@effectcn/button",
+      "@effectcn/button-group",
       "@effectcn/checkbox",
       "@effectcn/input",
       "@effectcn/menu",

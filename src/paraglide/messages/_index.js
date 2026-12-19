@@ -6,6 +6,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Filter_Button_Demo_PriorityInputs */
 /** @typedef {{}} Filter_Button_Demo_HighInputs */
 /** @typedef {{}} Filter_Button_Demo_NormalInputs */
+/** @typedef {{}} Filter_Toolbar_DemoInputs */
 /** @typedef {{}} View_Button_Demo_ListInputs */
 /** @typedef {{}} View_Button_Demo_GalleryInputs */
 /** @typedef {{}} Button_Demo_With_LabelInputs */
@@ -817,6 +818,20 @@ export const filter_button_demo_normal = /** @type {((inputs?: Filter_Button_Dem
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "en") return __en.filter_button_demo_normal(inputs)
 	return __fr.filter_button_demo_normal(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Button and inline toolbar" |
+*
+* @param {Filter_Toolbar_DemoInputs} inputs
+* @param {{ locale?: "en" | "fr" }} options
+* @returns {LocalizedString}
+*/
+export const filter_toolbar_demo = /** @type {((inputs?: Filter_Toolbar_DemoInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Filter_Toolbar_DemoInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "en") return __en.filter_toolbar_demo(inputs)
+	return __fr.filter_toolbar_demo(inputs)
 });
 /**
 * | output |

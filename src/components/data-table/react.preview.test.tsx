@@ -215,7 +215,7 @@ describe("DataTable preview", () => {
     fireEvent.keyDown(screen.getByLabelText("Value"), { key: "Escape" });
     fireEvent.click(
       await within(screen.getByRole("table")).findByRole("button", {
-        name: "Clear all filters",
+        name: "Clear all",
       }),
     );
     await waitFor(() =>

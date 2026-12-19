@@ -24,7 +24,7 @@ Filter text and reference columns by text, numbers by range, dates and timestamp
 
 To sort, filter, or export parts of a combined column independently, declare its `fields` and supply their values in `cells` under `columnId.fieldId`. Keep the displayed value under `columnId`. Logical fields do not add visible columns. Enable `rowActivation` and handle `RowActivated` for a row's primary interaction without invoking a separate row action.
 
-Both platforms show **Manage projects** and **Kitchen sink**. Use the Kitchen sink toggles to preview loading, empty, and error states. Select **Refresh** to see the current rows stay visible during a short simulated update. In the error state, select **Try again** to restore the rows without clearing your search. When no rows match and column filters are active, select **Clear all filters** in the results area to remove them without clearing your search.
+Both platforms show **Manage projects** and **Kitchen sink**. Use the Kitchen sink toggles to preview loading, empty, and error states. Select **Refresh** to see the current rows stay visible during a short simulated update. In the error state, select **Try again** to restore the rows without clearing your search. When no rows match and column filters are active, select **Clear all** in the results area to remove them without clearing your search.
 
 In HTML, enable `features.grouping`, `features.gallery`, `features.export`, or `features.reordering` to add those controls. Provide group membership in each row’s `groups` record. Apply `RowsReordered` and `GroupMoveRequested` in the host; the table never mutates the supplied rows. List columns can expose `itemActions`, which emit `ItemActionRequested`.
 

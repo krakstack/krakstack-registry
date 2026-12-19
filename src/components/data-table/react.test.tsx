@@ -716,7 +716,7 @@ describe("logical column fields", () => {
       if (menu === "header") {
         fireEvent.click(screen.getByRole("button", { name: "Learner" }));
         fireEvent.click(
-          await screen.findByRole("menuitem", { name: "Clear sorting" }),
+          await screen.findByRole("menuitem", { name: "Clear" }),
         );
         expect(onStateChange).toHaveBeenLastCalledWith(
           expect.objectContaining({ sort: [] }),
@@ -1059,7 +1059,7 @@ describe("typed column filters", () => {
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Name" }));
     expect(await screen.findByDisplayValue("ALP")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Clear filter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onStateChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ filters: [scoreFilter] }),
     );
@@ -1130,7 +1130,7 @@ describe("typed column filters", () => {
     fireEvent.click(header);
     fireEvent.click(header);
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Clear filter" }),
+      await screen.findByRole("menuitem", { name: "Clear" }),
     );
     expect(onStateChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ filters: [tagsFilter] }),

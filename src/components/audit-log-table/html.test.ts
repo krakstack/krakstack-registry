@@ -46,10 +46,8 @@ it.effect("clears an active Action filter without an event catalog", () =>
       rowCount: 0,
       state: { page: 0, pageSize: 20, eventName: "project.updated" },
     });
-    yield* play.click(HtmlLocator.role("menuitem", { name: "Filters" }));
-    yield* play.click(
-      HtmlLocator.role("menuitem", { name: "Clear all filters" }),
-    );
+    yield* play.click(HtmlLocator.role("button", { name: "Filters" }));
+    yield* play.click(HtmlLocator.role("menuitem", { name: "Clear all" }));
     expect(play.root.emitted).toContainEqual({
       _tag: "StateChanged",
       state: { page: 0, pageSize: 20, filters: undefined },

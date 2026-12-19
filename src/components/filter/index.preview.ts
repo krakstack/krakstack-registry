@@ -23,18 +23,26 @@ export const initialPreviewFilters: readonly ColumnFilter[] = [
   { id: "priority", kind: "values", values: ["high"] },
 ];
 
-export const filterPreviewExamples = (locale: Locale) => [
-  {
-    key: "label",
-    label: m.button_demo_with_label({}, { locale }),
-    iconOnly: false,
-  },
-  {
-    key: "icon",
-    label: m.button_demo_icon_only({}, { locale }),
-    iconOnly: true,
-  },
-];
+export const filterPreviewClasses = {
+  combined: "grid w-full min-w-0 justify-items-start gap-2",
+  bar: "w-full rounded-md bg-muted/50 p-3",
+};
+
+export const filterPreviewExamples = (locale: Locale) =>
+  [
+    {
+      variant: "button",
+      label: m.button_demo_with_label({}, { locale }),
+    },
+    {
+      variant: "icon",
+      label: m.button_demo_icon_only({}, { locale }),
+    },
+    {
+      variant: "bar",
+      label: m.filter_toolbar_demo({}, { locale }),
+    },
+  ] as const;
 
 export const updatePreviewFilters = (
   filters: readonly ColumnFilter[],

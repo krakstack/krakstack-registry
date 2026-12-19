@@ -16,10 +16,10 @@ export const viewMessages = (locale = "en"): ViewLabels =>
         sortBy: "Tri",
         sortAsc: "Croissant",
         sortDesc: "Décroissant",
-        sortClear: "Effacer le tri",
+        sortClear: "Effacer",
         groupBy: "Regroupement",
         visibleFields: "Colonnes",
-        reset: "Réinitialiser",
+        reset: "Tout effacer",
       }
     : {
         view: "View",
@@ -28,10 +28,10 @@ export const viewMessages = (locale = "en"): ViewLabels =>
         sortBy: "Sorting",
         sortAsc: "Ascending",
         sortDesc: "Descending",
-        sortClear: "Clear sort",
+        sortClear: "Clear",
         groupBy: "Grouping",
         visibleFields: "Columns",
-        reset: "Reset",
+        reset: "Clear all",
       };
 
 export const ViewMessage = UiSchema.TaggedEnum({

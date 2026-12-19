@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 import { Menu, Select } from "effect/ui/kit";
 import { Button } from "@/components/effectcn/button";
+import { ButtonGroup } from "@/components/effectcn/button-group";
 import { Input } from "@/components/effectcn/input";
 import {
   MenuCheckboxItem,
@@ -12,6 +13,7 @@ import {
   MenuSeparator,
   MenuSubTrigger,
   MenuTrigger,
+  type MenuParts,
 } from "@/components/effectcn/menu";
 import { MenubarTrigger } from "@/components/effectcn/menubar";
 import {
@@ -27,11 +29,11 @@ import {
   SelectValue,
 } from "@/components/effectcn/select";
 import { krakstackLocaleRead } from "@/components/krakstack-provider/html";
-import { ListFilter, RotateCcw } from "@/lib/lucide-effect";
+import { ListFilter, Plus, RotateCcw, X } from "@/lib/lucide-effect";
 import { cn } from "@/lib/utils";
 import {
-  filterButtonBehaviours,
-  filterButtonOptions,
+  filterBehaviours,
+  filterOptions,
   filterEditorBehaviours,
   filterEditorOptions,
   FilterEditorMessage as Edit,
@@ -41,30 +43,41 @@ import {
   filterChoices,
   type FilterChoice,
   filterOperators,
+  filterSummary,
+  filterToolbarFields,
 } from "../index";
-import { TextFilterOperator } from "../schema";
+import {
+  filterEditorClasses,
+  filterMenuClasses,
+  filterToolbarClasses,
+} from "../classes";
+import {
+  TextFilterOperator,
+  type ColumnFilter,
+  type FilterField,
+} from "../schema";
 
 export { FilterSchema } from "../schema";
 export type { FilterField, FilterLabels } from "../schema";
 
 const propsSchema = Schema.Struct({
-  ...filterButtonOptions.props.fields,
+  ...filterOptions.props.fields,
   customTrigger: Schema.optionalKey(Schema.Boolean),
   triggerClassName: Schema.optionalKey(Schema.String),
-}).annotate({ identifier: "HtmlFilterButtonProps" });
-export type FilterButtonProps = typeof propsSchema.Type;
+}).annotate({ identifier: "HtmlFilterProps" });
+export type FilterProps = typeof propsSchema.Type;
 
 const isOperator = Schema.is(TextFilterOperator);
 
 export const FilterEditor = Html.component(filterEditorOptions).make({
   ...filterEditorBehaviours,
   view: (h, { draft, invalid, operatorOpen }) => {
-    const labels = { ...filterMessages(h.props.locale), ...h.props.labels };
+    const labels = filterMessages(h.props.locale, h.props.labels);
     const { kind } = h.props.field;
     const type = kind === "number" || kind === "date" ? kind : "text";
     const operators = filterOperators(labels);
     const input = (field: "primary" | "secondary", label: string) =>
-      h.label.class("grid gap-1 text-sm").children(
+      h.label.class(cn("grid text-sm", filterEditorClasses.field)).children(
         label,
         Input(h, {
           element: h.input.attrs({
@@ -78,35 +91,34 @@ export const FilterEditor = Html.component(filterEditorOptions).make({
           key === "Enter" ? Edit.Applied() : undefined,
         ),
       );
-    return h.div.class("grid w-64 max-w-[80vw] gap-2 p-2").children(
-      kind === "text" &&
-        Select(h, {
-          props: {
-            open: operatorOpen,
-            items: operators,
-            value: draft.operator,
-            alignItemWithTrigger: false,
-          },
-          onEmit: {
-            RequestedOpen: () => Edit.OperatorMenuChanged({ open: true }),
-            RequestedClose: () => Edit.OperatorMenuChanged({ open: false }),
-            Picked: ({ value }) =>
-              isOperator(value)
-                ? Edit.OperatorChanged({ operator: value })
-                : undefined,
-            Settled: () => undefined,
-          },
-          view: (select) =>
-            h.div
-              .class("grid gap-1")
-              .children(
+    return h.div
+      .class(cn("grid w-64 max-w-[80vw]", filterEditorClasses.spacing))
+      .children(
+        kind === "text" &&
+          Select(h, {
+            props: {
+              open: operatorOpen,
+              items: operators,
+              value: draft.operator,
+              alignItemWithTrigger: false,
+            },
+            onEmit: {
+              RequestedOpen: () => Edit.OperatorMenuChanged({ open: true }),
+              RequestedClose: () => Edit.OperatorMenuChanged({ open: false }),
+              Picked: ({ value }) =>
+                isOperator(value)
+                  ? Edit.OperatorChanged({ operator: value })
+                  : undefined,
+              Settled: () => undefined,
+            },
+            view: (select) =>
+              h.div.class(cn("grid", filterEditorClasses.field)).children(
                 SelectLabel(h, select, { class: "mb-0" }).children(
                   labels.filterOperator,
                 ),
-                SelectTrigger(h, select, { class: "w-full min-w-0" }).children(
-                  SelectValue(h, select),
-                  SelectIcon(h, select),
-                ),
+                SelectTrigger(h, select, {
+                  class: "w-full min-w-0",
+                }).children(SelectValue(h, select), SelectIcon(h, select)),
                 SelectPositioner(h, select).children(
                   SelectPopup(h, select, { size: "sm" }).children(
                     SelectList(h, select).children(
@@ -120,229 +132,393 @@ export const FilterEditor = Html.component(filterEditorOptions).make({
                   ),
                 ),
               ),
-        }),
-      input(
-        "primary",
-        kind === "text"
-          ? labels.filterValue
-          : kind === "date"
-            ? labels.filterFrom
-            : labels.filterMin,
-      ),
-      kind !== "text" &&
+          }),
         input(
-          "secondary",
-          kind === "date" ? labels.filterTo : labels.filterMax,
+          "primary",
+          kind === "text"
+            ? labels.filterValue
+            : kind === "date"
+              ? labels.filterFrom
+              : labels.filterMin,
         ),
-      invalid &&
-        h.p
-          .attr("role", "alert")
-          .class("text-destructive text-sm")
-          .children(labels.filterInvalid),
-      h.div.class("flex flex-wrap gap-2").children(
-        Button(h, { size: "sm", onPress: Edit.Applied() }).children(
-          labels.filterApply,
+        kind !== "text" &&
+          input(
+            "secondary",
+            kind === "date" ? labels.filterTo : labels.filterMax,
+          ),
+        invalid &&
+          h.div
+            .attr("role", "alert")
+            .class(filterEditorClasses.alert)
+            .children(labels.filterInvalid),
+        h.div.class(filterEditorClasses.actions).children(
+          Button(h, {
+            size: "sm",
+            class: filterEditorClasses.action,
+            onPress: Edit.Applied(),
+          }).children(labels.filterApply),
+          h.props.current &&
+            !h.props.hideClear &&
+            Button(h, {
+              size: "sm",
+              variant: "outline",
+              class: filterEditorClasses.action,
+              onPress: Edit.Cleared(),
+            }).children(X(h, { size: 16 }), labels.filterClear),
         ),
-        Button(h, {
-          size: "sm",
-          variant: "outline",
-          onPress: Edit.Cleared(),
-        }).children(labels.filterClear),
-      ),
-    );
+      );
   },
 });
 
-export const FilterButton = Html.component({
-  ...filterButtonOptions,
+const clearKey = "clear";
+type FilterMenuMessage = typeof Message.Type;
+type MenuLabels = ReturnType<typeof filterMessages>;
+
+const fieldMenu = (
+  h: Html.H<FilterMenuMessage>,
+  {
+    field,
+    current,
+    labels,
+    locale,
+    open,
+    parent,
+    hideClear = false,
+    onChange,
+  }: {
+    field: FilterField;
+    current?: ColumnFilter | undefined;
+    labels: MenuLabels;
+    locale: string | undefined;
+    open: boolean;
+    parent?: MenuParts;
+    hideClear?: boolean;
+    onChange: (
+      id: string,
+      filter: ColumnFilter | null,
+    ) => FilterMenuMessage | undefined;
+  },
+) => {
+  const { id, kind } = field;
+  const usesChoices = kind === "boolean" || kind === "values";
+  const items: readonly FilterChoice[] = usesChoices
+    ? [
+        ...filterChoices(field, current, labels),
+        ...(current && !hideClear
+          ? [{ key: clearKey, label: labels.filterClear, filter: null }]
+          : []),
+      ]
+    : [];
+  const summary = current ? filterSummary(field, current, labels) : "";
+  return Menu(h, {
+    key: id,
+    props: {
+      parentItem: parent ? `field:${id}` : undefined,
+      open,
+      modal: false,
+      align: parent ? undefined : "start",
+      locale,
+      items: items.map(({ key, label, checked }) => ({
+        value: key,
+        label,
+        checked,
+      })),
+    },
+    onEmit: {
+      RequestedOpen: () =>
+        parent ? Message.FieldOpened({ id }) : Message.EditOpened({ id }),
+      RequestedClose: () => Message.FieldClosed({ id }),
+      Picked: ({ value }) => {
+        const item = items.find(({ key }) => key === value);
+        return item && onChange(id, item.filter);
+      },
+      Highlighted: () => undefined,
+      RequestedQuery: () => undefined,
+      Settled: () => undefined,
+    },
+    view: (menu) => {
+      const trigger = parent
+        ? MenuSubTrigger(h, parent, menu, { value: `field:${id}` })
+            .attr(
+              "aria-description",
+              current ? labels.filterApplied : undefined,
+            )
+            .children(
+              h.span.class(filterMenuClasses.field).children(field.label),
+              current &&
+                ListFilter(h, {
+                  size: 16,
+                  className: filterMenuClasses.appliedIcon,
+                }),
+            )
+        : MenuTrigger(h, menu, {
+            variant: "outline",
+            size: "sm",
+            class: filterToolbarClasses.edit,
+          })
+            .attr(
+              "aria-label",
+              `${labels.filterEdit}: ${field.label} — ${summary}`,
+            )
+            .attr("title", `${field.label}: ${summary}`)
+            .children(
+              field.label,
+              h.span.class(filterToolbarClasses.summary).children(summary),
+            );
+      const popup = MenuPositioner(h, menu).children(
+        MenuPopup(h, menu).children(
+          !usesChoices &&
+            open &&
+            FilterEditor(h, {
+              key: id,
+              props: { field, current, labels, hideClear },
+              onEmit: {
+                Changed: ({ filter }) => onChange(id, filter),
+                Cleared: () => undefined,
+              },
+            }),
+          menu.list(h.div).children(
+            items.map(({ key, label, count }) => {
+              const options = { value: key, closeOnClick: false };
+              if (key === clearKey)
+                return h.div
+                  .key(key)
+                  .children(
+                    items.length > 1 && MenuSeparator(h, menu),
+                    MenuItem(h, menu, options).children(
+                      X(h, { size: 16 }),
+                      label,
+                    ),
+                  );
+              const part =
+                kind === "boolean" ? MenuRadioItem : MenuCheckboxItem;
+              return part(h, menu, options).children(
+                label,
+                count !== undefined &&
+                  h.span
+                    .class("ms-auto text-muted-foreground")
+                    .children(String(count)),
+              );
+            }),
+          ),
+        ),
+      );
+      return h.div
+        .class(parent ? undefined : "flex min-w-0")
+        .children(trigger, popup);
+    },
+  });
+};
+
+const changeFilter = (id: string, filter: ColumnFilter | null) =>
+  Message.SelectionChanged({ id, filter });
+
+export const Filter = Html.component({
+  ...filterOptions,
   props: propsSchema,
   slots: ["trigger"],
   reads: { localeConfig: krakstackLocaleRead },
 }).make({
-  ...filterButtonBehaviours,
+  ...filterBehaviours,
   view: (h, model) => {
-    const { fields, filters, inMenubar, iconOnly, hideLabelOnMobile } = h.props;
+    const {
+      fields,
+      filters,
+      inMenubar,
+      variant,
+      hideLabelOnMobile,
+      className,
+    } = h.props;
     if (!fields.length) return h.div.attr("hidden", "");
     const locale = h.props.locale ?? h.reads.localeConfig?.locale;
-    const labels = { ...filterMessages(locale), ...h.props.labels };
-    const active = activeFieldFilters(fields, filters);
-    const triggerClass = cn(
-      "relative",
-      hideLabelOnMobile && "max-sm:size-9 max-sm:px-0",
-      h.props.triggerClassName,
-    );
-    const clearKey = "clear";
-    return Menu(h, {
-      props: {
-        open: model.open,
-        modal: false,
-        align: inMenubar || hideLabelOnMobile ? "end" : "start",
-        locale,
-        items: [
-          ...fields.map(({ id, label }) => ({ value: `field:${id}`, label })),
-          {
-            value: clearKey,
-            label: labels.reset ?? labels.filtersClear,
-            disabled: !filters.length,
-          },
-        ],
-      },
-      onEmit: {
-        RequestedOpen: () => Message.Opened(),
-        RequestedClose: () => Message.Closed(),
-        Picked: ({ value }) =>
-          value === clearKey ? Message.ClearAll() : undefined,
-        Highlighted: () => undefined,
-        RequestedQuery: () => undefined,
-        Settled: () => undefined,
-      },
-      view: (menu) =>
-        h.div.children(
-          (inMenubar
-            ? MenubarTrigger(h, menu, { class: triggerClass })
-            : MenuTrigger(h, menu, {
-                class: triggerClass,
-                size: iconOnly ? "icon" : "default",
-              })
-          )
-            .attr("aria-label", labels.filters)
-            .attr("title", iconOnly ? labels.filters : undefined)
-            .attr(
-              "aria-description",
-              active.length ? labels.filtersActive : undefined,
+    const labels = filterMessages(locale, h.props.labels);
+    if (variant !== "bar") {
+      const iconOnly = variant === "icon";
+      const active = activeFieldFilters(fields, filters);
+      const canClear = filters.length > 0;
+      const triggerClass = cn(
+        "relative",
+        hideLabelOnMobile && "max-sm:size-9 max-sm:px-0",
+        h.props.triggerClassName,
+        className,
+      );
+      return Menu(h, {
+        props: {
+          open: model.open,
+          modal: false,
+          align: inMenubar || hideLabelOnMobile ? "end" : "start",
+          locale,
+          items: [
+            ...fields.map(({ id, label }) => ({ value: `field:${id}`, label })),
+            ...(canClear
+              ? [{ value: clearKey, label: labels.filtersClear }]
+              : []),
+          ],
+        },
+        onEmit: {
+          RequestedOpen: () => Message.Opened(),
+          RequestedClose: () => Message.Closed(),
+          Picked: ({ value }) =>
+            value === clearKey ? Message.ClearAll() : undefined,
+          Highlighted: () => undefined,
+          RequestedQuery: () => undefined,
+          Settled: () => undefined,
+        },
+        view: (menu) =>
+          h.div.children(
+            (inMenubar
+              ? MenubarTrigger(h, menu, { class: triggerClass })
+              : MenuTrigger(h, menu, {
+                  class: triggerClass,
+                  size: iconOnly ? "icon" : "default",
+                })
             )
-            .children(
-              h.props.customTrigger
-                ? h.slots.trigger
-                : [
-                    ListFilter(h, { size: 16 }),
-                    !iconOnly &&
-                      h.span
-                        .class(hideLabelOnMobile ? "hidden sm:inline" : "")
-                        .children(labels.filters),
-                  ],
-              active.length > 0 &&
-                h.span
-                  .attr("aria-hidden", "true")
+              .attr("aria-label", labels.filters)
+              .attr("title", iconOnly ? labels.filters : undefined)
+              .attr(
+                "aria-description",
+                active.length ? labels.filtersActive : undefined,
+              )
+              .children(
+                h.props.customTrigger
+                  ? h.slots.trigger
+                  : [
+                      ListFilter(h, { size: 16 }),
+                      !iconOnly &&
+                        h.span
+                          .class(hideLabelOnMobile ? "hidden sm:inline" : "")
+                          .children(labels.filters),
+                    ],
+                active.length > 0 &&
+                  h.span
+                    .attr("aria-hidden", "true")
+                    .class(
+                      "bg-primary ring-background pointer-events-none absolute -end-px -top-px size-2 rounded-full ring-2",
+                    ),
+              ),
+            MenuPositioner(h, menu).children(
+              MenuPopup(h, menu).children(
+                h.div
                   .class(
-                    "bg-primary ring-background pointer-events-none absolute -end-px -top-px size-2 rounded-full ring-2",
-                  ),
-            ),
-          MenuPositioner(h, menu).children(
-            MenuPopup(h, menu).children(
-              h.div
-                .class("px-2 py-1.5 text-xs font-medium text-muted-foreground")
-                .children(labels.filters),
-              MenuSeparator(h, menu),
-              menu.list(h.div).children(
-                fields.map((field) => {
-                  const { id, kind } = field;
-                  const current = active.find((filter) => filter.id === id);
-                  const usesChoices = kind === "boolean" || kind === "values";
-                  const items: readonly FilterChoice[] = usesChoices
-                    ? [
-                        ...filterChoices(field, current, labels),
-                        {
-                          key: clearKey,
-                          label: labels.filterClear,
-                          filter: null,
-                        },
-                      ]
-                    : [];
-                  return Menu(h, {
-                    key: id,
-                    props: {
-                      parentItem: `field:${id}`,
-                      open: model.open && model.field === id,
-                      locale,
-                      items: items.map(({ key, label, checked }) => ({
-                        value: key,
-                        label,
-                        checked,
-                      })),
-                    },
-                    onEmit: {
-                      RequestedOpen: () => Message.FieldOpened({ id }),
-                      RequestedClose: () => Message.FieldClosed({ id }),
-                      Picked: ({ value }) => {
-                        const item = items.find(({ key }) => key === value);
-                        return (
-                          item &&
-                          Message.SelectionChanged({ id, filter: item.filter })
-                        );
-                      },
-                      Highlighted: () => undefined,
-                      RequestedQuery: () => undefined,
-                      Settled: () => undefined,
-                    },
-                    view: (sub) =>
-                      h.div.children(
-                        MenuSubTrigger(h, menu, sub, { value: `field:${id}` })
-                          .attr(
-                            "aria-description",
-                            current ? labels.filterApplied : undefined,
-                          )
-                          .children(
-                            field.label,
-                            current &&
-                              ListFilter(h, {
-                                size: 16,
-                                className: "text-primary",
-                              }),
-                          ),
-                        MenuPositioner(h, sub).children(
-                          MenuPopup(h, sub).children(
-                            !usesChoices &&
-                              model.field === id &&
-                              FilterEditor(h, {
-                                key: id,
-                                props: { field, current, labels },
-                                onEmit: {
-                                  Changed: ({ filter }) =>
-                                    Message.SelectionChanged({ id, filter }),
-                                  Cleared: () => undefined,
-                                },
-                              }),
-                            sub.list(h.div).children(
-                              items.map(({ key, label, count }) => {
-                                const options = {
-                                  value: key,
-                                  closeOnClick: false,
-                                };
-                                if (key === clearKey)
-                                  return h.div
-                                    .key(key)
-                                    .children(
-                                      items.length > 1 && MenuSeparator(h, sub),
-                                      MenuItem(h, sub, options).children(label),
-                                    );
-                                const part =
-                                  kind === "boolean"
-                                    ? MenuRadioItem(h, sub, options)
-                                    : MenuCheckboxItem(h, sub, options);
-                                return part.children(
-                                  label,
-                                  count !== undefined &&
-                                    h.span
-                                      .class("ms-auto text-muted-foreground")
-                                      .children(String(count)),
-                                );
-                              }),
-                            ),
-                          ),
-                        ),
-                      ),
-                  });
-                }),
+                    "px-2 py-1.5 text-xs font-medium text-muted-foreground",
+                  )
+                  .children(labels.filters),
                 MenuSeparator(h, menu),
-                MenuItem(h, menu, { value: clearKey }).children(
-                  RotateCcw(h, { size: 16 }),
-                  labels.reset ?? labels.filtersClear,
+                menu.list(h.div).children(
+                  fields.map((field) =>
+                    fieldMenu(h, {
+                      field,
+                      current: active.find(({ id }) => id === field.id),
+                      labels,
+                      locale,
+                      open: model.open && model.field === field.id,
+                      parent: menu,
+                      onChange: changeFilter,
+                    }),
+                  ),
+                  canClear && [
+                    MenuSeparator(h, menu),
+                    MenuItem(h, menu, { value: clearKey }).children(
+                      RotateCcw(h, { size: 16 }),
+                      labels.filtersClear,
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
+      });
+    }
+    const { applied, available } = filterToolbarFields(fields, filters);
+    return h.div
+      .attrs({ role: "group", "aria-label": labels.filters })
+      .class(cn(filterToolbarClasses.root, className))
+      .children(
+        applied.map(({ field, filter }) =>
+          ButtonGroup(h, {
+            label: field.label,
+            class: filterToolbarClasses.chip,
+          })
+            .key(field.id)
+            .children(
+              fieldMenu(h, {
+                field,
+                current: filter,
+                labels,
+                locale,
+                open: !model.open && model.field === field.id,
+                hideClear: true,
+                onChange: changeFilter,
+              }),
+              Button(h, {
+                size: "icon-sm",
+                variant: "outline",
+                onPress: changeFilter(field.id, null),
+              })
+                .attrs({
+                  "aria-label": `${labels.filterRemove}: ${field.label}`,
+                  title: `${labels.filterRemove}: ${field.label}`,
+                })
+                .children(X(h, { size: 16 })),
+            ),
         ),
-    });
+        Menu(h, {
+          props: {
+            open: model.open && available.length > 0,
+            modal: false,
+            align: "start",
+            locale,
+            items: available.map(({ id, label }) => ({
+              value: `field:${id}`,
+              label,
+            })),
+          },
+          onEmit: {
+            RequestedOpen: () => Message.Opened(),
+            RequestedClose: () => Message.Closed(),
+            Picked: () => undefined,
+            Highlighted: () => undefined,
+            RequestedQuery: () => undefined,
+            Settled: () => undefined,
+          },
+          view: (menu) =>
+            h.div.class("flex shrink-0").children(
+              MenuTrigger(h, menu, {
+                size: "icon-sm",
+                disabled: !available.length,
+              })
+                .attrs({
+                  "aria-label": labels.filterAdd,
+                  title: labels.filterAdd,
+                })
+                .children(Plus(h, { size: 16 })),
+              MenuPositioner(h, menu).children(
+                MenuPopup(h, menu).children(
+                  h.div
+                    .class(
+                      "px-2 py-1.5 text-xs font-medium text-muted-foreground",
+                    )
+                    .children(labels.filterAdd),
+                  menu.list(h.div).children(
+                    available.map((field) =>
+                      fieldMenu(h, {
+                        field,
+                        labels,
+                        locale,
+                        open: model.open && model.field === field.id,
+                        parent: menu,
+                        hideClear: true,
+                        onChange: (id, filter) =>
+                          filter
+                            ? Message.SelectionAdded({ id, filter })
+                            : undefined,
+                      }),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        }),
+      );
   },
 });

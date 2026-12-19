@@ -54,6 +54,7 @@
     "updatedAt": "2026-12-18",
     "externalRegistryDependencies": [
       "@effectcn/button",
+      "@effectcn/button-group",
       "@effectcn/checkbox",
       "@effectcn/combobox",
       "@effectcn/dialog",

@@ -31,10 +31,10 @@ test("types into a nested Effect UI HTML filter and clears it from the empty sta
   await page.keyboard.press("Escape");
 
   const table = demo.getByRole("table");
-  await table.getByRole("button", { name: "Clear all filters" }).click();
+  await table.getByRole("button", { name: "Clear all", exact: true }).click();
   await expect(table.getByText("Signup funnel", { exact: true })).toBeVisible();
   await expect(
-    table.getByRole("button", { name: "Clear all filters" }),
+    table.getByRole("button", { name: "Clear all", exact: true }),
   ).toBeHidden();
 });
 

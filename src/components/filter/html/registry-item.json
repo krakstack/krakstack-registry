@@ -3,7 +3,7 @@
   "name": "filter-html",
   "type": "registry:component",
   "title": "Filter (Effect UI HTML)",
-  "description": "A controlled filter menu for lists, galleries, and tables.",
+  "description": "A controlled filter menu and inline toolbar for lists, galleries, and tables.",
   "meta": { "createdAt": "2026-12-19", "updatedAt": "2026-12-19" },
   "registryDependencies": ["@krak-stack/krakstack-provider-html"],
   "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
@@ -22,6 +22,11 @@
       "path": "src/components/filter/schema.ts",
       "type": "registry:lib",
       "target": "components/filter/schema.ts"
+    },
+    {
+      "path": "src/components/filter/classes.ts",
+      "type": "registry:lib",
+      "target": "components/filter/classes.ts"
     },
     {
       "path": "src/lib/lucide-effect.ts",

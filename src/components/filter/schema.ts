@@ -110,6 +110,9 @@ const FilterLabels = Schema.Struct({
   reset: Schema.optionalKey(Schema.String),
   filterApplied: Schema.String,
   filtersActive: Schema.optionalKey(Schema.String),
+  filterAdd: Schema.optionalKey(Schema.String),
+  filterEdit: Schema.optionalKey(Schema.String),
+  filterRemove: Schema.optionalKey(Schema.String),
   filter: Schema.String,
   filterOperator: Schema.String,
   filterContains: Schema.String,
@@ -131,19 +134,28 @@ const FilterLabels = Schema.Struct({
 
 export type FilterLabels = typeof FilterLabels.Type;
 
-export const FilterButtonPropsSchema = Schema.Struct({
+export const FilterVariant = Schema.Literals([
+  "button",
+  "icon",
+  "bar",
+]).annotate({
+  identifier: "FilterVariant",
+});
+
+export const FilterPropsSchema = Schema.Struct({
   fields: Schema.Array(FilterField),
   filters: Schema.Array(ColumnFilter),
   labels: Schema.optionalKey(
     FilterLabels.mapFields(Struct.map(Schema.optionalKey)),
   ),
   locale: Schema.optionalKey(Schema.String),
+  variant: Schema.optionalKey(FilterVariant),
+  className: Schema.optionalKey(Schema.String),
   inMenubar: Schema.optionalKey(Schema.Boolean),
-  iconOnly: Schema.optionalKey(Schema.Boolean),
   hideLabelOnMobile: Schema.optionalKey(Schema.Boolean),
-}).annotate({ identifier: "FilterButtonProps" });
+}).annotate({ identifier: "FilterProps" });
 
-export type FilterButtonProps = typeof FilterButtonPropsSchema.Type;
+export type FilterProps = typeof FilterPropsSchema.Type;
 
 export const FilterDraftSchema = Schema.Struct({
   id: Schema.String,

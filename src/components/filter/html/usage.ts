@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { FilterButton } from "@krak-stack/registry/filter/html";
+import { Filter } from "@krak-stack/registry/filter/html";
 import { ColumnFilter } from "@krak-stack/registry/filter/schema";
 
 const Message = UiSchema.TaggedEnum({
@@ -23,12 +23,26 @@ export const ListFilters = Html.component({
     ],
     Cleared: () => [],
   },
-  view: (h, filters) =>
-    FilterButton(h, {
-      props: {
-        fields: [{ id: "title", label: h.props.titleLabel, kind: "text" }],
-        filters,
-      },
-      onEmit: (event) => event,
-    }),
+  view: (h, filters) => {
+    const props = {
+      fields: [
+        { id: "title", label: h.props.titleLabel, kind: "text" as const },
+      ],
+      filters,
+    };
+    return h.div
+      .class("flex flex-wrap items-center gap-2")
+      .children(
+        Filter(h, {
+          key: "button",
+          props: { ...props, variant: "button" },
+          onEmit: (event) => event,
+        }),
+        Filter(h, {
+          key: "bar",
+          props: { ...props, variant: "bar" },
+          onEmit: (event) => event,
+        }),
+      );
+  },
 });

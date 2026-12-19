@@ -2,7 +2,7 @@
 
 Les options des sections **Disposition**, **Regroupement** et **Colonnes** sont accessibles directement. Sous **Tri**, chaque champ ouvre les options de sens du tri.
 
-Le bouton émet une action typée `ViewAction`. Appliquez-la à l’état de l’application, puis transmettez la nouvelle `value` au bouton. **Réinitialiser** émet `{ _tag: "Reset" }` : rétablissez la première disposition disponible, effacez le tri et le regroupement et affichez toutes les colonnes. `ViewSchema` valide les réglages avant leur enregistrement.
+Le bouton émet une action typée `ViewAction`. Appliquez-la à l’état de l’application, puis transmettez la nouvelle `value` au bouton. **Tout effacer** émet `{ _tag: "Reset" }` : rétablissez la première disposition disponible, effacez le tri et le regroupement et affichez toutes les colonnes. `ViewSchema` valide les réglages avant leur enregistrement.
 
 Activez `iconOnly` pour afficher uniquement l’icône tout en conservant le nom accessible. Activez `inMenubar` lorsque le bouton se trouve dans une barre de menus. Les libellés français ou anglais suivent le fournisseur de langue ou la propriété `locale`. Chaque libellé peut être remplacé.
 
