@@ -140,6 +140,8 @@ it("groups provider docs and generates setup for both install methods", async ()
   expect(item && getRegistryGroup(item)).toBe("Providers");
   expect(item?.files?.map(({ target }) => target)).toEqual([
     "lib/providers/cnpg/index.ts",
+    "lib/providers/cnpg/connect-postgres.ts",
+    "lib/providers/kubectl/command.ts",
     "lib/providers/cnpg/types.generated.ts",
     "lib/providers/cnpg/resources.generated.ts",
     "lib/providers/cnpg/schemas.generated.ts",

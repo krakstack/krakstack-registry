@@ -15,25 +15,27 @@ export default Alchemy.Stack(
     const namespace = "postgres-system";
     const postgres = { name: "postgres-prod" };
     const sqlName = "life_planner";
+    const roleSpec = {
+      cluster: postgres,
+      name: sqlName,
+      login: true,
+      passwordSecret: { name: "planner-db-role" },
+    };
     const role = yield* CNPG.DatabaseRole("DatabaseRole", {
       cluster,
       metadata: { name: "life-planner-role", namespace },
-      spec: {
-        cluster: postgres,
-        name: sqlName,
-        login: true,
-        passwordSecret: { name: "planner-db-role" },
-      },
+      spec: roleSpec,
     });
 
+    const databaseSpec = {
+      cluster: postgres,
+      name: "life_planner",
+      owner: Output.map(role.name, () => sqlName),
+    };
     return yield* CNPG.Database("Database", {
       cluster,
       metadata: { name: "life-planner-db", namespace },
-      spec: {
-        cluster: postgres,
-        name: "life_planner",
-        owner: Output.map(role.name, () => sqlName),
-      },
+      spec: databaseSpec,
     });
   }),
 );

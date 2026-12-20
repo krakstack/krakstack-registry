@@ -41,6 +41,47 @@ share a role or database. CNPG defaults `databaseRoleReclaimPolicy` and
 `databaseReclaimPolicy` to `retain`; `Alchemy.RemovalPolicy.protect()` instead
 protects the Kubernetes object itself.
 
+## Connect from development and production
+
+Use `CNPG.ConnectPostgres` to supply a `DATABASE_URL` to a local command or a
+Kubernetes Deployment. Install and wait for the CNPG operator before declaring
+its resources.
+
+```ts
+const connection = yield* CNPG.ConnectPostgres("PlannerPostgres", {
+  database: { resource: database, spec: databaseSpec },
+  role: { resource: role, spec: roleSpec },
+  password,
+});
+
+const env = { DATABASE_URL: connection.connectionString };
+```
+
+Reuse the specs from the resource declarations and pass the same redacted
+`password` used in the role’s Secret. The database spec supplies the CNPG
+cluster and SQL database name. The role spec supplies the SQL username. The
+resource references provide Kubernetes names and the database namespace.
+
+- **`alchemy dev`:** the connector defaults to a local port-forward. Add
+  `Command.providers()` from `alchemy/Command` alongside
+  `Kubernetes.providers()` and install `kubectl`. The connector waits for
+  the cluster, role, and database, then forwards the primary Service to
+  `127.0.0.1:55432` using the database resource’s kubeconfig. Set `port` to
+  change the local port, or supply `context` and optionally `kubeconfig` if
+  the resource doesn’t use a kubeconfig. Pass `env` to `Command.Dev`.
+- **`alchemy deploy`:** the connector defaults to `mode: "in-cluster"`. Pass
+  the same `env` to `Kubernetes.Deployment`. Alchemy puts
+  the redacted URL into the Deployment’s environment Secret. The URL uses
+  the `<cluster>-rw` Service in the database namespace. Allow for CNPG to
+  finish reconciling the role and database during app startup.
+
+Set `mode: "in-cluster"` to use the Service during `alchemy dev` when the app
+also runs in Kubernetes, such as inside kind.
+
+`connectionString` is a redacted Alchemy Output compatible with
+`@alchemy.run/sql/ConnectionSource`. Both modes can use the same application
+`PgClient` and `PgMigrator` setup.
+
 ## Install the operator and configure backups
 
 | Export            | Purpose                                                                   |

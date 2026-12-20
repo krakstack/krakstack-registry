@@ -1,5 +1,13 @@
 # @krak-stack/registry
 
+## 0.11.37
+
+### Patch Changes
+
+- Add `CNPG.ConnectPostgres` to supply a redacted PostgreSQL URL from a CNPG database, role, and password. Local development uses a managed port forward.
+- 1127a37: Remove the anti-slop plugin export and the bundled rules from the `lint-format` registry item. Projects using the plugin should remove its registration and rules from their Oxlint configuration before updating.
+- a7ab8fd: Delete temporary asset scan objects after upload finalization, including rejected uploads and exhausted retries. Keep staged files available while validation can still retry.
+
 ## 0.11.36
 
 ### Patch Changes

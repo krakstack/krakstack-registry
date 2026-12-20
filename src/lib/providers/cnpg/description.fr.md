@@ -42,6 +42,50 @@ les stages ne doivent pas partager de rôle ou de base. CNPG définit par défau
 `databaseRoleReclaimPolicy` et `databaseReclaimPolicy` à `retain`.
 `Alchemy.RemovalPolicy.protect()` protège l’objet Kubernetes lui-même.
 
+## Se connecter en développement et en production
+
+Utilisez `CNPG.ConnectPostgres` pour fournir `DATABASE_URL` à une commande
+locale ou à un déploiement Kubernetes. Installez l’opérateur CNPG et attendez
+qu’il soit prêt avant de déclarer ses ressources.
+
+```ts
+const connection = yield* CNPG.ConnectPostgres("PlannerPostgres", {
+  database: { resource: database, spec: databaseSpec },
+  role: { resource: role, spec: roleSpec },
+  password,
+});
+
+const env = { DATABASE_URL: connection.connectionString };
+```
+
+Réutilisez les spécifications des ressources et passez le même `password`
+masqué que celui du Secret du rôle. La spécification de la base fournit le
+cluster CNPG et le nom SQL de la base. Celle du rôle fournit le nom
+d’utilisateur SQL. Les références fournissent les noms Kubernetes et l’espace
+de noms de la base.
+
+- **`alchemy dev` :** le connecteur utilise une redirection de port locale
+  par défaut. Ajoutez `Command.providers()` de `alchemy/Command` à
+  `Kubernetes.providers()` et installez `kubectl`. Le connecteur attend le
+  cluster, le rôle et la base, puis redirige le Service primaire vers
+  `127.0.0.1:55432` à l’aide du kubeconfig de la base. Définissez `port`
+  pour changer le port local, ou fournissez `context` et, au besoin,
+  `kubeconfig` si la ressource n’utilise pas de kubeconfig. Passez `env` à
+  `Command.Dev`.
+- **`alchemy deploy` :** le connecteur utilise `mode: "in-cluster"` par
+  défaut. Passez le même `env` à `Kubernetes.Deployment`. Alchemy place
+  l’URL masquée dans le Secret d’environnement du déploiement. L’URL utilise
+  le Service `<cluster>-rw` dans l’espace de noms de la base. Au démarrage,
+  l’application doit pouvoir attendre que CNPG ait fini d’appliquer le rôle
+  et la base de données.
+
+Définissez `mode: "in-cluster"` pour utiliser le Service pendant `alchemy dev`
+si l’application s’exécute aussi dans Kubernetes, par exemple dans kind.
+
+`connectionString` est une sortie Alchemy masquée compatible avec
+`@alchemy.run/sql/ConnectionSource`. Les deux modes peuvent utiliser la même
+configuration `PgClient` et `PgMigrator` dans l’application.
+
 ## Installer l’opérateur et configurer les sauvegardes
 
 | Export            | Rôle                                                                                            |

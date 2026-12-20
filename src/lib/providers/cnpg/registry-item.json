@@ -6,7 +6,7 @@
   "description": "Manage CloudNativePG clusters, application databases, and Barman Cloud backups with Alchemy.",
   "meta": {
     "createdAt": "2026-12-14",
-    "updatedAt": "2026-12-15",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "CloudNativePG",
       "fr": "CloudNativePG"
@@ -40,6 +40,16 @@
       "path": "src/lib/providers/cnpg/index.ts",
       "type": "registry:lib",
       "target": "lib/providers/cnpg/index.ts"
+    },
+    {
+      "path": "src/lib/providers/cnpg/connect-postgres.ts",
+      "type": "registry:lib",
+      "target": "lib/providers/cnpg/connect-postgres.ts"
+    },
+    {
+      "path": "src/lib/providers/kubectl/command.ts",
+      "type": "registry:lib",
+      "target": "lib/providers/kubectl/command.ts"
     },
     {
       "path": "src/lib/providers/cnpg/types.generated.ts",
