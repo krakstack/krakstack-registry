@@ -2,7 +2,7 @@ import { ChunkType, type Chunk } from "@xberg-io/xberg";
 
 // Xberg 1.0.14 exposes headingPath / repeat_header, but its shipped binding
 // sometimes supplies only headingContext and omits continuation table headers.
-// Keep native boundaries/provenance; repair only the missing contextual text.
+// Keep native boundaries and provenance while repairing the missing contextual text.
 export const contextualizeChunks = (chunks: ReadonlyArray<Chunk>) => {
   let previousHeading = "";
   let tableHeader = "";

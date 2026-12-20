@@ -18,9 +18,12 @@ import {
   Stream,
 } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { extract, ExtractInputKind } from "@xberg-io/xberg";
-import { ClamAV } from "../clamav/index.js";
+import {
+  boundFileBytes,
+  collectFileBytes,
+} from "../../lib/file-content/index.js";
 import { AssetsAccess, type AssetsAuthorization } from "./access.js";
+import { AssetScanner, combineAssetScanners } from "./scanning/index.js";
 
 export {
   AssetsAccess,
@@ -54,14 +57,12 @@ import {
   AssetIndexedTextSchema,
 } from "./api.schema.js";
 import {
-  defaultAssetProcessingOptions,
-  PROCESSABLE_MIME_TYPES,
-  type AssetProcessingOptions,
+  AssetProcessing,
   AssetProcessingLimitsSchema,
-} from "./processing.js";
+  type AssetProcessor,
+} from "./processing/index.js";
 import { FinalizeAssetUploadV1, ProcessAssetDocumentV2 } from "./workflow.js";
 import { makeRetrieval } from "./retrieval.js";
-import { contextualizeChunks } from "./chunks.js";
 import { limitTextBytes } from "./text.js";
 import { migrateAssets } from "./migrations/index.js";
 import { makeAssetsApiLayer, makeAssetsHandlers } from "./api.builder.js";
@@ -69,12 +70,32 @@ import { makeAssetCatalog } from "./catalog.js";
 import { isAssetUploadAllowed } from "./schema.js";
 
 export { Credentials as S3Credentials, Endpoint as S3Endpoint };
+export { AssetProcessing, type AssetProcessor } from "./processing/index.js";
+export {
+  AssetScanner,
+  AssetScanError,
+  AssetScanVerdict,
+} from "./scanning/index.js";
 
-export type AssetsOptions = Partial<AssetProcessingOptions> & {
+export interface AssetStorageOptions {
   /** S3 bucket override; defaults to S3_BUCKET. */
   readonly bucket?: string;
   /** Optional FileInput-style restriction on the built-in upload types. */
   readonly uploadAccept?: string;
+}
+
+export type AssetsOptions<
+  ScanError = never,
+  ScanServices = never,
+  ProcessError = never,
+  ProcessServices = never,
+> = AssetStorageOptions & {
+  readonly scanners?: ReadonlyArray<
+    Layer.Layer<AssetScanner, ScanError, ScanServices>
+  >;
+  /** Omit or pass false to disable indexing. */
+  readonly processor?:
+    Layer.Layer<AssetProcessing, ProcessError, ProcessServices> | false;
 };
 
 const migrationsLayer = Layer.effectDiscard(migrateAssets);
@@ -114,28 +135,20 @@ const sha256 = (bytes: Uint8Array) =>
     Effect.provide(Digest.layerWebCrypto),
   );
 
-const resolveOptions = (options: AssetsOptions) => ({
-  ...defaultAssetProcessingOptions,
-  ...options,
-  extraction: {
-    ...defaultAssetProcessingOptions.extraction,
-    ...options.extraction,
-    chunking: {
-      ...defaultAssetProcessingOptions.extraction.chunking,
-      ...options.extraction?.chunking,
-    },
-  },
-});
-
 const make = (
-  options: ReturnType<typeof resolveOptions>,
-  scanner?: ClamAV["Service"],
+  options: AssetStorageOptions,
+  processor: AssetProcessor | undefined,
+  scanner?: AssetScanner["Service"],
 ) =>
   Effect.gen(function* () {
     const random = yield* SecureRandom.SecureRandom.pipe(
       Effect.provide(SecureRandom.layerWebCrypto),
     );
-    yield* Schema.decodeEffect(AssetProcessingLimitsSchema)(options);
+    const limits = processor
+      ? yield* Schema.decodeEffect(AssetProcessingLimitsSchema)(
+          processor.limits,
+        )
+      : undefined;
     const sql = yield* SqlClient.SqlClient;
     const bucket = yield* options.bucket === undefined
       ? Config.NonEmptyString("S3_BUCKET")
@@ -159,23 +172,14 @@ const make = (
       ),
     );
     const object = (key: string) => ({ Bucket: bucket, Key: key });
-    const readObjectBytes = (key: string) =>
+    const readObject = (key: string) =>
       S3.getObject(object(key)).pipe(
         s3,
-        Effect.flatMap(({ Body }) => Stream.runCollect(Body ?? Stream.empty)),
-        Effect.map((chunks) => {
-          const bytes = new Uint8Array(
-            chunks.reduce((size, chunk) => size + chunk.byteLength, 0),
-          );
-          let offset = 0;
-          for (const chunk of chunks) {
-            bytes.set(chunk, offset);
-            offset += chunk.byteLength;
-          }
-          return bytes;
-        }),
+        Effect.map(({ Body }) => Body ?? Stream.empty),
       );
-    const semaphore = yield* Semaphore.make(options.concurrency);
+    const readObjectBytes = (key: string) =>
+      readObject(key).pipe(Effect.flatMap(collectFileBytes));
+    const semaphore = yield* Semaphore.make(limits?.concurrency ?? 1);
 
     const { list, query, stats, rename, readAsset, lockAsset } =
       makeAssetCatalog(sql);
@@ -196,14 +200,14 @@ const make = (
     const startProcessing = Effect.fn("Assets.startProcessing")(function* (
       asset: typeof AssetRowSchema.Type,
     ) {
-      if (!PROCESSABLE_MIME_TYPES.has(asset.mimeType)) return;
+      if (!limits || !processor?.supports(asset.mimeType)) return;
       const candidateId = yield* random.uuidV7();
       const processing = yield* SqlSchema.findOne({
         Request: AssetRowSchema,
         Result: AssetProcessingSchema,
         execute: (asset) => sql`
           INSERT INTO asset_processings (id, asset_id, checksum, mime_type, processor_version)
-          VALUES (${candidateId}, ${asset.id}, ${asset.checksum}, ${asset.mimeType}, ${options.processorVersion})
+           VALUES (${candidateId}, ${asset.id}, ${asset.checksum}, ${asset.mimeType}, ${limits.processorVersion})
           ON CONFLICT (asset_id, checksum, mime_type, processor_version)
           DO UPDATE SET status = asset_processings.status RETURNING *
         `,
@@ -555,7 +559,9 @@ const make = (
           yield* readFinalization(key),
         );
         if (!scanner && finalization?.malwareRequired !== false)
-          return yield* Effect.fail("ClamAV layer is not configured");
+          return yield* Effect.fail(
+            "An asset scanner is required but not configured",
+          );
         const { organizationId, createdBy, uploadToken } = key;
         const { payload, assetId, previousObjectKey } = request;
         const objectKey = scannedKey(organizationId, executionId);
@@ -718,15 +724,11 @@ const make = (
       }) {
         const found = yield* readAsset({ organizationId, assetId });
         if (Option.isNone(found)) return yield* new AssetNotFound({ assetId });
-        const { Body } = yield* S3.getObject(
-          object(found.value.objectKey),
-        ).pipe(s3);
+        const body = yield* readObject(found.value.objectKey);
         return {
           name: found.value.name,
           body: Stream.toReadableStream(
-            (Body ?? Stream.empty).pipe(
-              Stream.map((chunk) => new Uint8Array(chunk)),
-            ),
+            body.pipe(Stream.map((chunk) => new Uint8Array(chunk))),
           ),
         };
       },
@@ -741,6 +743,7 @@ const make = (
       assetId: string;
       maxBytes: number;
     }) {
+      if (!limits) return undefined;
       const found = yield* readAsset({ organizationId, assetId });
       if (Option.isNone(found) || maxBytes <= 0) return undefined;
       const asset = found.value;
@@ -748,7 +751,7 @@ const make = (
         Request: AssetRowSchema,
         Result: AssetProcessingSchema,
         execute: (asset) =>
-          sql`SELECT * FROM asset_processings WHERE asset_id = ${asset.id} AND checksum = ${asset.checksum} AND mime_type = ${asset.mimeType} AND processor_version = ${options.processorVersion} LIMIT 1`,
+          sql`SELECT * FROM asset_processings WHERE asset_id = ${asset.id} AND checksum = ${asset.checksum} AND mime_type = ${asset.mimeType} AND processor_version = ${limits.processorVersion} LIMIT 1`,
       })(asset);
       if (
         Option.isNone(foundProcessing) ||
@@ -769,12 +772,15 @@ const make = (
     });
 
     const retrieval = yield* makeRetrieval({
-      processorVersion: options.processorVersion,
+      processorVersion: limits?.processorVersion ?? null,
+      supports: processor?.supports,
       startProcessing,
     });
 
     const extractForWorkflow = Effect.fn("Assets.extractForWorkflow")(
       function* (processingId: string) {
+        if (!processor || !limits)
+          return yield* Effect.fail("Asset indexing is disabled");
         const processing = yield* readProcessing({ processingId });
         if (Option.isNone(processing))
           return yield* Effect.fail("Asset processing not found");
@@ -790,7 +796,7 @@ const make = (
         if (
           row.asset.checksum !== row.processing.checksum ||
           row.asset.mimeType !== row.processing.mimeType ||
-          row.processing.processorVersion !== options.processorVersion
+          row.processing.processorVersion !== limits.processorVersion
         ) {
           return yield* Effect.fail("Asset changed before processing started");
         }
@@ -805,61 +811,49 @@ const make = (
             `Cannot process an asset in ${row.processing.status} state`,
           );
         }
-        if (row.asset.byteSize > options.maxInputBytes) {
+        const tooLarge = () => "Document exceeds the extraction size limit";
+        if (row.asset.byteSize > limits.maxInputBytes) {
           return yield* Effect.fail(
             "Document exceeds the extraction size limit",
           );
         }
-        const bytes = yield* readObjectBytes(row.asset.objectKey).pipe(
-          Effect.mapError((error) => error.message),
-        );
-        if (bytes.byteLength > options.maxInputBytes)
-          return yield* Effect.fail(
-            "Document exceeds the extraction size limit",
-          );
-
-        const output = yield* semaphore.withPermit(
-          Effect.tryPromise({
-            try: () =>
-              extract(
-                {
-                  kind: ExtractInputKind.Bytes,
-                  bytes,
-                  mimeType: row.asset.mimeType,
-                },
-                options.extraction,
+        const document = yield* semaphore.withPermit(
+          Effect.gen(function* () {
+            const body = yield* readObject(row.asset.objectKey).pipe(
+              Effect.mapError((error) => error.message),
+            );
+            const bytes = yield* collectFileBytes(
+              boundFileBytes(
+                body.pipe(Stream.mapError((error) => String(error))),
+                limits.maxInputBytes,
+                tooLarge,
               ),
-            catch: (cause) =>
-              new AssetExtractionFailed({
-                message:
-                  cause instanceof Error
-                    ? cause.message
-                    : "Document extraction failed",
-              }),
+            );
+            return yield* processor.extract({
+              bytes,
+              mimeType: row.asset.mimeType,
+              fileName: row.asset.name,
+            });
           }),
         );
-        const document = output.results?.[0];
-        if (!document?.content)
-          return yield* new AssetExtractionFailed({
-            message:
-              output.errors?.[0]?.message ??
-              "Document extraction returned no readable content",
-          });
         const extracted = {
           content: document.content,
           contentByteSize: new TextEncoder().encode(document.content)
             .byteLength,
           truncated: false,
         };
-        if (extracted.contentByteSize > options.maxOutputBytes)
+        if (!document.content.trim())
+          return yield* new AssetExtractionFailed({
+            message: "Document extraction returned no readable content",
+          });
+        if (extracted.contentByteSize > limits.maxOutputBytes)
           return yield* new AssetExtractionFailed({
             message:
               "Extracted document exceeds the output size limit; no partial text was stored",
           });
-        const chunks = contextualizeChunks(document.chunks ?? []);
         return yield* Schema.decodeEffect(AssetIndexedTextSchema)({
           ...extracted,
-          chunks,
+          chunks: document.chunks,
         }).pipe(
           Effect.mapError(
             () =>
@@ -911,7 +905,7 @@ const make = (
           FOR UPDATE`;
           if (
             !asset ||
-            processing.processing.processorVersion !== options.processorVersion
+            processing.processing.processorVersion !== limits?.processorVersion
           )
             return yield* Effect.fail("Asset changed while processing");
           const [current] =
@@ -1011,26 +1005,56 @@ export class Assets extends Context.Service<
   static readonly apiHandlers = (access: AssetsAuthorization = AssetsAccess) =>
     makeAssetsHandlers(this, access);
 
-  static readonly layerWithoutMigrationsWith = (options: AssetsOptions) =>
-    Layer.effect(this, make(resolveOptions(options)));
-
-  static readonly layerWithoutMigrations = this.layerWithoutMigrationsWith({});
-
-  static readonly layerWith = (options: AssetsOptions) =>
-    this.layerWithoutMigrationsWith(options).pipe(
-      Layer.provide(migrationsLayer),
-    );
-
-  static readonly layer = this.layerWith({});
-
-  static readonly layerWithOptionsAndMalwareScanning = (
-    options: AssetsOptions,
+  static readonly layerWithoutMigrations = <
+    ScanError = never,
+    ScanServices = never,
+    ProcessError = never,
+    ProcessServices = never,
+  >(
+    options: AssetsOptions<
+      ScanError,
+      ScanServices,
+      ProcessError,
+      ProcessServices
+    > = {},
   ) =>
     Layer.effect(
       this,
-      ClamAV.use((scanner) => make(resolveOptions(options), scanner)),
-    ).pipe(Layer.provide(migrationsLayer));
+      Effect.gen(function* () {
+        const scanners = yield* Effect.forEach(
+          options.scanners ?? [],
+          (layer) =>
+            Layer.build(layer).pipe(
+              Effect.map((context) => Context.get(context, AssetScanner)),
+            ),
+        );
+        const processor = options.processor
+          ? Context.get(yield* Layer.build(options.processor), AssetProcessing)
+          : undefined;
+        return yield* make(
+          options,
+          processor,
+          Array.isArrayNonEmpty(scanners)
+            ? combineAssetScanners(scanners)
+            : undefined,
+        );
+      }),
+    );
 
-  static readonly layerWithMalwareScanning =
-    this.layerWithOptionsAndMalwareScanning({});
+  static readonly layerWith = <
+    ScanError = never,
+    ScanServices = never,
+    ProcessError = never,
+    ProcessServices = never,
+  >(
+    options: AssetsOptions<
+      ScanError,
+      ScanServices,
+      ProcessError,
+      ProcessServices
+    >,
+  ) =>
+    this.layerWithoutMigrations(options).pipe(Layer.provide(migrationsLayer));
+
+  static readonly layer = this.layerWith({});
 }

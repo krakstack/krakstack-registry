@@ -14,6 +14,7 @@ const declare = <A>(
     A,
     never,
     | Kubernetes.Providers
+    | Alchemy.AlchemyContext
     | Alchemy.Stack
     | Alchemy.Provider<Command.Exec>
     | Alchemy.Provider<Command.Dev>
@@ -119,8 +120,14 @@ it.effect(
         LocalDatabaseReady: { hash: { input: "database-ready" } },
         LocalPortForward: { url: "http://localhost:55432" },
       };
-      const evaluate = <A>(output: Output.Output<A, never>) =>
-        Output.evaluate(output, upstream).pipe(Effect.provide(inMemoryState()));
+      const evaluate = <A>(input: A | Output.Output<A, never>) =>
+        Output.evaluate(input, upstream).pipe(Effect.provide(inMemoryState()));
+      const evaluateDatabaseUrl = (input: unknown) =>
+        evaluate(input).pipe(
+          Effect.flatMap(
+            Schema.decodeUnknownEffect(Schema.Redacted(Schema.String)),
+          ),
+        );
       const wait = yield* evaluate<string>(
         resources.LocalDatabaseReady.Props.command,
       );
@@ -134,14 +141,14 @@ it.effect(
       expect(tunnel).toContain("--context=kind-test");
       expect(tunnel).toContain("--kubeconfig=/tmp/isolated-kubeconfig");
       expect(tunnel).toContain("service/postgres-rw 55432:5432");
-      const localUrl = yield* evaluate<Redacted.Redacted<string>>(
+      const localUrl = yield* evaluateDatabaseUrl(
         localApp.Props.env?.DATABASE_URL,
       );
       expect(Redacted.value(localUrl)).toBe(
         "postgresql://planner%40role:p%40ss%3A%2F%3F%23@127.0.0.1:55432/planner%2Fdb",
       );
 
-      const clusterUrl = yield* evaluate<Redacted.Redacted<string>>(
+      const clusterUrl = yield* evaluateDatabaseUrl(
         deployment.Props.env?.DATABASE_URL,
       );
       expect(Redacted.value(clusterUrl)).toBe(

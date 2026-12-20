@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
-import { extract, ExtractInputKind } from "@xberg-io/xberg";
-import { contextualizeChunks } from "./chunks.js";
 import {
+  AssetProcessing,
   AssetProcessingLimitsSchema,
-  defaultAssetProcessingOptions,
-} from "./processing.js";
+} from "./processing/index.js";
+import { XbergProcessing } from "./processing/xberg/index.js";
+import { defaultAssetProcessingOptions } from "./processing/xberg/schema.js";
 import { AssetIndexedTextSchema } from "./api.schema.js";
 
 describe("native asset chunks", () => {
@@ -19,18 +19,13 @@ describe("native asset chunks", () => {
             { length: 200 },
             (_, i) => `| plan${i} | ${i} dollars |`,
           ).join("\n");
-        const result = yield* Effect.promise(() =>
-          extract(
-            {
-              kind: ExtractInputKind.Bytes,
-              bytes: new TextEncoder().encode(content),
-              filename: "fees.md",
-              mimeType: "text/markdown",
-            },
-            defaultAssetProcessingOptions.extraction,
-          ),
-        );
-        const chunks = contextualizeChunks(result.results?.[0]?.chunks ?? []);
+        const processor = yield* AssetProcessing;
+        expect(processor.limits.concurrency).toBe(1);
+        const { chunks } = yield* processor.extract({
+          bytes: new TextEncoder().encode(content),
+          fileName: "fees.md",
+          mimeType: "text/markdown",
+        });
         expect(chunks.length).toBeGreaterThan(2);
         const last = chunks.at(-1);
         expect(last?.content).toContain("plan199");
@@ -43,7 +38,7 @@ describe("native asset chunks", () => {
           truncated: false,
           chunks,
         });
-      }),
+      }).pipe(Effect.provide(XbergProcessing.layerWith({ concurrency: 1 }))),
   );
 
   it("rejects processing limits that could stall or silently break extraction", () => {

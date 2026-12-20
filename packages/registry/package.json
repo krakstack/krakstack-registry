@@ -74,8 +74,24 @@
       "import": "./dist/services/assets/client/components/asset-table/html/index.js"
     },
     "./assets/processing": {
-      "types": "./dist/services/assets/processing.d.ts",
-      "import": "./dist/services/assets/processing.js"
+      "types": "./dist/services/assets/processing/index.d.ts",
+      "import": "./dist/services/assets/processing/index.js"
+    },
+    "./assets/processing/xberg": {
+      "types": "./dist/services/assets/processing/xberg/index.d.ts",
+      "import": "./dist/services/assets/processing/xberg/index.js"
+    },
+    "./assets/processing/docling": {
+      "types": "./dist/services/assets/processing/docling/index.d.ts",
+      "import": "./dist/services/assets/processing/docling/index.js"
+    },
+    "./assets/scanning": {
+      "types": "./dist/services/assets/scanning/index.d.ts",
+      "import": "./dist/services/assets/scanning/index.js"
+    },
+    "./assets/scanning/clamav": {
+      "types": "./dist/services/assets/scanning/clamav/index.d.ts",
+      "import": "./dist/services/assets/scanning/clamav/index.js"
     },
     "./assets/workflow": {
       "types": "./dist/services/assets/workflow.d.ts",
@@ -356,6 +372,10 @@
     "./webfetch-toolkit": {
       "types": "./dist/lib/webfetch-toolkit/index.d.ts",
       "import": "./dist/lib/webfetch-toolkit/index.js"
+    },
+    "./file-content": {
+      "types": "./dist/lib/file-content/index.d.ts",
+      "import": "./dist/lib/file-content/index.js"
     },
     "./query": {
       "types": "./dist/lib/query/index.d.ts",

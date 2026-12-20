@@ -5,8 +5,10 @@ and searchable passages through one Effect `Assets` service.
 Available at `@krak-stack/registry/assets`, independently of application HTTP and auth layers.
 
 ```sh
-bun add @krak-stack/registry effect@^4.2.0 @effect/sql-pg@^4.2.0 @distilled.cloud/s3@1.0.0-rc.24 @xberg-io/xberg@1.0.14
+bun add @krak-stack/registry effect@^4.2.0 @effect/sql-pg@^4.2.0 @distilled.cloud/s3@1.0.0-rc.24
 ```
+
+Install `@xberg-io/xberg@1.0.14` if you use Xberg processing.
 
 See the [Assets guide](https://krakstack.net/docs/assets) for application setup
 and retrieval examples. This README covers package boundaries and operations.
@@ -29,31 +31,29 @@ register any HTTP routes.
 
 ## Opt-in malware scanning
 
-Provide `ClamAV.layer` from `@krak-stack/registry/clamav` to
-`Assets.layerWithMalwareScanning` alongside the usual PostgreSQL and S3 layers.
+Malware scanning is independent of indexing. Pass scanner layers in
+`Assets.layerWith({ scanners: [...] })`. Each scanner receives the verified upload bytes.
+It returns `Clean`, `Detected`, or `Unscannable`; return an `AssetScanError`
+for a backend failure so the existing upload workflow can retry. When scanning
+is required, uploads publish only after a `Clean` verdict.
+
+Use `Assets.layerWith({ scanners: [firstScanner, secondScanner] })`
+to configure multiple scanner layers with indexing disabled. Set `processor`
+to an indexing layer such as `DoclingProcessing.layerWith(...)` to add indexing. An empty
+or omitted `scanners` array disables
+scanning for new uploads. Scanners run in order, each with its own copy of the
+verified bytes. Any detection rejects immediately, and a backend failure or
+invalid verdict triggers retry if nothing
+is detected, and an unscannable verdict prevents publication. All scanners
+must return `Clean` for the upload to publish.
+
+`ClamAVAssetScanner` from `@krak-stack/registry/assets/scanning/clamav`
+adapts the existing `ClamAV` service to this contract. For storage and
+scanning only, register `assetUploadScanWorkflowLayer`.
+
 Supply `ClamAVTransport` using your runtime's Effect TCP connector, such as
-`BunSocket.makeNet` or `NodeSocket.makeNet`.
-Use `assetWorkflowsLayer` to register both workflows with the same Assets service
-and host-provided engine:
-
-```ts
-import { assetWorkflowsLayer } from "@krak-stack/registry/assets/workflows";
-import { ClamAV, ClamAVTransport } from "@krak-stack/registry/clamav";
-import { Layer } from "effect";
-import { connectClamAV, databaseLayer, s3Layer, workflowEngineLayer } from "./infrastructure";
-
-const assets = Assets.layerWithMalwareScanning.pipe(
-  Layer.provide(ClamAV.layer.pipe(
-    Layer.provide(Layer.succeed(ClamAVTransport, connectClamAV)),
-  )),
-  Layer.provide(s3Layer),
-  Layer.provide(databaseLayer),
-);
-const runtimeLayer = assetWorkflowsLayer.pipe(
-  Layer.provideMerge(assets),
-  Layer.provideMerge(workflowEngineLayer),
-);
-```
+`BunSocket.makeNet` or `NodeSocket.makeNet`. See the [shared setup example](https://krakstack.net/docs/assets#usage)
+for how to register scanning and indexing workflows with the same Assets layer.
 
 The individual worker layers are still available when you need to compose them
 separately. When calling the service directly, after the
@@ -86,8 +86,9 @@ formats before rollout.
 - The application owns route registration, authentication, trusted scope,
   permission policies, UI, database configuration,
   workflow-engine configuration, and references from its own domain entities.
-- Apps running the server install the optional PostgreSQL, Distilled Cloud S3,
-  and Xberg peers. Assets re-exports the S3 service tags for layer composition.
+- Apps running the server install the optional PostgreSQL and Distilled Cloud
+  S3 peers. Only Xberg-backed processing needs the Xberg peer. Assets re-exports
+  the S3 service tags for layer composition.
 - Retrieval uses one chunk table with English/French PostgreSQL full-text indexes.
   No vector database, embedding provider, or separate job system is required.
 
@@ -113,7 +114,6 @@ The following example reads Infrastructure's `S3_*` variables for static keys:
 
 ```ts
 import { Assets, S3Credentials, S3Endpoint } from "@krak-stack/registry/assets";
-import { assetProcessingWorkflowLayer } from "@krak-stack/registry/assets/workflows";
 import { Config, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 
@@ -139,10 +139,6 @@ const assetsLayer = Assets.layer.pipe(
   Layer.provide(databaseLayer),
 );
 
-const runtimeLayer = assetProcessingWorkflowLayer.pipe(
-  Layer.provideMerge(assetsLayer),
-  Layer.provideMerge(workflowEngineLayer),
-);
 ```
 
 ### Cloudflare R2
@@ -162,8 +158,8 @@ asset DELETE becomes `AssetInUse`; other SQL errors are preserved. Owned process
 rows use `ON DELETE CASCADE`. The storage object is deleted only after the database
 transaction commits.
 
-Servers, workers, scripts, and service tests use the same `Assets.layer` or
-`Assets.layerWith(processingOptions)` without HTTP or auth dependencies.
+Servers, workers, scripts, and service tests use `Assets.layerWith(options)`
+without HTTP or auth dependencies.
 
 ## API composition
 
@@ -318,8 +314,7 @@ configured SQL client; no filesystem, process-spawner, or Bun services are neede
 
 For deployments with a separate migration step or a restricted application role,
 run `migrateAssets` from `@krak-stack/registry/assets/migrations` using a migration-capable SQL
-client, then use `Assets.layerWithoutMigrations` or
-`Assets.layerWithoutMigrationsWith(processingOptions)` at runtime:
+client, then use `Assets.layerWithoutMigrations(options)` at runtime:
 
 ```ts
 import { Assets } from "@krak-stack/registry/assets";
@@ -330,7 +325,7 @@ await Effect.runPromise(
   migrateAssets.pipe(Effect.provide(migrationDatabaseLayer)),
 );
 
-const assetsLayer = Assets.layerWithoutMigrations.pipe(
+const assetsLayer = Assets.layerWithoutMigrations().pipe(
   Layer.provide(s3Layer),
   Layer.provide(databaseLayer),
 );
@@ -344,6 +339,44 @@ Add future asset migrations under `src/migrations/` and register them in
 `src/migrations.ts` with increasing IDs. Do not edit applied migrations.
 
 ## Processing
+
+Use `Assets.layer` (or `Assets.layerWith({ bucket })`) when the
+application only needs storage. Upload verification, previews, and downloads
+still work; the overview reports `disabled` for indexing. The original is
+available through the authorized `/assets/:assetId/file` API. For model inputs,
+the application can combine the MIME type from the overview with the downloaded
+bytes and use `@krak-stack/registry/file-content` to read text or prepare an
+attachment. The application controls model support and its context budget.
+
+Use `Assets.layerWith(...)` to enable indexing:
+
+```ts
+import { Assets } from "@krak-stack/registry/assets";
+import { DoclingProcessing } from "@krak-stack/registry/assets/processing/docling";
+import { Layer } from "effect";
+import { FetchHttpClient } from "effect/http";
+
+const assetsLayer = Assets.layerWith({
+  processor: DoclingProcessing.layerWith({ baseUrl: new URL("http://docling:5001") }),
+}).pipe(
+  Layer.provide(FetchHttpClient.layer),
+);
+```
+
+Use `XbergProcessing.layer` from `@krak-stack/registry/assets/processing/xberg`
+for the same explicit composition with Xberg. Register `assetWorkflowsLayer`
+for indexed deployments. Storage-only deployments that scan uploads can
+register `assetUploadScanWorkflowLayer` instead.
+
+Docling uses the same searchable schema. It supports PDF, DOCX, PPTX, XLSX,
+Markdown, CSV, WebVTT, and RTF (with LibreOffice installed in Docling Serve).
+Chunk offsets refer to the stored Markdown. Page citations are populated when
+the chunk text or a rectangular table can be matched unambiguously to Docling's
+page metadata; otherwise they remain null. Docling defaults to processor
+version `1000002`. Use distinct
+versions for your processor configurations; version numbers identify cached
+results across backends. Let in-flight indexing finish before changing the
+processor used by a worker.
 
 Uploads are verified against their byte size and SHA-256 digest. Supported document
 types are processed asynchronously by `ProcessAssetDocumentV2` using versioned
@@ -360,13 +393,15 @@ Oversized output fails explicitly; clipped text is never marked successfully ind
 Xberg's native libraries and any optional OCR models must be
 available in the deployment environment.
 
-Use `Assets.layerWith(...)` to customize processing:
+Pass Xberg options to `XbergProcessing.layerWith(...)`:
 
 ```ts
 const assetsLayer = Assets.layerWith({
-  processorVersion: 5,
-  maxOutputBytes: 30 * 1024 * 1024,
-  extraction: { extractionTimeoutSecs: 60 },
+  processor: XbergProcessing.layerWith({
+    processorVersion: 5,
+    maxOutputBytes: 30 * 1024 * 1024,
+    extraction: { extractionTimeoutSecs: 60 },
+  }),
 });
 ```
 
@@ -390,7 +425,7 @@ Use metadata and targeted evidence, not sequential full-file loading:
 1. `getOverview({ organizationId, assetId, outlineOffset? })` reports readiness,
    current `processingId`, full byte size, chunk count, and up to 50 heading ranges.
    Follow `nextOutlineOffset` to inspect more of the outline. A missing asset fails
-   with `AssetNotFound`; unsupported, pending, running and failed documents have
+    with `AssetNotFound`; disabled, unsupported, pending, running and failed documents have
    explicit statuses. Attaching files to a conversation should include metadata only.
 2. `searchChunks({ organizationId, assetId, processingId, query, language, offset?,
 headingPath? })` returns up to eight snippets with ordinals and provenance.

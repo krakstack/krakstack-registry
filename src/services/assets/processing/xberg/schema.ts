@@ -4,7 +4,7 @@ import {
   TableChunkingMode,
   type ExtractionConfig,
 } from "@xberg-io/xberg";
-import { Schema } from "effect";
+import { defaultAssetProcessingLimits } from "../index.js";
 
 export const ASSET_PROCESSOR_VERSION = 4;
 
@@ -16,23 +16,9 @@ export interface AssetProcessingOptions {
   readonly extraction: ExtractionConfig;
 }
 
-const PositiveInt = Schema.Int.check(Schema.isGreaterThan(0));
-export const AssetProcessingLimitsSchema = Schema.Struct({
-  processorVersion: PositiveInt,
-  maxInputBytes: PositiveInt.check(
-    Schema.isLessThanOrEqualTo(100 * 1024 * 1024),
-  ),
-  maxOutputBytes: PositiveInt.check(
-    Schema.isLessThanOrEqualTo(100 * 1024 * 1024),
-  ),
-  concurrency: PositiveInt.check(Schema.isLessThanOrEqualTo(64)),
-}).annotate({ identifier: "AssetProcessingLimits" });
-
 export const defaultAssetProcessingOptions: AssetProcessingOptions = {
+  ...defaultAssetProcessingLimits,
   processorVersion: ASSET_PROCESSOR_VERSION,
-  maxInputBytes: 20 * 1024 * 1024,
-  maxOutputBytes: 20 * 1024 * 1024,
-  concurrency: 2,
   extraction: {
     outputFormat: OutputFormat.Markdown,
     pages: { extractPages: true },

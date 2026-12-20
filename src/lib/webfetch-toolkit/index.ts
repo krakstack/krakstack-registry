@@ -1,10 +1,15 @@
 import { Effect, Option, Schema, Stream } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { Prompt, Tool, Toolkit } from "effect/ai";
+import {
+  AttachmentMediaType,
+  boundFileBytes,
+  isAttachmentMediaType,
+  readFileContent,
+} from "@/lib/file-content";
 
 const MAX_RESPONSE_BYTES = 20 * 1024 * 1024;
 const MAX_CONTENT_CHARACTERS = 200_000;
-const MAX_CONTENT_BYTES = 512 * 1024;
 
 export const WebFetchToolkitOptions = Schema.Struct({
   maxResponseBytes: Schema.Int.check(
@@ -57,41 +62,6 @@ const WebFetchUrl = Schema.String.check(
   description: "A public HTTPS URL without credentials or a custom port.",
 });
 
-const AttachmentMediaType = Schema.Literals([
-  "application/pdf",
-  "image/png",
-  "image/jpeg",
-  "image/gif",
-  "image/webp",
-]).annotate({ identifier: "WebFetchAttachmentMediaType" });
-
-const signatureAt = (
-  signature: ReadonlyArray<number> | Uint8Array,
-  offset = 0,
-) =>
-  Schema.makeFilter((bytes: Uint8Array) =>
-    signature.every((byte, index) => bytes[offset + index] === byte)
-      ? undefined
-      : "Expected a matching file signature",
-  );
-
-const utf8 = new TextEncoder();
-const attachmentBytes = {
-  "application/pdf": Schema.Uint8Array.check(signatureAt(utf8.encode("%PDF-"))),
-  "image/png": Schema.Uint8Array.check(
-    signatureAt([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  ),
-  "image/jpeg": Schema.Uint8Array.check(signatureAt([0xff, 0xd8, 0xff])),
-  "image/gif": Schema.Union([
-    Schema.Uint8Array.check(signatureAt(utf8.encode("GIF87a"))),
-    Schema.Uint8Array.check(signatureAt(utf8.encode("GIF89a"))),
-  ]),
-  "image/webp": Schema.Uint8Array.check(
-    signatureAt(utf8.encode("RIFF")),
-    signatureAt(utf8.encode("WEBP"), 8),
-  ),
-} satisfies Record<typeof AttachmentMediaType.Type, Schema.Constraint>;
-
 const SupportedMediaType = Schema.Literals([
   ...AttachmentMediaType.literals,
   "application/json",
@@ -106,7 +76,6 @@ const SupportedMediaType = Schema.Literals([
 ]).annotate({ identifier: "WebFetchSupportedMediaType" });
 
 const decodeMediaType = Schema.decodeUnknownOption(SupportedMediaType);
-const isAttachmentMediaType = Schema.is(AttachmentMediaType);
 const decodeContentLength = Schema.decodeUnknownOption(
   Schema.FiniteFromString.check(Schema.isGreaterThanOrEqualTo(0)),
 );
@@ -212,33 +181,19 @@ const httpFailureMessage = (
   }
 };
 
-const truncateContent = (content: string, maxCharacters: number) => {
-  if (content.length <= maxCharacters) {
-    return { content, truncated: false };
-  }
-  let end = maxCharacters;
-  const finalCodeUnit = content.charCodeAt(end - 1);
-  if (finalCodeUnit >= 0xd800 && finalCodeUnit <= 0xdbff) end -= 1;
-  return { content: content.slice(0, end), truncated: true };
-};
-
 const streamBody = (
   response: HttpClientResponse.HttpClientResponse,
   maxBytes: number,
 ) =>
-  response.stream.pipe(
-    Stream.mapError(() =>
-      failure("invalid-response", "The web page body could not be read"),
+  boundFileBytes(
+    response.stream.pipe(
+      Stream.mapError(() =>
+        failure("invalid-response", "The web page body could not be read"),
+      ),
     ),
-    Stream.mapAccumEffect(
-      () => 0,
-      (total, chunk: Uint8Array) => {
-        const bytesRead = total + chunk.byteLength;
-        return bytesRead > maxBytes
-          ? Effect.fail(tooLarge())
-          : Effect.succeed([bytesRead, [chunk]]);
-      },
-    ),
+    maxBytes,
+    tooLarge,
+  ).pipe(
     Stream.interruptWhen(
       Effect.sleep("20 seconds").pipe(
         Effect.andThen(
@@ -247,58 +202,6 @@ const streamBody = (
       ),
     ),
   );
-
-const readAttachment = Effect.fnUntraced(function* (
-  body: Stream.Stream<Uint8Array, WebFetchFailure>,
-  contentType: typeof AttachmentMediaType.Type,
-) {
-  const chunks = yield* Stream.runCollect(body);
-  const size = chunks.reduce((total, chunk) => total + chunk.byteLength, 0);
-  if (size === 0) {
-    return yield* Effect.fail(
-      failure("invalid-response", "The attachment was empty"),
-    );
-  }
-  const data = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    data.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return yield* Schema.decodeEffect(attachmentBytes[contentType])(data).pipe(
-    Effect.mapError(() =>
-      failure(
-        "invalid-response",
-        "The file did not match its declared content type",
-      ),
-    ),
-  );
-});
-
-const readText = Effect.fnUntraced(function* (
-  body: Stream.Stream<Uint8Array, WebFetchFailure>,
-) {
-  const output = yield* body.pipe(Stream.decodeText(), Stream.mkString);
-  const content = output.replace(/\r\n?/g, "\n").trim();
-  if (!content) {
-    return yield* Effect.fail(
-      failure(
-        "invalid-response",
-        "The web page did not contain readable content",
-      ),
-    );
-  }
-
-  const encoded = new TextEncoder().encode(content);
-  if (encoded.byteLength <= MAX_CONTENT_BYTES)
-    return { content, truncated: false };
-  let end = MAX_CONTENT_BYTES;
-  while (end > 0 && (encoded[end] & 0xc0) === 0x80) end -= 1;
-  return {
-    content: new TextDecoder().decode(encoded.subarray(0, end)),
-    truncated: true,
-  };
-});
 
 const WebFetchTool = Tool.make("webFetch", {
   description:
@@ -411,23 +314,35 @@ export const WebFetchToolkitLayer = (
           }
 
           const contentType = decodedMediaType.value;
-          const stream = streamBody(response, resolved.maxResponseBytes);
-          if (isAttachmentMediaType(contentType)) {
-            if (resolved.allowAttachments === false) {
-              return yield* Effect.fail(
-                failure("unsupported-content", "File attachments are disabled"),
-              );
-            }
-            const data = yield* readAttachment(stream, contentType);
+          if (
+            isAttachmentMediaType(contentType) &&
+            resolved.allowAttachments === false
+          )
+            return yield* Effect.fail(
+              failure("unsupported-content", "File attachments are disabled"),
+            );
+          const body = yield* readFileContent({
+            body: streamBody(response, resolved.maxResponseBytes),
+            mediaType: contentType,
+            fileName:
+              contentType === "application/pdf" ? "document.pdf" : undefined,
+            maxCharacters: resolved.maxContentCharacters,
+            invalid: (reason) =>
+              failure(
+                "invalid-response",
+                reason === "signature"
+                  ? "The file did not match its declared content type"
+                  : isAttachmentMediaType(contentType)
+                    ? "The attachment was empty"
+                    : "The web page did not contain readable content",
+              ),
+          });
+          if (body.kind === "attachment") {
             const isPdf = contentType === "application/pdf";
             const content = isPdf ? "PDF fetched." : "Image fetched.";
             yield* context.modelOutput([
               Prompt.textPart({ text: `${content} Source: ${url}` }),
-              Prompt.filePart({
-                mediaType: contentType,
-                fileName: isPdf ? "document.pdf" : undefined,
-                data,
-              }),
+              Prompt.filePart(body),
             ]);
             return {
               url,
@@ -437,17 +352,11 @@ export const WebFetchToolkitLayer = (
             };
           }
 
-          const body = yield* readText(stream);
-          const bounded = truncateContent(
-            body.content,
-            resolved.maxContentCharacters,
-          );
-
           return {
             url,
             contentType,
-            content: bounded.content,
-            truncated: body.truncated || bounded.truncated,
+            content: body.content,
+            truncated: body.truncated,
           };
         }),
       });

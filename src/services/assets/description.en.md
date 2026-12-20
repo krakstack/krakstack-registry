@@ -1,62 +1,29 @@
-# Assets
+## Description
 
-## Installation
+Store and serve organization-scoped files. Add malware scanning before publication or index documents for passage search. Originals live in S3; metadata and any searchable passages live in PostgreSQL.
 
-```sh
-bun add @krak-stack/registry effect@^4.2.0 @effect/sql-pg@^4.2.0 @distilled.cloud/s3@1.0.0-rc.24 @xberg-io/xberg@1.0.14
-```
+The example above uses ClamAV and Xberg. Install `@xberg-io/xberg@1.0.14` for Xberg indexing. Docling needs a running Docling Serve instance and an Effect HTTP client. Browser clients and UI components do not need the server dependencies.
 
-## Usage
+## Choose scanners and a processor
 
-```tsx
-// assets.server.ts — configure storage, scanning, and workflows.
-import { Assets, AssetsAccess } from "@krak-stack/registry/assets";
-import { assetWorkflowsLayer } from "@krak-stack/registry/assets/workflows";
-import { ClamAV, ClamAVTransport } from "@krak-stack/registry/clamav";
-import { Layer } from "effect";
-import { HttpRouter } from "effect/http";
-import { connectClamAV, databaseLayer, s3Layer, workflowEngineLayer } from "./infrastructure";
+Pass scanners and a processor to the same layer. Both are optional.
 
-const assetsLayer = Assets.layerWithMalwareScanning.pipe(
-  Layer.provide(ClamAV.layer.pipe(
-    Layer.provide(Layer.succeed(ClamAVTransport, connectClamAV)),
-  )),
-  Layer.provide(s3Layer),
-  Layer.provide(databaseLayer),
-);
+| Configuration | Behavior |
+| --- | --- |
+| `Assets.layer` | Store and serve original files. |
+| `Assets.layerWith({ scanners: [scanner] })` | Scan uploads before publishing them. Add more scanner layers to require every scanner to clear the upload. |
+| `Assets.layerWith({ processor: XbergProcessing.layer })` | Index documents with Xberg. |
+| `Assets.layerWith({ processor: DoclingProcessing.layerWith({ baseUrl }) })` | Index documents with Docling Serve. |
 
-const assetsRuntimeLayer = assetWorkflowsLayer.pipe(
-  Layer.provideMerge(assetsLayer),
-  Layer.provideMerge(workflowEngineLayer),
-);
+### Mount the HTTP API
 
-// Mount /api/assets with middleware that provides a verified CurrentActor.
-// Default roles: owner and admin have all asset grants; member can list and read.
-// In middleware, derive grants with AssetsAccess.permissionsForRoles(verifiedRoles).
-export const assetRoutes = Assets.apiLayer().pipe(
-  HttpRouter.provideRequest(assetsRuntimeLayer),
-);
+Mount `assetRoutes` in your router. Provide PostgreSQL, S3 credentials, an Effect HTTP client, a `WorkflowEngine`, and a `ClamAVTransport` for the example’s scanner. Authentication middleware must supply a verified `CurrentActor`.
 
-// Existing Registry project: add Assets grants to matching roles.
-// projectAccess is your existing defineProjectAccess(...) result.
-const accessWithAssets = projectAccess.merge(AssetsAccess);
-// In your auth middleware, set CurrentActor.permissions from:
-// accessWithAssets.permissionsForRoles(verifiedRoles)
-// Keep the default Assets.apiLayer() shown above.
-//
-// If role names differ, map them explicitly:
-// projectAccess.merge(AssetsAccess, { roles: { librarian: "admin" } });
+For the HTTP API without indexing, use `assetUploadScanWorkflowLayer` instead of `assetWorkflowsLayer`. HTTP upload finalization uses that workflow even when no scanners are configured. For database and S3 configuration, see the [Assets operations guide](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#service-wiring).
 
-// Alternative: keep your existing grant names and API-key permissions.
-// Pass this mapping to Assets.apiLayer(existingAssetGrants) instead.
-const existingAssetGrants = AssetsAccess.fromMatrix({
-  list: "courses:asset:read",
-  read: "courses:asset:read",
-  create: "courses:asset:create",
-  update: "courses:asset:update",
-  delete: "courses:asset:delete",
-});
+## Connect a browser client
 
+```ts
 // assets-client.ts — create one shared runtime for the same-origin API.
 import { AssetsClient } from "@krak-stack/registry/assets/client";
 import { makeAssetLibraryRuntime } from "@krak-stack/registry/assets/commands";
@@ -67,52 +34,13 @@ const assetsClientLayer = AssetsClient.layer().pipe(
   Layer.provide(FetchHttpClient.layer),
 );
 export const runtime = makeAssetLibraryRuntime(assetsClientLayer);
-
-// asset-library.tsx — pass access from the active session; keep selection in the form.
-// access contains a non-secret scopeKey and the asset permissions for that scope.
-import { AssetInput } from "@krak-stack/registry/assets/asset-input/react";
-import { AssetTable } from "@krak-stack/registry/assets/asset-table/react";
-import type { AssetLibraryAccess } from "@krak-stack/registry/assets/queries";
-import { useState } from "react";
-import { runtime } from "./assets-client";
-
-export const AssetLibrary = ({ access }: { access: AssetLibraryAccess }) => {
-  const [assetId, setAssetId] = useState("");
-  return (
-    <>
-      <AssetInput
-        label="Course document"
-        kind="document"
-        value={assetId}
-        onChange={setAssetId}
-        runtime={runtime}
-        access={access}
-      />
-      <AssetTable runtime={runtime} access={access} />
-    </>
-  );
-};
 ```
 
-## Description
+Pass `runtime` and the active session’s `access` to React’s [Asset Input](/docs/asset-input) or [Asset Table](/docs/asset-table). Give each actor and organization a distinct, non-secret `scopeKey`, and call `runtime.dispose()` when retiring the runtime. For Effect UI HTML, provide `assetLibraryLayer` with the `AssetsClient` layer. Both component guides cover use with host-provided assets as well.
 
-`@krak-stack/registry/assets` provides organization-scoped uploads, downloads, deletion, durable document extraction, and searchable passages through one Effect `Assets` service. Originals live in S3; metadata, extracted text, and searchable chunks live in PostgreSQL.
+## Permissions
 
-Retrieval is built into `Assets`, not a separate service. Agents search relevant chunks and read selected passages instead of loading an entire document into their context.
-
-
-
-The service is an npm export, not a shadcn item. Install PostgreSQL, S3, and Xberg peers only in server deployments that run Assets. Browser client and UI imports do not require them.
-
-## Examples
-
-This example connects a scan-enabled Assets API to a React asset library. The comments show which file each part belongs in. Your application supplies the PostgreSQL layer, durable workflow engine, and authentication.
-
-Set `S3_BUCKET` or pass `bucket` in the Assets layer options. Provide `S3Credentials` and an Effect `HttpClient`, plus `S3Endpoint` for S3-compatible storage like Cloudflare R2. Import both S3 service tags from Assets. See the [Assets operations guide](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#service-wiring) for an example.
-
-
-
-The browser’s `access` only controls what the UI shows. The API checks the verified actor and organization on every request. Give each actor and organization a distinct cache scope, and call `runtime.dispose()` when retiring the browser runtime.
+The browser’s `access` controls what the UI shows. The API checks the verified actor and organization on every request.
 
 **Default permissions** (`Assets.apiLayer()`), rendered by [Access Table](/docs/access-table):
 
@@ -121,8 +49,6 @@ The browser’s `access` only controls what the UI shows. The API checks the ver
 These permissions apply within the verified organization. Listing alone does not include file URLs.
 
 `.merge(AssetsAccess)` adds the built-in Assets grants to matching project roles without replacing existing grants or importing new roles. Unmatched roles gain nothing unless explicitly mapped. Use `null` to skip a matching role. Merging role definitions doesn’t update existing API-key grants; use `fromMatrix(...)` if you want Assets to keep checking the grants those keys already have. A custom matrix denies any operation it omits.
-
-For Effect UI HTML, provide `assetLibraryLayer` with the `AssetsClient` layer instead of creating a React runtime. See [Asset Input](/docs/asset-input) and [Asset Table](/docs/asset-table) for both platforms and for use with host-provided `assets` and no HTTP.
 
 ## HTTP API reference
 
@@ -146,7 +72,7 @@ Configure the SQL client to transform query names to snake case and result names
 
 ## Scan uploads before publication
 
-Malware scanning is opt-in for direct service use and required by the built-in HTTP upload routes. The [Usage example](#usage) uses `Assets.layerWithMalwareScanning` with the [ClamAV client](/docs/clamav) and registers both workflows with `assetWorkflowsLayer`. When calling the service directly:
+Pass scanner layers in `Assets.layerWith({ scanners: [...] })`. All configured scanners must return `Clean` before publication. The [Usage example](#usage) uses the [ClamAV client](/docs/clamav) and registers both workflows with `assetWorkflowsLayer`. When calling the service directly with scanning enabled:
 
 1. Call `createUpload({ organizationId, payload })`, then PUT the file to the returned URL. Keep the bucket private.
 2. After the PUT succeeds, call `queueUploadScan({ organizationId, createdBy, payload })` with the completion payload, including `uploadToken`. Assets checks that the staged object exists before starting `FinalizeAssetUploadV1`. The worker verifies its actual size and checksum before scanning. Retrying the same request joins the same workflow; use a fresh upload token if the payload changes.
@@ -166,9 +92,9 @@ The scan-enabled layer rejects `completeUpload`. Do not fall back to a legacy ru
 
 ## Migrations and deletion safety
 
-`Assets.layer`, `Assets.layerWith(...)`, and `Assets.layerWithMalwareScanning` run pending migrations before exposing the service. The workflow engine tracks scan attempts. Assets records successful publication in `asset_upload_publications` in the same transaction as the asset write. That receipt survives deletion so replay cannot recreate the file. A migration failure prevents initialization. The package uses its own `public.asset_migrations` ledger and a transaction-scoped advisory lock to serialize concurrent startup.
+`Assets.layer` and `Assets.layerWith(...)` run pending migrations before exposing the service. The workflow engine tracks scan attempts. Assets records successful publication in `asset_upload_publications` in the same transaction as the asset write. That receipt survives deletion so replay cannot recreate the file. A migration failure prevents initialization. The package uses its own `public.asset_migrations` ledger and a transaction-scoped advisory lock to serialize concurrent startup.
 
-For a restricted runtime database role, run `migrateAssets` from `@krak-stack/registry/assets/migrations` with a migration-capable SQL client, then use `Assets.layerWithoutMigrations` or `Assets.layerWithoutMigrationsWith(...)`.
+For a restricted runtime database role, run `migrateAssets` from `@krak-stack/registry/assets/migrations` with a migration-capable SQL client, then use `Assets.layerWithoutMigrations(options)`.
 
 Reference assets from application tables with foreign keys using `ON DELETE RESTRICT`. PostgreSQL prevents deletion of referenced assets, including concurrent reference writes; the service maps that violation to `AssetInUse`. Processing rows and chunks cascade on deletion. The S3 object is deleted after the database transaction commits, so a storage deletion failure can leave an orphaned object requiring cleanup.
 
@@ -186,13 +112,15 @@ Uploads are checked against their byte size and SHA-256 digest. Supported docume
 
 Oversized extraction fails explicitly rather than storing clipped text as a successful result. Images and video can be uploaded but are not automatically OCR-processed or transcribed. Deploy Xberg's native libraries and any optional OCR models required by your configuration.
 
-Customize processing with `Assets.layerWith(...)`:
+Omit the processor for storage without indexing. Customize Xberg with `XbergProcessing.layerWith(...)`:
 
 ```ts
 const assetsLayer = Assets.layerWith({
-  processorVersion: 5,
-  maxOutputBytes: 30 * 1024 * 1024,
-  extraction: { extractionTimeoutSecs: 60 },
+  processor: XbergProcessing.layerWith({
+    processorVersion: 5,
+    maxOutputBytes: 30 * 1024 * 1024,
+    extraction: { extractionTimeoutSecs: 60 },
+  }),
 });
 ```
 

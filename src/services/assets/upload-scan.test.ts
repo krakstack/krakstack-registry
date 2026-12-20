@@ -15,9 +15,10 @@ import { FetchHttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
 import { SqlClient } from "effect/sql";
 import { WorkflowEngine } from "effect/workflow";
-import { Assets, S3Credentials, S3Endpoint } from "./index.js";
+import { Assets, AssetScanner, S3Credentials, S3Endpoint } from "./index.js";
 import { FinalizeAssetUploadV1 } from "./workflow.js";
 import { assetUploadScanWorkflowLayer } from "./workflows.js";
+import { ClamAVAssetScanner } from "./scanning/clamav/index.js";
 
 const database = PgClient.layerConfig({
   url: Config.Redacted("TEST_DATABASE_URL"),
@@ -132,8 +133,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
         FetchHttpClient.layer,
       );
       const dependencies = Layer.mergeAll(database, scanner, s3Layer);
-      const assetsLayer = Assets.layerWithOptionsAndMalwareScanning({
+      const verifySnapshot = Layer.succeed(AssetScanner, {
+        scan: (input) =>
+          Effect.sync(() => {
+            expect(input.bytes).toEqual(bytes);
+            input.bytes.fill(0);
+            return { _tag: "Clean" };
+          }),
+      });
+      const assetsLayer = Assets.layerWith({
         bucket: "assets",
+        processor: false,
+        scanners: [verifySnapshot, ClamAVAssetScanner],
       }).pipe(
         Layer.flatMap((layer) =>
           Layer.effectContext(

@@ -4,7 +4,7 @@
   "type": "registry:lib",
   "meta": {
     "createdAt": "2026-12-14",
-    "updatedAt": "2026-12-19",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "Assets",
       "fr": "Fichiers et documents"
@@ -14,6 +14,14 @@
       "fr": "Stockez des fichiers par organisation, traitez les documents durablement et retrouvez des passages pertinents."
     },
     "section": "modules",
-    "order": 18
+    "order": 18,
+    "install": {
+      "packages": [
+        "@krak-stack/registry",
+        "effect@^4.2.0",
+        "@effect/sql-pg@^4.2.0",
+        "@distilled.cloud/s3@1.0.0-rc.24"
+      ]
+    }
   }
 }

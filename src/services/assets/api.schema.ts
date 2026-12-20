@@ -232,6 +232,7 @@ export const AssetOverviewSchema = Schema.Struct({
     "completed",
     "failed",
     "unsupported",
+    "disabled",
   ]),
   totalBytes: NonNegativeInt,
   totalChunks: NonNegativeInt,

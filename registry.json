@@ -9572,6 +9572,11 @@
           "path": "src/lib/webfetch-toolkit/index.ts",
           "type": "registry:file",
           "target": "lib/webfetch-toolkit.ts"
+        },
+        {
+          "path": "src/lib/file-content/index.ts",
+          "type": "registry:file",
+          "target": "lib/file-content.ts"
         }
       ]
     },

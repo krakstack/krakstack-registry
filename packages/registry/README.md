@@ -22,17 +22,22 @@ the same subpaths. For example, the typed client is at
 `@krak-stack/registry/assets/client`, and the table is at
 `@krak-stack/registry/assets/asset-table/react` or `/html`.
 
-Apps running the Assets server install the optional PostgreSQL, S3, and Xberg peers:
+Apps running the Assets server install the optional PostgreSQL and S3 peers:
 
 ```sh
-bun add @effect/sql-pg@^4.2.0 @distilled.cloud/s3@1.0.0-rc.24 @xberg-io/xberg@1.0.14
+bun add @effect/sql-pg@^4.2.0 @distilled.cloud/s3@1.0.0-rc.24
 ```
 
-Apps using only the browser client or UI do not need those peers.
+Use `Assets.layer` for storage only. In `Assets.layerWith(...)`, pass `scanners` to enable scanning
+and `processor` to enable indexing. `XbergProcessing.layer` requires
+`@xberg-io/xberg@1.0.14`; `DoclingProcessing.layerWith(...)` connects to Docling Serve.
+Browser clients and UI components do not need these server peers.
 
 En français : remplacez `@krak-stack/assets` par `@krak-stack/registry/assets`
-dans vos imports. Les dépendances PostgreSQL, S3 et Xberg sont nécessaires au
-serveur Assets, mais pas au client navigateur ni aux composants.
+dans vos imports. Le serveur Assets nécessite PostgreSQL et S3. Utilisez
+`Assets.layer` pour le stockage sans indexation. Installez Xberg uniquement
+si vous utilisez le traitement Xberg. Le client navigateur et les composants
+n’ont pas besoin de ces dépendances serveur.
 
 ## Renderer dependencies
 

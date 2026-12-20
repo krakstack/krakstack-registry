@@ -13,6 +13,9 @@
   "files": [
     "../../src/index.ts",
     "../../src/services/assets/index.ts",
+    "../../src/services/assets/processing/docling/index.ts",
+    "../../src/services/assets/processing/xberg/index.ts",
+    "../../src/services/assets/scanning/clamav/index.ts",
     "../../src/services/assets/workflows.ts",
     "../../src/services/assets/client/commands.ts",
     "../../src/services/docs/index.ts",

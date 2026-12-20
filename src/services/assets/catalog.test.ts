@@ -151,6 +151,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Asset catalog", () => {
         processingId,
         chunks: [{ id: chunkId, content: "text" }],
       });
+      const storageOnly = yield* makeRetrieval({
+        processorVersion: null,
+        startProcessing: () => Effect.die("Storage-only Assets must not enqueue indexing"),
+      });
+      expect(yield* storageOnly.getOverview(scope)).toMatchObject({
+        status: "disabled",
+        processingId: null,
+        totalChunks: 0,
+      });
+      expect(yield* Effect.flip(storageOnly.searchChunks(search))).toMatchObject({
+        _tag: "AssetTextChunkInvalid",
+        message: "Asset indexing is disabled",
+      });
     }).pipe(Effect.scoped, Effect.provide(database)),
   );
 });

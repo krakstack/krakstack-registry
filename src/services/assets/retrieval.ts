@@ -15,14 +15,15 @@ import {
   AssetTextChunkInvalid,
   AssetTextVersionChanged,
 } from "./api.schema.js";
-import { PROCESSABLE_MIME_TYPES } from "./processing.js";
 
 // Internal service implementation, not a separate service or auth boundary.
 export const makeRetrieval = <E, R>({
   processorVersion,
+  supports = () => true,
   startProcessing,
 }: {
-  processorVersion: number;
+  processorVersion: number | null;
+  supports?: ((mimeType: string) => boolean) | undefined;
   startProcessing: (
     asset: typeof AssetRowSchema.Type,
   ) => Effect.Effect<void, E, R>;
@@ -60,10 +61,13 @@ export const makeRetrieval = <E, R>({
           let found = yield* inspectCurrent(request);
           if (Option.isNone(found))
             return yield* new AssetNotFound({ assetId: request.assetId });
-          if (!PROCESSABLE_MIME_TYPES.has(found.value.mimeType))
+          if (processorVersion === null || !supports(found.value.mimeType))
             return {
               ...found.value,
-              status: "unsupported" as const,
+              status:
+                processorVersion === null
+                  ? ("disabled" as const)
+                  : ("unsupported" as const),
               outline: [],
               nextOutlineOffset: null,
             };
@@ -113,6 +117,10 @@ export const makeRetrieval = <E, R>({
       const found = yield* current(input);
       if (Option.isNone(found))
         return yield* new AssetNotFound({ assetId: input.assetId });
+      if (processorVersion === null)
+        return yield* new AssetTextChunkInvalid({
+          message: "Asset indexing is disabled",
+        });
       if (
         input.processingId !== undefined &&
         found.value.processingId !== input.processingId

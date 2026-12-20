@@ -1,62 +1,29 @@
-# Fichiers et documents
+## Description
 
-## Installation
+Stockez et servez des fichiers par organisation. Vous pouvez les analyser avant publication ou indexer les documents pour rechercher des passages. Les originaux sont conservés dans S3 ; PostgreSQL stocke les métadonnées et les passages indexés.
 
-```sh
-bun add @krak-stack/registry effect@^4.2.0 @effect/sql-pg@^4.2.0 @distilled.cloud/s3@1.0.0-rc.24 @xberg-io/xberg@1.0.14
-```
+L’exemple ci-dessus utilise ClamAV et Xberg. Installez `@xberg-io/xberg@1.0.14` pour l’indexation avec Xberg. Docling nécessite une instance Docling Serve et un client HTTP Effect. Le client navigateur et les composants n’ont pas besoin des dépendances serveur.
 
-## Utilisation
+## Choisir les analyseurs et le moteur d’indexation
 
-```tsx
-// assets.server.ts — configurez le stockage, l’analyse et les workflows.
-import { Assets, AssetsAccess } from "@krak-stack/registry/assets";
-import { assetWorkflowsLayer } from "@krak-stack/registry/assets/workflows";
-import { ClamAV, ClamAVTransport } from "@krak-stack/registry/clamav";
-import { Layer } from "effect";
-import { HttpRouter } from "effect/http";
-import { connectClamAV, databaseLayer, s3Layer, workflowEngineLayer } from "./infrastructure";
+Passez les analyseurs et le moteur d’indexation à la même couche. Les deux options sont facultatives.
 
-const assetsLayer = Assets.layerWithMalwareScanning.pipe(
-  Layer.provide(ClamAV.layer.pipe(
-    Layer.provide(Layer.succeed(ClamAVTransport, connectClamAV)),
-  )),
-  Layer.provide(s3Layer),
-  Layer.provide(databaseLayer),
-);
+| Configuration | Comportement |
+| --- | --- |
+| `Assets.layer` | Stocke et sert les fichiers originaux. |
+| `Assets.layerWith({ scanners: [scanner] })` | Analyse les fichiers avant publication. Avec plusieurs analyseurs, chacun doit approuver le fichier. |
+| `Assets.layerWith({ processor: XbergProcessing.layer })` | Indexe les documents avec Xberg. |
+| `Assets.layerWith({ processor: DoclingProcessing.layerWith({ baseUrl }) })` | Indexe les documents avec Docling Serve. |
 
-const assetsRuntimeLayer = assetWorkflowsLayer.pipe(
-  Layer.provideMerge(assetsLayer),
-  Layer.provideMerge(workflowEngineLayer),
-);
+### Monter l’API HTTP
 
-// Montez /api/assets avec un middleware qui fournit un CurrentActor vérifié.
-// Par défaut, owner et admin ont tous les droits ; member peut lister et lire.
-// Dans le middleware, utilisez AssetsAccess.permissionsForRoles(verifiedRoles).
-export const assetRoutes = Assets.apiLayer().pipe(
-  HttpRouter.provideRequest(assetsRuntimeLayer),
-);
+Montez `assetRoutes` dans votre routeur. Fournissez PostgreSQL, les identifiants S3, un client HTTP Effect, un `WorkflowEngine` et un `ClamAVTransport` pour l’analyseur de l’exemple. Le middleware d’authentification doit fournir un `CurrentActor` vérifié.
 
-// Projet existant : ajoutez les droits d’Assets aux rôles de même nom.
-// projectAccess est votre définition existante créée avec defineProjectAccess(...).
-const accessWithAssets = projectAccess.merge(AssetsAccess);
-// Dans le middleware d’authentification, renseignez CurrentActor.permissions avec :
-// accessWithAssets.permissionsForRoles(verifiedRoles)
-// Gardez Assets.apiLayer() tel qu’il est configuré ci-dessus.
-//
-// Si les noms de rôles diffèrent, indiquez la correspondance :
-// projectAccess.merge(AssetsAccess, { roles: { librarian: "admin" } });
+Pour utiliser l’API HTTP sans indexation, remplacez `assetWorkflowsLayer` par `assetUploadScanWorkflowLayer`. La finalisation des téléversements HTTP utilise ce workflow même si aucun analyseur n’est configuré. Consultez le [guide d’exploitation d’Assets](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#service-wiring) pour configurer PostgreSQL et S3.
 
-// Autre option : conservez les droits existants du projet et des clés API.
-// Passez plutôt cette matrice à Assets.apiLayer(existingAssetGrants).
-const existingAssetGrants = AssetsAccess.fromMatrix({
-  list: "courses:asset:read",
-  read: "courses:asset:read",
-  create: "courses:asset:create",
-  update: "courses:asset:update",
-  delete: "courses:asset:delete",
-});
+## Connecter un client navigateur
 
+```ts
 // assets-client.ts — créez un runtime partagé pour l’API de même origine.
 import { AssetsClient } from "@krak-stack/registry/assets/client";
 import { makeAssetLibraryRuntime } from "@krak-stack/registry/assets/commands";
@@ -67,52 +34,13 @@ const assetsClientLayer = AssetsClient.layer().pipe(
   Layer.provide(FetchHttpClient.layer),
 );
 export const runtime = makeAssetLibraryRuntime(assetsClientLayer);
-
-// asset-library.tsx — passez les droits de la session active et gardez la sélection dans le formulaire.
-// access contient une clé scopeKey non secrète et les droits associés à ce périmètre.
-import { AssetInput } from "@krak-stack/registry/assets/asset-input/react";
-import { AssetTable } from "@krak-stack/registry/assets/asset-table/react";
-import type { AssetLibraryAccess } from "@krak-stack/registry/assets/queries";
-import { useState } from "react";
-import { runtime } from "./assets-client";
-
-export const AssetLibrary = ({ access }: { access: AssetLibraryAccess }) => {
-  const [assetId, setAssetId] = useState("");
-  return (
-    <>
-      <AssetInput
-        label="Document de cours"
-        kind="document"
-        value={assetId}
-        onChange={setAssetId}
-        runtime={runtime}
-        access={access}
-      />
-      <AssetTable runtime={runtime} access={access} />
-    </>
-  );
-};
 ```
 
-## Description
+Passez `runtime` et les droits `access` de la session active au [sélecteur de fichiers](/fr/docs/asset-input) ou au [tableau de fichiers](/fr/docs/asset-table) React. Utilisez une clé `scopeKey` non secrète par couple acteur-organisation et appelez `runtime.dispose()` lorsque le runtime n’est plus utilisé. Pour Effect UI HTML, fournissez `assetLibraryLayer` avec la couche `AssetsClient`. Les deux guides expliquent aussi comment fournir vos propres fichiers sans API HTTP.
 
-`@krak-stack/registry/assets` fournit le téléversement, le téléchargement, la suppression, l'extraction durable de documents et la recherche de passages, par organisation, au sein d'un seul service Effect `Assets`. Les originaux sont conservés dans S3 ; les métadonnées, le texte extrait et les fragments indexés sont stockés dans PostgreSQL.
+## Autorisations
 
-La recherche fait partie d'`Assets`, sans service séparé. Les agents recherchent les fragments pertinents et lisent des passages sélectionnés au lieu de charger tout le document dans leur contexte.
-
-
-
-Le service est un export npm, pas un élément du registre shadcn. Installez les dépendances PostgreSQL, S3 et Xberg uniquement sur les serveurs qui exécutent Assets. Le client navigateur et les composants n’en ont pas besoin.
-
-## Exemples
-
-Cet exemple connecte une bibliothèque React à une API Assets qui analyse les fichiers avant publication. Les commentaires indiquent où placer chaque partie. Votre application fournit la couche PostgreSQL, le moteur durable de workflows et l’authentification.
-
-Définissez `S3_BUCKET` ou passez `bucket` dans les options de la couche Assets. Fournissez `S3Credentials` et un `HttpClient` Effect, ainsi que `S3Endpoint` pour un stockage compatible S3 comme Cloudflare R2. Importez les deux services S3 depuis Assets. Consultez le [guide d’exploitation d’Assets](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#service-wiring) pour un exemple.
-
-
-
-Dans le navigateur, `access` détermine uniquement ce que l’interface affiche. L’API vérifie l’acteur et l’organisation à chaque requête. Utilisez une clé de cache distincte pour chaque couple acteur-organisation et appelez `runtime.dispose()` lorsque le runtime n’est plus utilisé.
+Dans le navigateur, `access` détermine uniquement ce que l’interface affiche. L’API vérifie l’acteur et l’organisation à chaque requête.
 
 **Autorisations par défaut** (`Assets.apiLayer()`), affichées avec le [tableau des autorisations](/fr/docs/access-table) :
 
@@ -121,8 +49,6 @@ Dans le navigateur, `access` détermine uniquement ce que l’interface affiche.
 Ces droits s’appliquent au sein de l’organisation vérifiée. Le droit de lister les fichiers ne donne pas accès à leurs URL.
 
 `.merge(AssetsAccess)` ajoute les droits intégrés d’Assets aux rôles de même nom sans remplacer leurs droits existants ni importer de nouveaux rôles. Les autres rôles ne reçoivent aucun droit supplémentaire, sauf si vous indiquez une correspondance. Utilisez `null` pour exclure un rôle de même nom. La fusion ne modifie pas les droits des clés API existantes ; utilisez `fromMatrix(...)` pour qu’Assets continue de vérifier les droits dont ces clés disposent déjà. Toute opération omise de la matrice est refusée.
-
-En Effect UI HTML, fournissez `assetLibraryLayer` avec la couche `AssetsClient` au lieu de créer un runtime React. Consultez le [sélecteur de fichiers](/fr/docs/asset-input) et le [tableau de fichiers](/fr/docs/asset-table) pour les deux plateformes et l’utilisation sans HTTP avec vos propres données dans `assets`.
 
 ## Référence de l’API HTTP
 
@@ -146,7 +72,7 @@ Configurez le client SQL pour convertir les noms des requêtes en snake case et 
 
 ## Analyser les fichiers avant publication
 
-L’analyse est facultative pour l’utilisation directe du service, mais obligatoire pour les routes HTTP de téléversement intégrées. L’[exemple d’utilisation](#utilisation) utilise `Assets.layerWithMalwareScanning` avec le [client ClamAV](/docs/clamav) et enregistre les deux workflows avec `assetWorkflowsLayer`. Pour appeler le service directement :
+Passez les couches d’analyse à `Assets.layerWith({ scanners: [...] })`. Chaque analyseur configuré doit renvoyer `Clean` avant la publication. L’[exemple d’utilisation](#utilisation) utilise le [client ClamAV](/docs/clamav) et enregistre les deux workflows avec `assetWorkflowsLayer`. Pour appeler directement le service avec l’analyse activée :
 
 1. Appelez `createUpload({ organizationId, payload })`, puis envoyez le fichier par PUT à l'URL retournée. Gardez le compartiment privé.
 2. Après le succès du PUT, appelez `queueUploadScan({ organizationId, createdBy, payload })` avec les données de finalisation, dont `uploadToken`. Assets vérifie que l'objet en quarantaine existe avant de lancer `FinalizeAssetUploadV1`. Le worker vérifie sa taille réelle et son empreinte avant l'analyse. Une nouvelle tentative à l'identique rejoint le même workflow ; utilisez un nouveau jeton si les données changent.
@@ -166,9 +92,9 @@ La couche avec analyse refuse `completeUpload`. En cas de panne, ne revenez pas 
 
 ## Migrations et suppression sécurisée
 
-`Assets.layer`, `Assets.layerWith(...)` et `Assets.layerWithMalwareScanning` exécutent les migrations en attente avant d'exposer le service. Le moteur de workflows suit les tentatives d'analyse. Assets inscrit la publication dans `asset_upload_publications`, dans la même transaction que l'écriture du fichier en base. Cette trace subsiste après la suppression pour qu'une reprise du workflow ne recrée pas le fichier. Un échec de migration empêche l'initialisation. Le package utilise son propre journal `public.asset_migrations` et un verrou consultatif transactionnel pour sérialiser les démarrages concurrents.
+`Assets.layer` et `Assets.layerWith(...)` exécutent les migrations en attente avant d’exposer le service. Le moteur de workflows suit les tentatives d'analyse. Assets inscrit la publication dans `asset_upload_publications`, dans la même transaction que l'écriture du fichier en base. Cette trace subsiste après la suppression pour qu'une reprise du workflow ne recrée pas le fichier. Un échec de migration empêche l'initialisation. Le package utilise son propre journal `public.asset_migrations` et un verrou consultatif transactionnel pour sérialiser les démarrages concurrents.
 
-Pour un rôle SQL d'exécution restreint, exécutez `migrateAssets` depuis `@krak-stack/registry/assets/migrations` avec un client autorisé à migrer, puis utilisez `Assets.layerWithoutMigrations` ou `Assets.layerWithoutMigrationsWith(...)`.
+Pour un rôle SQL d'exécution restreint, exécutez `migrateAssets` depuis `@krak-stack/registry/assets/migrations` avec un client autorisé à migrer, puis utilisez `Assets.layerWithoutMigrations(options)`.
 
 Référencez les fichiers depuis les tables applicatives avec des clés étrangères `ON DELETE RESTRICT`. PostgreSQL empêche la suppression d'un fichier référencé, y compris lors d'écritures concurrentes ; le service convertit cette violation en `AssetInUse`. Les traitements et fragments sont supprimés en cascade. L'objet S3 est supprimé après validation de la transaction : un échec du stockage peut laisser un objet orphelin à nettoyer.
 
@@ -186,13 +112,15 @@ Les fichiers sont vérifiés selon leur taille et leur empreinte SHA-256. Les do
 
 Une extraction trop volumineuse échoue explicitement au lieu d'enregistrer un texte tronqué comme résultat réussi. Les images et vidéos peuvent être téléversées, mais ne sont pas automatiquement soumises à l'OCR ou à la transcription. Déployez les bibliothèques natives Xberg et les modèles OCR facultatifs nécessaires à votre configuration.
 
-Personnalisez le traitement avec `Assets.layerWith(...)` :
+Omettez le moteur de traitement pour stocker les fichiers sans les indexer. Personnalisez Xberg avec `XbergProcessing.layerWith(...)` :
 
 ```ts
 const assetsLayer = Assets.layerWith({
-  processorVersion: 5,
-  maxOutputBytes: 30 * 1024 * 1024,
-  extraction: { extractionTimeoutSecs: 60 },
+  processor: XbergProcessing.layerWith({
+    processorVersion: 5,
+    maxOutputBytes: 30 * 1024 * 1024,
+    extraction: { extractionTimeoutSecs: 60 },
+  }),
 });
 ```
 
