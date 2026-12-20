@@ -6,7 +6,7 @@
   "dependencies": ["effect@latest"],
   "files": [
     {
-      "path": "src/lib/query.ts",
+      "path": "src/lib/query/index.ts",
       "content": "import { Schema } from \"effect\";\nimport { FilterSchema } from \"@/components/filter/schema\";\nimport {\n  DEFAULT_PAGE_SIZE,\n  PaginationSchema,\n} from \"@/components/pagination/schema\";\nimport { ViewSchema } from \"@/components/view/schema\";\n\nexport {\n  ColumnFilter,\n  ColumnFilters,\n  FilterSchema,\n  TextFilterOperator,\n} from \"@/components/filter/schema\";\nexport {\n  DEFAULT_PAGE_SIZE,\n  PaginatedResponse,\n  PaginationMeta,\n  PaginationSchema,\n  type PaginationMetaType,\n} from \"@/components/pagination/schema\";\nexport {\n  SortDirection,\n  SortParam,\n  SortParamFromString,\n  SortParams,\n  SortParamsFromString,\n  type SortState,\n} from \"@/components/view/schema\";\n\nexport const ListQuery = Schema.Struct({\n  ...PaginationSchema.fields,\n  ...FilterSchema.fields,\n  sort: ViewSchema.fields.sort,\n}).annotate({\n  identifier: \"ListQuery\",\n  title: \"List Query\",\n  description:\n    \"Zero-based page request parameters with optional filtering and sorting for list endpoints.\",\n  examples: [\n    {\n      page: 0,\n      pageSize: DEFAULT_PAGE_SIZE,\n      globalFilter: \"housing\",\n      sort: [\n        { id: \"publicName\", direction: \"desc\" },\n        { id: \"createdAt\", direction: \"asc\" },\n      ],\n    },\n  ],\n});\n\nexport type ListQueryType = typeof ListQuery.Type;\nexport type ListQueryEncoded = typeof ListQuery.Encoded;\n\nexport const ListQueryStandard = Schema.toStandardSchemaV1(ListQuery);\n\n/** @deprecated Use ListQuery to distinguish this schema from Effect UI Query. */\nexport const Query = ListQuery;\n/** @deprecated Use ListQueryType. */\nexport type QueryType = ListQueryType;\n/** @deprecated Use ListQueryEncoded. */\nexport type QueryEncoded = ListQueryEncoded;\n/** @deprecated Use ListQueryStandard. */\nexport const QueryStandard = ListQueryStandard;\n",
       "type": "registry:file",
       "target": "lib/query.ts"
@@ -37,7 +37,7 @@
     }
   ],
   "meta": {
-    "updatedAt": "2026-12-19",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "Query Helpers",
       "fr": "Outils de requête"

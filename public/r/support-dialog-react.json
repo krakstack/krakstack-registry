@@ -19,18 +19,6 @@
       "target": "lib/effect-ui-adapter/model-runtime.ts"
     },
     {
-      "path": "src/components/support-dialog.tsx",
-      "content": "export * from \"./support\";\n",
-      "type": "registry:component",
-      "target": "components/support-dialog.tsx"
-    },
-    {
-      "path": "src/components/support.tsx",
-      "content": "export * from \"./support/react\";\n",
-      "type": "registry:component",
-      "target": "components/support.tsx"
-    },
-    {
       "path": "src/components/support/schema.ts",
       "content": "import { Schema, Struct } from \"effect\";\nimport { defaultSupportClasses } from \"./classes\";\n\nexport const supportMessageLimit = 5000;\nexport const supportReplyEmailLimit = 254;\nexport const supportErrorDetailsLimit = 8000;\nexport const supportScreenshotLimit = 3;\nexport const supportScreenshotMaxBytes = 5 * 1024 * 1024;\n\nexport const screenshotFormats = new Map<\n  string,\n  {\n    extension: string;\n    signatures: readonly (readonly [number, readonly number[]])[];\n  }\n>([\n  [\n    \"image/png\",\n    { extension: \"png\", signatures: [[0, [137, 80, 78, 71, 13, 10, 26, 10]]] },\n  ],\n  [\"image/jpeg\", { extension: \"jpg\", signatures: [[0, [255, 216, 255]]] }],\n  [\n    \"image/webp\",\n    {\n      extension: \"webp\",\n      signatures: [\n        [0, [82, 73, 70, 70]],\n        [8, [87, 69, 66, 80]],\n      ],\n    },\n  ],\n]);\nexport const screenshotAccept = Array.from(screenshotFormats.keys()).join(\",\");\n\nexport const SupportMessage = Schema.Trim.check(\n  Schema.isNonEmpty(),\n  Schema.isMaxLength(supportMessageLimit),\n).annotate({ identifier: \"SupportMessage\" });\n\nexport const SupportReplyEmail = Schema.Trim.check(\n  Schema.isMaxLength(supportReplyEmailLimit),\n  Schema.isPattern(/^[^\\s@,<>]+@[^\\s@,<>]+$/),\n).annotate({ identifier: \"SupportReplyEmail\" });\n\nexport const SupportScreenshots = Schema.Array(\n  Schema.File.check(\n    Schema.makeFilter(\n      (file) =>\n        screenshotFormats.has(file.type) &&\n        file.size > 0 &&\n        file.size <= supportScreenshotMaxBytes,\n    ),\n  ),\n)\n  .check(Schema.isMaxLength(supportScreenshotLimit))\n  .annotate({ identifier: \"SupportScreenshots\" });\n\nexport const SupportErrorDetails = Schema.String.check(\n  Schema.isNonEmpty(),\n  Schema.isMaxLength(supportErrorDetailsLimit),\n).annotate({ identifier: \"SupportErrorDetails\" });\n\nexport const SupportRequestSchema = Schema.Struct({\n  message: SupportMessage,\n  replyEmail: Schema.optionalKey(SupportReplyEmail),\n  errorDetails: Schema.optionalKey(SupportErrorDetails),\n  attachments: SupportScreenshots,\n}).annotate({ identifier: \"SupportRequest\" });\nexport type SupportRequest = typeof SupportRequestSchema.Type;\n\nexport const SupportFormState = Schema.Struct({\n  attachments: Schema.Array(Schema.File),\n  invalidAttachments: Schema.Boolean,\n  invalidFields: Schema.optional(\n    Schema.Array(Schema.Literals([\"message\", \"replyEmail\"])),\n  ),\n  status: Schema.Literals([\"idle\", \"pending\", \"invalid\", \"failed\", \"success\"]),\n}).annotate({ identifier: \"SupportFormState\" });\nexport type SupportFormState = typeof SupportFormState.Type;\n\nconst SupportFormMessages = Schema.Struct({\n  title: Schema.String,\n  description: Schema.optional(Schema.String),\n  placeholder: Schema.optional(Schema.String),\n  replyEmail: Schema.String,\n  replyEmailPlaceholder: Schema.optional(Schema.String),\n  attach: Schema.String,\n  invalidAttachments: Schema.String,\n  removeAttachment: Schema.String,\n  submit: Schema.String,\n  pending: Schema.String,\n  success: Schema.String,\n  successDescription: Schema.optional(Schema.String),\n  close: Schema.String,\n  invalid: Schema.String,\n  invalidMessage: Schema.optional(Schema.String),\n  invalidReplyEmail: Schema.optional(Schema.String),\n  failed: Schema.String,\n  includeErrorDetails: Schema.optional(Schema.String),\n  optional: Schema.optional(Schema.String),\n  directEmail: Schema.optional(Schema.String),\n}).annotate({ identifier: \"SupportFormMessages\" });\n\nexport const SupportClassOverrides = Schema.Record(\n  Schema.Literals(Struct.keys(defaultSupportClasses)),\n  Schema.optionalKey(Schema.String),\n).annotate({ identifier: \"SupportClassOverrides\" });\nexport type SupportClassOverrides = typeof SupportClassOverrides.Type;\n\nexport const SupportProps = Schema.Struct({\n  messages: Schema.optional(SupportFormMessages),\n  locale: Schema.optional(Schema.String),\n  className: Schema.optional(Schema.String),\n  classes: Schema.optional(SupportClassOverrides),\n  inline: Schema.optional(Schema.Boolean),\n  supportEmail: Schema.optional(Schema.String),\n  askForReplyEmail: Schema.optional(Schema.Boolean),\n  defaultReplyEmail: Schema.optional(Schema.Redacted(Schema.String)),\n  errorDetails: Schema.optional(Schema.Redacted(Schema.String)),\n}).annotate({ identifier: \"SupportDialogProps\" });\nexport type SupportProps = typeof SupportProps.Type;\n\nexport const SupportFormFields = Schema.Struct({\n  message: Schema.String,\n  replyEmail: Schema.optional(Schema.String),\n  includeErrorDetails: Schema.Boolean,\n}).annotate({ identifier: \"SupportFormFields\" });\n",
       "type": "registry:lib",
@@ -69,7 +57,7 @@
   ],
   "meta": {
     "createdAt": "2026-11-23",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "Support",
       "fr": "Soutien"

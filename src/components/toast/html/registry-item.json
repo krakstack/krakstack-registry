@@ -6,7 +6,7 @@
   "description": "Accessible timeout, dismiss, placement, and actions on Effect Kit Toast.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-20"
   },
   "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
   "files": [
@@ -31,7 +31,7 @@
       "target": "components/toast/index.ts"
     },
     {
-      "path": "src/lib/lucide-effect.ts",
+      "path": "src/lib/lucide-effect/index.ts",
       "type": "registry:lib",
       "target": "lib/lucide-effect.ts"
     }

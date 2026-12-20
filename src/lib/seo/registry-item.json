@@ -4,7 +4,7 @@
   "title": "SEO Metadata",
   "meta": {
     "createdAt": "2026-08-11",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "SEO Metadata",
       "fr": "Métadonnées SEO"
@@ -27,7 +27,7 @@
   "type": "registry:lib",
   "files": [
     {
-      "path": "src/lib/seo.ts",
+      "path": "src/lib/seo/index.ts",
       "type": "registry:file",
       "target": "lib/seo.ts"
     }

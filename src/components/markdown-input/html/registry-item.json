@@ -6,7 +6,7 @@
   "description": "A native rich editing surface with a controlled Markdown value.",
   "meta": {
     "createdAt": "2026-12-18",
-    "updatedAt": "2026-12-19"
+    "updatedAt": "2026-12-20"
   },
   "files": [
     {
@@ -50,7 +50,7 @@
       "target": "components/markdown-input/classes.ts"
     },
     {
-      "path": "src/lib/lucide-effect.ts",
+      "path": "src/lib/lucide-effect/index.ts",
       "type": "registry:lib",
       "target": "lib/lucide-effect.ts"
     }

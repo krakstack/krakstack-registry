@@ -6,7 +6,7 @@
   "description": "A controlled UI-language menu that displays language autonyms.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-20"
   },
   "registryDependencies": ["@krak-stack/krakstack-provider-html"],
   "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
@@ -27,7 +27,7 @@
       "target": "components/locale-switcher/schema.ts"
     },
     {
-      "path": "src/lib/lucide-effect.ts",
+      "path": "src/lib/lucide-effect/index.ts",
       "type": "registry:lib",
       "target": "lib/lucide-effect.ts"
     }

@@ -6,7 +6,7 @@
   "description": "Run a host-owned async action with accessible feedback in Effect UI HTML.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-20"
   },
   "docs": "Provide the host action with RunAsyncAction.layerFromEffect or RunAsyncAction.layerFromAction. See /docs/async-action-button and select Effect UI · HTML.",
   "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -32,7 +32,7 @@
       "target": "@components/async-action-button/schema.ts"
     },
     {
-      "path": "src/lib/lucide-effect.ts",
+      "path": "src/lib/lucide-effect/index.ts",
       "type": "registry:lib",
       "target": "lib/lucide-effect.ts"
     }

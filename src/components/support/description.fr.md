@@ -3,7 +3,7 @@
 Affichez `SupportPage` sur votre route de soutien pour inclure un titre, une description et le formulaire. Utilisez `SupportForm` seul si vous souhaitez une mise en page personnalisée. Les utilisateurs peuvent sélectionner ou coller jusqu’à trois captures d’écran PNG, JPEG ou WebP de 5 Mio chacune. Votre application choisit le mode d’envoi.
 
 ```tsx
-import { SupportPage } from "@/components/support";
+import { SupportPage } from "@/components/support/react";
 
 <SupportPage
   defaultReplyEmail={user?.email}

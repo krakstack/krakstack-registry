@@ -4,7 +4,7 @@
   "type": "registry:component",
   "title": "View (Effect UI HTML)",
   "description": "A controlled menu for layout, sort order, grouping, and visible fields.",
-  "meta": { "createdAt": "2026-12-19", "updatedAt": "2026-12-19" },
+  "meta": { "createdAt": "2026-12-19", "updatedAt": "2026-12-20" },
   "registryDependencies": ["@krak-stack/krakstack-provider-html"],
   "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
   "files": [
@@ -24,7 +24,7 @@
       "target": "components/view/schema.ts"
     },
     {
-      "path": "src/lib/lucide-effect.ts",
+      "path": "src/lib/lucide-effect/index.ts",
       "type": "registry:lib",
       "target": "lib/lucide-effect.ts"
     }

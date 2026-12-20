@@ -256,7 +256,7 @@ const command = Command.make(
       for (const [file, next] of [
         ["registry.json", formatted],
         [
-          "src/lib/package-registry-primitives.generated.json",
+          "src/lib/registry/package-registry-primitives.generated.json",
           `${JSON.stringify(Object.fromEntries(packageEntries), null, 2)}\n`,
         ],
       ] as const) {

@@ -8,7 +8,7 @@ import {
   getHtmlInstallItem,
   getRegistryInstallation,
   hasInstallationTabs,
-} from "./registry-installation";
+} from "./index";
 
 it("installs Access headlessly and selects only the requested table renderer", () => {
   const access = getRegistryItem("access");

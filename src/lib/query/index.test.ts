@@ -20,7 +20,7 @@ import {
   QueryStandard,
   SortParamFromString,
   SortParamsFromString,
-} from "./query";
+} from "./index";
 
 describe("Query", () => {
   it("composes filter, pagination, and sort without serializing presentation settings", () => {

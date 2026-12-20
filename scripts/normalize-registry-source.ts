@@ -21,12 +21,12 @@ const assetsInstallPath = (source: string) =>
 
 // Source renderers live one level deeper than their established install
 // targets. Rebase module specifiers without changing those targets.
-const rebaseRendererImports = (
+const rebaseRendererImports = Effect.fnUntraced(function* (
   posix: Path.Path,
   path: unknown,
   target: unknown,
   content: string,
-) => {
+) {
   if (!isString(path) || !isString(target)) return content;
   const assets = path.startsWith("src/services/assets/");
   const renderer = /\/(react|html)\/index\.(tsx?)$/.exec(path);
@@ -36,8 +36,12 @@ const rebaseRendererImports = (
   )
     return content;
 
+  // shadcn may reuse content from the previous build. Rebase from source so
+  // running the registry build again does not move imports a second time.
+  const fs = yield* FileSystem.FileSystem;
+  const source = yield* fs.readFileString(path);
   const sourceDirectory = posix.dirname(path);
-  return content.replace(
+  return source.replace(
     /(\b(?:from\s+|import\s*(?:\(\s*)?))(["'])(\.{1,2}\/[^"'\n]+)\2/g,
     (_match, prefix: string, quote: string, specifier: string) => {
       const sourceImport = posix.join(sourceDirectory, specifier);
@@ -48,7 +52,7 @@ const rebaseRendererImports = (
       return `${prefix}${quote}${next}${quote}`;
     },
   );
-};
+});
 
 const normalizeRegistrySource = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -57,18 +61,22 @@ const normalizeRegistrySource = Effect.gen(function* () {
   for (const path of paths) {
     const item = decodeItem(yield* fs.readFileString(path));
     if (!item.files) continue;
-    const files = decodeFiles(item.files).map((file) => {
-      if (!isString(file.content)) return file;
-      return {
-        ...file,
-        content: rebaseRendererImports(
+    const files = yield* Effect.forEach(
+      decodeFiles(item.files),
+      Effect.fnUntraced(function* (file) {
+        if (!isString(file.content)) return file;
+        const content = yield* rebaseRendererImports(
           posix,
           file.path,
           file.target,
           file.content,
-        ).replaceAll(adapterImport, registryAdapterImport),
-      };
-    });
+        );
+        return {
+          ...file,
+          content: content.replaceAll(adapterImport, registryAdapterImport),
+        };
+      }),
+    );
     yield* fs.writeFileString(
       path,
       JSON.stringify({ ...item, files }, null, 2) + "\n",

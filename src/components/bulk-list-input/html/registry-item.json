@@ -6,7 +6,7 @@
   "description": "A controlled multiline list input that preserves unfinished text, with optional file selection and explicit tokenization helpers.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-20"
   },
   "docs": "See /docs/bulk-list-input and select Effect UI · HTML for examples and installation.",
   "files": [
@@ -31,7 +31,7 @@
       "target": "components/bulk-list-input/schema.ts"
     },
     {
-      "path": "src/lib/lucide-effect.ts",
+      "path": "src/lib/lucide-effect/index.ts",
       "type": "registry:lib",
       "target": "lib/lucide-effect.ts"
     }

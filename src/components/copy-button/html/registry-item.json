@@ -6,7 +6,7 @@
   "description": "Copy text with accessible clipboard feedback in Effect UI HTML.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-20"
   },
   "registryDependencies": ["@krak-stack/krakstack-provider-html"],
   "files": [
@@ -26,7 +26,7 @@
       "target": "@components/copy-button/schema.ts"
     },
     {
-      "path": "src/lib/lucide-effect.ts",
+      "path": "src/lib/lucide-effect/index.ts",
       "type": "registry:lib",
       "target": "lib/lucide-effect.ts"
     }

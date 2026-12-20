@@ -82,8 +82,8 @@
       "import": "./dist/services/assets/workflow.js"
     },
     "./assets/migrations": {
-      "types": "./dist/services/assets/migrations.d.ts",
-      "import": "./dist/services/assets/migrations.js"
+      "types": "./dist/services/assets/migrations/index.d.ts",
+      "import": "./dist/services/assets/migrations/index.js"
     },
     "./assets/workflows": {
       "types": "./dist/services/assets/workflows.d.ts",
@@ -98,8 +98,8 @@
       "import": "./dist/services/docs/api.group.js"
     },
     "./docs/client": {
-      "types": "./dist/services/docs/client.d.ts",
-      "import": "./dist/services/docs/client.js"
+      "types": "./dist/services/docs/client/index.d.ts",
+      "import": "./dist/services/docs/client/index.js"
     },
     "./docs/registry": {
       "types": "./dist/services/docs/registry.d.ts",
@@ -138,8 +138,8 @@
       "import": "./dist/lib/effect-ui-adapter/react.js"
     },
     "./lucide-effect": {
-      "types": "./dist/lib/lucide-effect.d.ts",
-      "import": "./dist/lib/lucide-effect.js"
+      "types": "./dist/lib/lucide-effect/index.d.ts",
+      "import": "./dist/lib/lucide-effect/index.js"
     },
     "./*/react": {
       "types": "./dist/components/*/react/index.d.ts",
@@ -326,16 +326,16 @@
       "import": "./dist/services/agent/schema.js"
     },
     "./httpapi/toolkit": {
-      "types": "./dist/lib/httpapi-toolkit.d.ts",
-      "import": "./dist/lib/httpapi-toolkit.js"
+      "types": "./dist/lib/httpapi-toolkit/index.d.ts",
+      "import": "./dist/lib/httpapi-toolkit/index.js"
     },
     "./httpapi/cli": {
-      "types": "./dist/lib/httpapi-cli.d.ts",
-      "import": "./dist/lib/httpapi-cli.js"
+      "types": "./dist/lib/httpapi-cli/index.d.ts",
+      "import": "./dist/lib/httpapi-cli/index.js"
     },
     "./httpapi/adapter": {
-      "types": "./dist/lib/httpapi-adapter.d.ts",
-      "import": "./dist/lib/httpapi-adapter.js"
+      "types": "./dist/lib/httpapi-adapter/index.d.ts",
+      "import": "./dist/lib/httpapi-adapter/index.js"
     },
     "./opentelemetry/api": {
       "types": "./dist/services/opentelemetry/api.d.ts",
@@ -354,16 +354,16 @@
       "import": "./dist/services/opentelemetry/index.js"
     },
     "./webfetch-toolkit": {
-      "types": "./dist/lib/webfetch-toolkit.d.ts",
-      "import": "./dist/lib/webfetch-toolkit.js"
+      "types": "./dist/lib/webfetch-toolkit/index.d.ts",
+      "import": "./dist/lib/webfetch-toolkit/index.js"
     },
     "./query": {
-      "types": "./dist/lib/query.d.ts",
-      "import": "./dist/lib/query.js"
+      "types": "./dist/lib/query/index.d.ts",
+      "import": "./dist/lib/query/index.js"
     },
     "./seo": {
-      "types": "./dist/lib/seo.d.ts",
-      "import": "./dist/lib/seo.js"
+      "types": "./dist/lib/seo/index.d.ts",
+      "import": "./dist/lib/seo/index.js"
     },
     "./service-notification": {
       "types": "./dist/services/notification/index.d.ts",

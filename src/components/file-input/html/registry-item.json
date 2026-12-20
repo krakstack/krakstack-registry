@@ -6,7 +6,7 @@
   "description": "Controlled file selection with drag-and-drop, file metadata and image previews.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-16"
+    "updatedAt": "2026-12-20"
   },
   "files": [
     {
@@ -35,7 +35,7 @@
       "target": "components/file-input/schema.ts"
     },
     {
-      "path": "src/lib/lucide-effect.ts",
+      "path": "src/lib/lucide-effect/index.ts",
       "type": "registry:lib",
       "target": "lib/lucide-effect.ts"
     }

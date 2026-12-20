@@ -120,7 +120,7 @@
     "src/components/switch/react/registry-item.json",
     "src/services/workflow-layer/registry-item.json",
     "src/lib/localization/registry-item.json",
-    "src/lib/query-helpers/registry-item.json",
+    "src/lib/query/registry-item.json",
     "src/lib/httpapi-adapter/registry-item.json",
     "src/components/agent/react/registry-item.json",
     "src/services/docs/components/react/registry-item.json",

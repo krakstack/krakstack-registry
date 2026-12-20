@@ -11,7 +11,7 @@ import {
 import {
   encodeHttpApiOperationResult,
   HttpApiAdapter,
-} from "./httpapi-adapter";
+} from "./index";
 
 const UrlFromString = Schema.String.pipe(
   Schema.decodeTo(

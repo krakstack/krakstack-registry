@@ -1,4 +1,4 @@
-import registry from "../../registry.json";
+import registry from "../../../registry.json";
 import packagePrimitives from "./package-registry-primitives.generated.json";
 import { Option, Schema } from "effect";
 

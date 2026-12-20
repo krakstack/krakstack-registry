@@ -5,7 +5,7 @@ import { FetchHttpClient, HttpRouter } from "effect/http";
 import { KrakStackSiteApiClient } from "@/api-client";
 import { Docs } from "@/services/docs";
 
-import { appLayer } from "./api-handler";
+import { appLayer } from "./index";
 
 const testAppLayer = appLayer.pipe(
   Layer.provide(Docs.layer({ contentDir: "public/content" })),

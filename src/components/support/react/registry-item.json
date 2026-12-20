@@ -6,7 +6,7 @@
   "description": "A localized form for bug reports and support requests with host-owned delivery.",
   "meta": {
     "createdAt": "2026-11-23",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "Support",
       "fr": "Soutien"
@@ -29,16 +29,6 @@
       "path": "src/lib/effect-ui-adapter/model-runtime.ts",
       "type": "registry:lib",
       "target": "lib/effect-ui-adapter/model-runtime.ts"
-    },
-    {
-      "path": "src/components/support-dialog.tsx",
-      "type": "registry:component",
-      "target": "components/support-dialog.tsx"
-    },
-    {
-      "path": "src/components/support.tsx",
-      "type": "registry:component",
-      "target": "components/support.tsx"
     },
     {
       "path": "src/components/support/schema.ts",

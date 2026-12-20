@@ -38,7 +38,7 @@ apps/application/src/                 # Consumer application
   api.ts
   services/feature/api.group.ts
   services/feature/api.builder.ts
-  lib/api-builder.ts
+  lib/api-builder/index.ts
 ```
 
 | Owner    | Responsibility                                                      |

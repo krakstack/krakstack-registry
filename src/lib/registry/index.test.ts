@@ -10,7 +10,7 @@ import {
   getRegistryItemMeta,
   isRegistryItemNew,
   registryItems,
-} from "./registry";
+} from "./index";
 
 describe("getLayerDependencies", () => {
   it("reads declared layers from the generated registry item", () => {

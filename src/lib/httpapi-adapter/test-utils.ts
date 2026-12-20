@@ -5,7 +5,7 @@ import {
   HttpApiAdapter,
   encodeHttpApiOperationResult,
   type HttpApiAdapterService,
-} from "./httpapi-adapter";
+} from "./index";
 
 export const httpApiAdapterTestLayer = <
   Id extends string,

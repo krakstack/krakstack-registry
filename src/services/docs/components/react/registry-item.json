@@ -5,7 +5,7 @@
   "description": "Localized Markdown documentation with navigation and search.",
   "type": "registry:component",
   "meta": {
-    "updatedAt": "2026-12-19",
+    "updatedAt": "2026-12-20",
     "layerDependencies": ["file-system"],
     "title": {
       "en": "Docs",
@@ -82,11 +82,6 @@
       "path": "src/services/docs/schema.ts",
       "type": "registry:lib",
       "target": "services/docs/schema.ts"
-    },
-    {
-      "path": "src/services/docs/client.ts",
-      "type": "registry:lib",
-      "target": "services/docs/client.ts"
     },
     {
       "path": "src/services/docs/client/index.ts",

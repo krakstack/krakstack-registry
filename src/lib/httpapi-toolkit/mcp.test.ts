@@ -13,9 +13,9 @@ import { HttpClient, HttpClientResponse, HttpRouter } from "effect/http";
 import {
   HttpApiAdapter,
   encodeHttpApiOperationResult,
-} from "./httpapi-adapter";
-import { httpApiAdapterTestLayer } from "./httpapi-adapter.test-utils";
-import { makeHttpApiToolkit } from "./httpapi-toolkit";
+} from "../httpapi-adapter";
+import { httpApiAdapterTestLayer } from "../httpapi-adapter/test-utils";
+import { makeHttpApiToolkit } from "./index";
 
 describe("HTTP API MCP toolkit registration", () => {
   it.effect("exposes only explicitly selected read operations", () => {

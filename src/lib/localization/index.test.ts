@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { LocaleContext, localize } from "./localization";
+import { LocaleContext, localize } from "./index";
 
 describe("LocaleContext", () => {
   it("resolves locale from query, header, then cookie", () => {

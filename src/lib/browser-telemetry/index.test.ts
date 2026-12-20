@@ -6,7 +6,7 @@ import { OtlpExporter } from "effect/observability";
 import { afterEach, vi } from "vitest";
 import { BrowserOtlp } from "@krak-stack/registry/opentelemetry/browser";
 
-import { siteBrowserOtlp } from "./browser-telemetry";
+import { siteBrowserOtlp } from "./index";
 
 afterEach(() => vi.unstubAllGlobals());
 

@@ -171,7 +171,7 @@ const buildRegistry = Effect.gen(function* () {
     name: "lucide-catalog",
     setup(build) {
       build.onLoad(
-        { filter: /\/lib\/lucide-effect\.ts$/ },
+        { filter: /\/lib\/lucide-effect\/index\.ts$/ },
         async ({ path }) => {
           const source = await Effect.runPromise(fs.readFileString(path));
           return { contents: catalogSource(source), loader: "ts" };
@@ -264,7 +264,7 @@ const buildRegistry = Effect.gen(function* () {
         packages: "external",
         plugins: [
           sourceAliasPlugin(entry.output),
-          ...(entry.output === resolve(outputRoot, "lib/lucide-effect.js")
+          ...(entry.output === resolve(outputRoot, "lib/lucide-effect/index.js")
             ? [lucideCatalogPlugin]
             : []),
         ],
@@ -287,7 +287,7 @@ const buildRegistry = Effect.gen(function* () {
     }
   }
 
-  const lucideDeclarations = resolve(outputRoot, "lib/lucide-effect.d.ts");
+  const lucideDeclarations = resolve(outputRoot, "lib/lucide-effect/index.d.ts");
   yield* fs.writeFileString(
     lucideDeclarations,
     `${yield* fs.readFileString(lucideDeclarations)}\n${extraIcons.map((name) => `export declare const ${name}: ReturnType<typeof createLucideIcon>;\n`).join("")}`,

@@ -5,10 +5,10 @@ import { HttpClient, HttpClientResponse, HttpRouter } from "effect/http";
 import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { TestConsole } from "effect/testing";
 
-import { HttpApiAdapter } from "./httpapi-adapter";
-import { makeHttpApiCli } from "./httpapi-cli";
-import { httpApiCliEnvironmentLayer } from "./httpapi-cli.test-utils";
-import { makeHttpApiToolkit } from "./httpapi-toolkit";
+import { makeHttpApiCli } from "../httpapi-cli";
+import { httpApiCliEnvironmentLayer } from "../httpapi-cli/test-utils";
+import { makeHttpApiToolkit } from "../httpapi-toolkit";
+import { HttpApiAdapter } from "./index";
 
 const UrlFromString = Schema.String.pipe(
   Schema.decodeTo(

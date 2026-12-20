@@ -12,10 +12,10 @@ import {
 import {
   encodeHttpApiOperationResult,
   type HttpApiAdapterService,
-} from "./httpapi-adapter";
-import { httpApiAdapterTestLayer } from "./httpapi-adapter.test-utils";
-import { makeHttpApiCli } from "./httpapi-cli";
-import { httpApiCliEnvironmentLayer } from "./httpapi-cli.test-utils";
+} from "../httpapi-adapter";
+import { httpApiAdapterTestLayer } from "../httpapi-adapter/test-utils";
+import { makeHttpApiCli } from "./index";
+import { httpApiCliEnvironmentLayer } from "./test-utils";
 
 const OutputApi = HttpApi.make("output").add(
   HttpApiGroup.make("events").add(

@@ -8,13 +8,13 @@
   "dependencies": ["effect@latest"],
   "files": [
     {
-      "path": "src/lib/httpapi-toolkit.ts",
+      "path": "src/lib/httpapi-toolkit/index.ts",
       "type": "registry:file",
       "target": "lib/httpapi-toolkit.ts"
     }
   ],
   "meta": {
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "HttpApi Toolkit",
       "fr": "Boîte à outils HttpApi"

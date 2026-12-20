@@ -303,7 +303,7 @@
       "description": "Native Tiptap editing with formatting, safe links, variables and undo/redo for Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/input",
@@ -343,7 +343,7 @@
           "target": "components/rich-text-editor/engine.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -526,7 +526,7 @@
       "description": "A native rich editing surface with a controlled Markdown value.",
       "meta": {
         "createdAt": "2026-12-18",
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/input",
@@ -575,7 +575,7 @@
           "target": "components/markdown-input/classes.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -824,7 +824,7 @@
       "docs": "Install `@effectcn/tabs` at `@/components/effectcn/tabs` for the design and preview tabs.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "deprecated": true,
         "replacedBy": "email-composer",
         "externalRegistryDependencies": [
@@ -866,7 +866,7 @@
           "target": "components/email-editor/legacy-editor.html.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         },
@@ -1211,7 +1211,7 @@
       "description": "Localized wall-clock time editing with bounds and minute, second, or millisecond precision.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/input",
@@ -1240,7 +1240,7 @@
           "target": "components/time-input/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -1375,7 +1375,7 @@
       "description": "A date-only text field with a keyboard-accessible bounded calendar.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/calendar",
@@ -1405,7 +1405,7 @@
           "target": "components/date-input/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -1664,7 +1664,7 @@
       "description": "Accessible timeout, dismiss, placement, and actions on Effect Kit Toast.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/toast"]
       },
       "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
@@ -1690,7 +1690,7 @@
           "target": "components/toast/index.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -2115,7 +2115,7 @@
       "description": "Crop, zoom, position and rotate images with keyboard-accessible controls and PNG export.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/button"]
       },
       "files": [
@@ -2140,7 +2140,7 @@
           "target": "components/image-crop-editor/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -2440,7 +2440,7 @@
       "description": "Run a host-owned async action with accessible feedback in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/button"]
       },
       "docs": "Provide the host action with RunAsyncAction.layerFromEffect or RunAsyncAction.layerFromAction. See /docs/async-action-button and select Effect UI · HTML.",
@@ -2467,7 +2467,7 @@
           "target": "@components/async-action-button/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -2908,7 +2908,7 @@
       "description": "Inline text editing with explicit save/cancel, keyboard support, focus restoration and preserved failed drafts.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/button", "@effectcn/input"]
       },
       "docs": "See /docs/editable-text and select Effect UI · HTML for examples and installation.",
@@ -2934,7 +2934,7 @@
           "target": "@components/editable-text/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -2949,7 +2949,7 @@
       "description": "Shared native animation, keyed presence, layout and pointer-drag internals for KrakStack components.",
       "meta": {
         "createdAt": "2026-11-16",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "title": {
           "en": "KrakMotion internals",
           "fr": "KrakMotion"
@@ -2966,7 +2966,7 @@
       },
       "files": [
         {
-          "path": "src/lib/krakmotion.ts",
+          "path": "src/lib/krakmotion/index.ts",
           "type": "registry:lib",
           "target": "lib/krakmotion.ts"
         }
@@ -3366,7 +3366,7 @@
       "description": "Animate keyed rows with controlled pointer and keyboard reordering. Pass stable keys and render each row by descriptor; onReorder returns a host message.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14"
+        "updatedAt": "2026-12-20"
       },
       "docs": "## Overview\n\nAnimate keyed rows with controlled pointer and keyboard reordering. Pass stable keys and render each row by descriptor; onReorder returns a host message. See /docs/animated-list.",
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -3393,7 +3393,7 @@
           "target": "components/animated-list/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -3648,7 +3648,7 @@
       "description": "Localized application navigation for Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/menu"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -3675,7 +3675,7 @@
           "target": "components/app-switcher/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -3816,7 +3816,7 @@
       "description": "A localized form for bug reports and support requests with host-owned delivery.",
       "meta": {
         "createdAt": "2026-11-23",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "title": {
           "en": "Support",
           "fr": "Soutien"
@@ -3846,16 +3846,6 @@
           "path": "src/lib/effect-ui-adapter/model-runtime.ts",
           "type": "registry:lib",
           "target": "lib/effect-ui-adapter/model-runtime.ts"
-        },
-        {
-          "path": "src/components/support-dialog.tsx",
-          "type": "registry:component",
-          "target": "components/support-dialog.tsx"
-        },
-        {
-          "path": "src/components/support.tsx",
-          "type": "registry:component",
-          "target": "components/support.tsx"
         },
         {
           "path": "src/components/support/schema.ts",
@@ -3898,7 +3888,7 @@
       "description": "A localized form for bug reports and support requests with host-owned delivery.",
       "meta": {
         "createdAt": "2026-11-23",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "title": {
           "en": "Support",
           "fr": "Soutien"
@@ -3928,16 +3918,6 @@
           "path": "src/lib/effect-ui-adapter/model-runtime.ts",
           "type": "registry:lib",
           "target": "lib/effect-ui-adapter/model-runtime.ts"
-        },
-        {
-          "path": "src/components/support-dialog.tsx",
-          "type": "registry:component",
-          "target": "components/support-dialog.tsx"
-        },
-        {
-          "path": "src/components/support.tsx",
-          "type": "registry:component",
-          "target": "components/support.tsx"
         },
         {
           "path": "src/components/support/schema.ts",
@@ -3980,7 +3960,7 @@
       "description": "Localized support forms and dialogs for Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/dialog",
@@ -4017,7 +3997,7 @@
           "target": "components/support/classes.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -4131,7 +4111,7 @@
       "description": "A controlled multiline list input that preserves unfinished text, with optional file selection and explicit tokenization helpers.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/button", "@effectcn/input"]
       },
       "docs": "See /docs/bulk-list-input and select Effect UI · HTML for examples and installation.",
@@ -4157,7 +4137,7 @@
           "target": "components/bulk-list-input/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -4331,7 +4311,7 @@
       "description": "Controlled single- or multiple-selection cards backed by native form inputs, with icons, descriptions and group errors.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14"
+        "updatedAt": "2026-12-20"
       },
       "docs": "See /docs/choice-cards and select Effect UI · HTML for examples and installation.",
       "files": [
@@ -4356,7 +4336,7 @@
           "target": "components/choice-cards/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -4472,7 +4452,7 @@
       "description": "Controlled upload status, progress, cancellation, and retry.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/button"]
       },
       "files": [
@@ -4497,7 +4477,7 @@
           "target": "components/upload-attachment/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -4612,7 +4592,7 @@
       "description": "Controlled progress navigation and optional animated step content.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14"
+        "updatedAt": "2026-12-20"
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
       "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
@@ -4638,7 +4618,7 @@
           "target": "components/stepper/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -4894,7 +4874,7 @@
       "description": "Localized error view with router-owned retry and copyable diagnostics.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/button", "@effectcn/input"]
       },
       "registryDependencies": [
@@ -4924,7 +4904,7 @@
           "target": "components/error-component/index.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -5063,7 +5043,7 @@
       "description": "A searchable command dialog with grouped results and keyboard shortcuts.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/combobox",
@@ -5097,7 +5077,7 @@
           "target": "components/search-menu/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -5450,7 +5430,7 @@
       "description": "Copy text with accessible clipboard feedback in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/button"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -5471,7 +5451,7 @@
           "target": "@components/copy-button/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -5583,7 +5563,7 @@
       "description": "A loading spinner with localized status text for Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14"
+        "updatedAt": "2026-12-20"
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
       "files": [
@@ -5608,7 +5588,7 @@
           "target": "components/loading/classes.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -5764,7 +5744,7 @@
       "description": "Controlled inline and dialog Google Maps location picker with keyboard search, scoped map resources, and host-owned saving.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/combobox",
@@ -5811,7 +5791,7 @@
           "target": "components/map-menu/google-viewport.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -5950,7 +5930,7 @@
       "description": "An Iconify-backed icon picker with virtualized search, live preview, and localized empty states.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/combobox"
@@ -5974,7 +5954,7 @@
           "target": "components/icon-input/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -6092,7 +6072,7 @@
       "description": "Controlled page navigation with effectcn buttons and a scrollable page-size select for Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/button", "@effectcn/select"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -6119,7 +6099,7 @@
           "target": "components/pagination/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -6484,7 +6464,7 @@
       "description": "A controlled filter menu and inline toolbar for lists, galleries, and tables.",
       "meta": {
         "createdAt": "2026-12-19",
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/button-group",
@@ -6518,7 +6498,7 @@
           "target": "components/filter/classes.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -6611,7 +6591,7 @@
       "description": "A controlled menu for layout, sort order, grouping, and visible fields.",
       "meta": {
         "createdAt": "2026-12-19",
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/menu", "@effectcn/menubar"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -6633,7 +6613,7 @@
           "target": "components/view/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -6746,7 +6726,7 @@
       "description": "Download data as CSV, JSON, PDF, or XLSX.",
       "meta": {
         "createdAt": "2026-12-19",
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/menu"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -6778,7 +6758,7 @@
           "target": "components/export/xlsx.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -6891,7 +6871,7 @@
       "description": "Controlled file selection with drag-and-drop, file metadata and image previews.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-16",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/file-drop"
@@ -6924,7 +6904,7 @@
           "target": "components/file-input/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -7261,7 +7241,7 @@
       "description": "Choose existing assets or review and upload files in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/combobox",
@@ -7314,7 +7294,7 @@
           "target": "components/asset-input/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -7513,7 +7493,7 @@
       "description": "Display project or resource role grants and API-key permissions without React.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-14"
+        "updatedAt": "2026-12-20"
       },
       "registryDependencies": ["@krak-stack/access"],
       "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
@@ -7539,7 +7519,7 @@
           "target": "lib/access/table/html.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -8016,7 +7996,7 @@
       "description": "A controlled UI-language menu that displays language autonyms.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/menu"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -8038,7 +8018,7 @@
           "target": "components/locale-switcher/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -8163,7 +8143,7 @@
       "description": "A controlled light, dark, and system theme menu for Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/menu"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -8190,7 +8170,7 @@
           "target": "components/theme-switcher/transition.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -8303,7 +8283,7 @@
       "description": "A controlled editing-language selector for Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": ["@effectcn/select"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -8330,7 +8310,7 @@
           "target": "components/editing-locale-switcher/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -8472,7 +8452,7 @@
       "docs": "Install `@effectcn/tabs` at `@/components/effectcn/tabs` for the inbox and archive tabs.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/popover",
@@ -8504,7 +8484,7 @@
           "target": "components/notification-menu/index.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -8777,7 +8757,7 @@
       "description": "Provider-independent locale resolution and Effect HttpApi middleware using BCP 47 language tags.",
       "type": "registry:lib",
       "meta": {
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "title": {
           "en": "Localization",
           "fr": "Localisation"
@@ -8795,7 +8775,7 @@
       "dependencies": ["effect@latest"],
       "files": [
         {
-          "path": "src/lib/localization.ts",
+          "path": "src/lib/localization/index.ts",
           "type": "registry:file",
           "target": "lib/localization.ts"
         }
@@ -8807,7 +8787,7 @@
       "description": "Reusable Effect query helper schemas and types for paginated, filtered, and sorted API request and response envelopes.",
       "type": "registry:lib",
       "meta": {
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "title": {
           "en": "Query Helpers",
           "fr": "Outils de requête"
@@ -8829,7 +8809,7 @@
       "dependencies": ["effect@latest"],
       "files": [
         {
-          "path": "src/lib/query.ts",
+          "path": "src/lib/query/index.ts",
           "type": "registry:file",
           "target": "lib/query.ts"
         },
@@ -8861,7 +8841,7 @@
       "description": "A shared Effect service for HTTP API operation discovery, generated client execution, and result encoding for CLI and toolkit adapters.",
       "meta": {
         "createdAt": "2026-10-09",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "title": {
           "en": "HttpApi Adapter",
           "fr": "Adaptateur HttpApi"
@@ -8884,7 +8864,7 @@
       "dependencies": ["effect@latest"],
       "files": [
         {
-          "path": "src/lib/httpapi-adapter.ts",
+          "path": "src/lib/httpapi-adapter/index.ts",
           "type": "registry:file",
           "target": "lib/httpapi-adapter.ts"
         }
@@ -9064,7 +9044,7 @@
       "description": "Localized Markdown documentation with navigation and search.",
       "type": "registry:component",
       "meta": {
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "layerDependencies": ["file-system"],
         "title": {
           "en": "Docs",
@@ -9149,11 +9129,6 @@
           "path": "src/services/docs/schema.ts",
           "type": "registry:lib",
           "target": "services/docs/schema.ts"
-        },
-        {
-          "path": "src/services/docs/client.ts",
-          "type": "registry:lib",
-          "target": "services/docs/client.ts"
         },
         {
           "path": "src/services/docs/client/index.ts",
@@ -9198,7 +9173,7 @@
       "description": "Localized Markdown documentation with navigation and search.",
       "type": "registry:component",
       "meta": {
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "layerDependencies": ["file-system"],
         "title": {
           "en": "Docs",
@@ -9283,11 +9258,6 @@
           "path": "src/services/docs/schema.ts",
           "type": "registry:lib",
           "target": "services/docs/schema.ts"
-        },
-        {
-          "path": "src/services/docs/client.ts",
-          "type": "registry:lib",
-          "target": "services/docs/client.ts"
         },
         {
           "path": "src/services/docs/client/index.ts",
@@ -9481,7 +9451,7 @@
       "description": "Localized Markdown documentation with navigation and search.",
       "type": "registry:component",
       "meta": {
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-20",
         "createdAt": "2026-12-03",
         "layerDependencies": ["file-system"],
         "externalRegistryDependencies": [
@@ -9529,11 +9499,6 @@
           "target": "services/docs/schema.ts"
         },
         {
-          "path": "src/services/docs/client.ts",
-          "type": "registry:lib",
-          "target": "services/docs/client.ts"
-        },
-        {
           "path": "src/services/docs/client/index.ts",
           "type": "registry:lib",
           "target": "services/docs/client/index.ts"
@@ -9569,7 +9534,7 @@
           "target": "services/docs/markdown.server.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }
@@ -9604,7 +9569,7 @@
       "dependencies": ["effect@latest"],
       "files": [
         {
-          "path": "src/lib/webfetch-toolkit.ts",
+          "path": "src/lib/webfetch-toolkit/index.ts",
           "type": "registry:file",
           "target": "lib/webfetch-toolkit.ts"
         }
@@ -9615,7 +9580,7 @@
       "title": "SEO Metadata",
       "meta": {
         "createdAt": "2026-08-11",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "title": {
           "en": "SEO Metadata",
           "fr": "Métadonnées SEO"
@@ -9638,7 +9603,7 @@
       "type": "registry:lib",
       "files": [
         {
-          "path": "src/lib/seo.ts",
+          "path": "src/lib/seo/index.ts",
           "type": "registry:file",
           "target": "lib/seo.ts"
         }
@@ -9654,13 +9619,13 @@
       "dependencies": ["effect@latest"],
       "files": [
         {
-          "path": "src/lib/httpapi-toolkit.ts",
+          "path": "src/lib/httpapi-toolkit/index.ts",
           "type": "registry:file",
           "target": "lib/httpapi-toolkit.ts"
         }
       ],
       "meta": {
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "title": {
           "en": "HttpApi Toolkit",
           "fr": "Boîte à outils HttpApi"
@@ -9684,7 +9649,7 @@
       "title": "HttpApi CLI",
       "description": "An Effect CLI generator using shared typed HttpApi operations, readable arguments and flags, and incremental NDJSON stream output.",
       "meta": {
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "title": {
           "en": "HttpApi CLI",
           "fr": "Interface en ligne de commande HttpApi"
@@ -9708,7 +9673,7 @@
       "dependencies": ["effect@latest"],
       "files": [
         {
-          "path": "src/lib/httpapi-cli.ts",
+          "path": "src/lib/httpapi-cli/index.ts",
           "type": "registry:file",
           "target": "lib/httpapi-cli.ts"
         }
@@ -11102,7 +11067,7 @@
       "type": "registry:component",
       "meta": {
         "createdAt": "2026-12-12",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/button-group",
@@ -11141,7 +11106,7 @@
           "type": "registry:lib"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "target": "lib/lucide-effect.ts",
           "type": "registry:lib"
         }
@@ -11383,7 +11348,7 @@
       "docs": "Install `@effectcn/button` for the sidebar toggle, `@effectcn/tooltip` for the collapsed icon rail, `@effectcn/drawer` for the swipe-to-close mobile sidebar, and `@effectcn/badge` for navigation and page header badges. These primitives are imported from `@/components/effectcn`.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-20",
         "externalRegistryDependencies": [
           "@effectcn/badge",
           "@effectcn/button",
@@ -11414,7 +11379,7 @@
           "target": "components/sidebar-layout/schema.ts"
         },
         {
-          "path": "src/lib/lucide-effect.ts",
+          "path": "src/lib/lucide-effect/index.ts",
           "type": "registry:lib",
           "target": "lib/lucide-effect.ts"
         }

@@ -3,7 +3,7 @@ import {
   getRegistryRendererDirectory,
   getRegistryRendererPath,
   type RegistryItem,
-} from "./registry";
+} from "../registry";
 
 export const getHtmlInstallItem = (name: string) =>
   getRegistryItem(`${name.replace(/-react$/, "")}-html`);

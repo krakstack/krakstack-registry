@@ -4,7 +4,7 @@
   "title": "HttpApi CLI",
   "description": "An Effect CLI generator using shared typed HttpApi operations, readable arguments and flags, and incremental NDJSON stream output.",
   "meta": {
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "HttpApi CLI",
       "fr": "Interface en ligne de commande HttpApi"
@@ -28,7 +28,7 @@
   "dependencies": ["effect@latest"],
   "files": [
     {
-      "path": "src/lib/httpapi-cli.ts",
+      "path": "src/lib/httpapi-cli/index.ts",
       "type": "registry:file",
       "target": "lib/httpapi-cli.ts"
     }

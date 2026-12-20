@@ -2,13 +2,13 @@ import { PgMigrator } from "@effect/sql-pg";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 
-import initialMigration from "./migrations/0001_assets.js";
-import chunksMigration from "./migrations/0002_chunks.js";
-import uploadPublicationsMigration from "./migrations/0003_upload_publications.js";
-import uploadIntentsMigration from "./migrations/0004_upload_intents.js";
-import uploadFinalizationMigration from "./migrations/0005_upload_finalization.js";
-import assetOriginalNameMigration from "./migrations/0006_asset_original_name.js";
-import assetExtractionIdentityMigration from "./migrations/0007_asset_extraction_identity.js";
+import initialMigration from "./0001_assets.js";
+import chunksMigration from "./0002_chunks.js";
+import uploadPublicationsMigration from "./0003_upload_publications.js";
+import uploadIntentsMigration from "./0004_upload_intents.js";
+import uploadFinalizationMigration from "./0005_upload_finalization.js";
+import assetOriginalNameMigration from "./0006_asset_original_name.js";
+import assetExtractionIdentityMigration from "./0007_asset_extraction_identity.js";
 
 export const assetMigrations = PgMigrator.fromRecord({
   "1_assets": initialMigration,

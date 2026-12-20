@@ -6,7 +6,7 @@ import {
   WebFetchRequest,
   WebFetchToolkit,
   WebFetchToolkitLayer,
-} from "./webfetch-toolkit";
+} from "./index";
 
 describe("web fetch toolkit", () => {
   it.effect("rejects invalid options during handler layer acquisition", () =>

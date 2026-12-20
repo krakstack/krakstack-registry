@@ -8,9 +8,9 @@ import {
   HttpApiAdapter,
   encodeHttpApiOperationResult,
 } from "@/lib/httpapi-adapter";
-import { httpApiAdapterTestLayer } from "./httpapi-adapter.test-utils";
+import { httpApiAdapterTestLayer } from "../httpapi-adapter/test-utils";
 
-import { makeHttpApiToolkit } from "./httpapi-toolkit";
+import { makeHttpApiToolkit } from "./index";
 
 const TestApi = HttpApi.make("TestApi").add(
   HttpApiGroup.make("test")

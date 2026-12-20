@@ -5,7 +5,7 @@
   "description": "Localized Markdown documentation with navigation and search.",
   "type": "registry:component",
   "meta": {
-    "updatedAt": "2026-12-19",
+    "updatedAt": "2026-12-20",
     "createdAt": "2026-12-03",
     "layerDependencies": ["file-system"]
   },
@@ -44,11 +44,6 @@
       "target": "services/docs/schema.ts"
     },
     {
-      "path": "src/services/docs/client.ts",
-      "type": "registry:lib",
-      "target": "services/docs/client.ts"
-    },
-    {
       "path": "src/services/docs/client/index.ts",
       "type": "registry:lib",
       "target": "services/docs/client/index.ts"
@@ -84,7 +79,7 @@
       "target": "services/docs/markdown.server.ts"
     },
     {
-      "path": "src/lib/lucide-effect.ts",
+      "path": "src/lib/lucide-effect/index.ts",
       "type": "registry:lib",
       "target": "lib/lucide-effect.ts"
     }

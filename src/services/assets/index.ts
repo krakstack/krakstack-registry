@@ -63,7 +63,7 @@ import { FinalizeAssetUploadV1, ProcessAssetDocumentV2 } from "./workflow.js";
 import { makeRetrieval } from "./retrieval.js";
 import { contextualizeChunks } from "./chunks.js";
 import { limitTextBytes } from "./text.js";
-import { migrateAssets } from "./migrations.js";
+import { migrateAssets } from "./migrations/index.js";
 import { makeAssetsApiLayer, makeAssetsHandlers } from "./api.builder.js";
 import { makeAssetCatalog } from "./catalog.js";
 import { isAssetUploadAllowed } from "./schema.js";

@@ -6,7 +6,7 @@
   "type": "registry:component",
   "meta": {
     "createdAt": "2026-12-12",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-20"
   },
   "registryDependencies": [
     "@krak-stack/events-table-html",
@@ -36,7 +36,7 @@
       "type": "registry:lib"
     },
     {
-      "path": "src/lib/lucide-effect.ts",
+      "path": "src/lib/lucide-effect/index.ts",
       "target": "lib/lucide-effect.ts",
       "type": "registry:lib"
     }

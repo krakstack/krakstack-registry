@@ -5,7 +5,7 @@
   "description": "Provider-independent locale resolution and Effect HttpApi middleware using BCP 47 language tags.",
   "type": "registry:lib",
   "meta": {
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "Localization",
       "fr": "Localisation"
@@ -23,7 +23,7 @@
   "dependencies": ["effect@latest"],
   "files": [
     {
-      "path": "src/lib/localization.ts",
+      "path": "src/lib/localization/index.ts",
       "type": "registry:file",
       "target": "lib/localization.ts"
     }

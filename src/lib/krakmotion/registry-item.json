@@ -6,7 +6,7 @@
   "description": "Shared native animation, keyed presence, layout and pointer-drag internals for KrakStack components.",
   "meta": {
     "createdAt": "2026-11-16",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "KrakMotion internals",
       "fr": "KrakMotion"
@@ -23,7 +23,7 @@
   },
   "files": [
     {
-      "path": "src/lib/krakmotion.ts",
+      "path": "src/lib/krakmotion/index.ts",
       "type": "registry:lib",
       "target": "lib/krakmotion.ts"
     }

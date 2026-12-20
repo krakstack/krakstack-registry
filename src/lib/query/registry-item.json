@@ -5,7 +5,7 @@
   "description": "Reusable Effect query helper schemas and types for paginated, filtered, and sorted API request and response envelopes.",
   "type": "registry:lib",
   "meta": {
-    "updatedAt": "2026-12-19",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "Query Helpers",
       "fr": "Outils de requête"
@@ -27,7 +27,7 @@
   "dependencies": ["effect@latest"],
   "files": [
     {
-      "path": "src/lib/query.ts",
+      "path": "src/lib/query/index.ts",
       "type": "registry:file",
       "target": "lib/query.ts"
     },

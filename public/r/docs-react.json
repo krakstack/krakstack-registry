@@ -67,12 +67,6 @@
       "target": "services/docs/schema.ts"
     },
     {
-      "path": "src/services/docs/client.ts",
-      "content": "export * from \"./client/index\";\n",
-      "type": "registry:lib",
-      "target": "services/docs/client.ts"
-    },
-    {
       "path": "src/services/docs/client/index.ts",
       "content": "import { Context, Layer, Schema } from \"effect\";\nimport { FetchHttpClient } from \"effect/http\";\nimport { HttpApiClient } from \"effect/http-api\";\nimport { UiHttpApi } from \"effect/ui\";\nimport { DocsApi } from \"../api.group\";\nimport { DocsLocale, DocsRequest, DocsSearchArgs } from \"../schema\";\n\nexport const makeDocsClient = (\n  options?: Parameters<typeof HttpApiClient.make>[1],\n) => HttpApiClient.make(DocsApi, options);\n\nexport class DocsApiClient extends Context.Service<\n  DocsApiClient,\n  HttpApiClient.ForApi<typeof DocsApi>\n>()(\"Docs/ApiClient\") {}\n\nconst docsApiClientLayer = Layer.effect(DocsApiClient, makeDocsClient()).pipe(\n  Layer.provide(FetchHttpClient.layer),\n);\nconst target = { api: DocsApi, client: DocsApiClient, group: \"docs\" } as const;\n\n/** Server-rendered documents are hydrated from the query snapshot. */\nexport class DocsDocument extends UiHttpApi.QueryService<DocsDocument>()(\n  \"Docs/Document\",\n  {\n    ...target,\n    endpoint: \"document\",\n    args: DocsRequest,\n    request: (query) => ({ query }),\n    staleTime: \"Infinity\",\n  },\n) {}\n\nexport class DocsSearch extends UiHttpApi.QueryService<DocsSearch>()(\n  \"Docs/Search\",\n  {\n    ...target,\n    endpoint: \"search\",\n    args: DocsSearchArgs,\n    request: (query) => ({ query }),\n    staleTime: \"30 seconds\",\n  },\n) {}\n\nexport class DocsSearchIndex extends UiHttpApi.QueryService<DocsSearchIndex>()(\n  \"Docs/SearchIndex\",\n  {\n    ...target,\n    endpoint: \"searchIndex\",\n    args: Schema.Struct({ locale: DocsLocale }).annotate({\n      identifier: \"DocsSearchIndexArgs\",\n    }),\n    request: (query) => ({ query }),\n    staleTime: \"5 minutes\",\n  },\n) {}\n\nexport const docsBrowserDocumentLayer = DocsDocument.layer.pipe(\n  Layer.provide(docsApiClientLayer),\n);\nexport const docsSearchLayer = DocsSearch.layer.pipe(\n  Layer.provide(docsApiClientLayer),\n);\nexport const docsSearchIndexLayer = DocsSearchIndex.layer.pipe(\n  Layer.provide(docsApiClientLayer),\n);\n",
       "type": "registry:lib",
@@ -116,7 +110,7 @@
     }
   ],
   "meta": {
-    "updatedAt": "2026-12-19",
+    "updatedAt": "2026-12-20",
     "layerDependencies": ["file-system"],
     "title": {
       "en": "Docs",

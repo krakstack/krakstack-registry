@@ -6,7 +6,7 @@
   "description": "Display project or resource role grants and API-key permissions without React.",
   "meta": {
     "createdAt": "2026-12-05",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-20"
   },
   "registryDependencies": ["@krak-stack/access"],
   "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
@@ -32,7 +32,7 @@
       "target": "lib/access/table/html.ts"
     },
     {
-      "path": "src/lib/lucide-effect.ts",
+      "path": "src/lib/lucide-effect/index.ts",
       "type": "registry:lib",
       "target": "lib/lucide-effect.ts"
     }

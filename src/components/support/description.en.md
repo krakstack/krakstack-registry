@@ -3,7 +3,7 @@
 Render `SupportPage` in your support route for a page heading, description, and inline form. Use `SupportForm` on its own if you need a custom layout. Users can choose files or paste up to three PNG, JPEG, or WebP screenshots of up to 5 MiB each. Your app decides how to send the request.
 
 ```tsx
-import { SupportPage } from "@/components/support";
+import { SupportPage } from "@/components/support/react";
 
 <SupportPage
   defaultReplyEmail={user?.email}
@@ -50,7 +50,7 @@ Spread the shared props first, then pass values that depend on the current conte
 Use the existing `SupportDialog` wrapper with `ErrorComponent`'s `renderFeedback` prop. The checkbox includes the same report the error page offers to copy. Users can uncheck it to leave the report out.
 
 ```tsx
-import { SupportDialog } from "@/components/support";
+import { SupportDialog } from "@/components/support/react";
 import { Button } from "@/components/ui/button";
 import { ErrorComponent } from "@/components/ui/error-component";
 

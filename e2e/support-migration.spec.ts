@@ -452,7 +452,7 @@ for (const { method, html } of [
           : `
          import { useState } from "react";
          import { createRoot } from "react-dom/client";
-         import { SupportDialog } from ${JSON.stringify(packaged ? "@krak-stack/registry/support/react" : "./src/components/support")};
+          import { SupportDialog } from ${JSON.stringify(packaged ? "@krak-stack/registry/support/react" : "./src/components/support/react")};
           import { DangerConfirmation } from ${JSON.stringify(packaged ? "@krak-stack/registry/danger-confirmation/react" : "./src/components/ui/danger-confirmation")};
             import { AsyncActionButton } from ${JSON.stringify(packaged ? "@krak-stack/registry/async-action-button/react" : "./src/components/ui/async-action-button")};
             import { EditableText } from ${JSON.stringify(packaged ? "@krak-stack/registry/editable-text/react" : "./src/components/ui/editable-text")};

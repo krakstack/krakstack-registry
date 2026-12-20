@@ -3,7 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Config, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { makeAssetCatalog } from "./catalog.js";
-import { migrateAssets } from "./migrations.js";
+import { migrateAssets } from "./migrations/index.js";
 import migrateExtractionIdentity from "./migrations/0007_asset_extraction_identity.js";
 import { makeRetrieval } from "./retrieval.js";
 

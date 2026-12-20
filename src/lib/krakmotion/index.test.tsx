@@ -5,7 +5,7 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { PresenceTransition } from "@/components/ui/presence-transition";
 import { AnimatedList } from "@/components/ui/animated-list";
 import { AnimatedNumber } from "@/components/ui/animated-number";
-import { animateElement } from "./krakmotion";
+import { animateElement } from "./index";
 
 type Transition = { onfinish: (() => void) | null; cancel: () => void };
 const pending: Transition[] = [];
