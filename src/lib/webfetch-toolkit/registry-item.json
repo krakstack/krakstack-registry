@@ -2,34 +2,30 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "webfetch-toolkit",
   "title": "Web Fetch Toolkit",
-  "description": "An Effect AI toolkit for safely fetching known public web pages and extracting bounded Markdown with Xberg.",
+  "description": "An Effect AI toolkit for fetching bounded source text, PDFs, and images from known public HTTPS URLs.",
   "type": "registry:lib",
   "meta": {
     "createdAt": "2026-08-15",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-20",
     "title": {
       "en": "Web Fetch Toolkit",
       "fr": "Boîte à outils de lecture Web"
     },
     "description": {
-      "en": "An Effect AI toolkit for safely fetching known public web pages and extracting bounded Markdown with Xberg.",
-      "fr": "Lisez une URL HTTPS publique connue et extrayez une quantité limitée de Markdown avec Xberg."
+      "en": "An Effect AI toolkit for fetching bounded source text, PDFs, and images from known public HTTPS URLs.",
+      "fr": "Une boîte à outils Effect AI qui récupère le texte source, les PDF et les images d’URL HTTPS publiques connues, avec une limite de taille."
     },
     "section": "libraries",
     "order": 700,
     "install": {
       "registryItem": "webfetch-toolkit",
-      "packages": [
-        "@krak-stack/registry",
-        "effect@^4.2.0",
-        "@xberg-io/xberg@1.0.14"
-      ],
+      "packages": ["@krak-stack/registry", "effect@^4.2.0"],
       "imports": {
         "@/lib/webfetch-toolkit": "@krak-stack/registry/webfetch-toolkit"
       }
     }
   },
-  "dependencies": ["effect@latest", "@xberg-io/xberg@1.0.14"],
+  "dependencies": ["effect@latest"],
   "files": [
     {
       "path": "src/lib/webfetch-toolkit.ts",

@@ -1,14 +1,26 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Deferred, Effect, Fiber, Layer, Schema, Stream } from "effect";
 import { TestClock } from "effect/testing";
-import { LanguageModel, type Response, Toolkit } from "effect/ai";
-import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
+import {
+  LanguageModel,
+  type Prompt,
+  type Response as AiResponse,
+  Toolkit,
+} from "effect/ai";
+import {
+  FetchHttpClient,
+  HttpClient,
+  HttpClientResponse,
+  HttpRouter,
+  HttpServer,
+} from "effect/http";
 import { HttpApi, HttpApiBuilder, HttpApiClient } from "effect/http-api";
 
+import { WebFetchToolkit, WebFetchToolkitLayer } from "@/lib/webfetch-toolkit";
 import { AgentService } from "./index";
 import { type AgentEvent, makeAgentApiGroup } from "./schema";
 
-const finish: Response.StreamPartEncoded = {
+const finish: AiResponse.StreamPartEncoded = {
   type: "finish",
   reason: "stop",
   usage: {
@@ -17,7 +29,7 @@ const finish: Response.StreamPartEncoded = {
   },
 };
 
-const modelLayer = (response: Stream.Stream<Response.StreamPartEncoded>) =>
+const modelLayer = (response: Stream.Stream<AiResponse.StreamPartEncoded>) =>
   Layer.effect(
     LanguageModel.LanguageModel,
     LanguageModel.make({
@@ -41,6 +53,82 @@ const agentStream = Effect.gen(function* () {
 }).pipe(Effect.provide(AgentService.layer));
 
 describe("agent stream", () => {
+  it.effect(
+    "sends the attachment to the model without exporting its bytes in history",
+    () =>
+      Effect.gen(function* () {
+        const data = new Uint8Array(400 * 1024);
+        data.set(new TextEncoder().encode("%PDF-1.7\n"));
+        const http = HttpClient.make((request) =>
+          Effect.succeed(
+            HttpClientResponse.fromWeb(
+              request,
+              new Response(data, {
+                headers: { "content-type": "application/pdf" },
+              }),
+            ),
+          ),
+        );
+        const toolkit = yield* WebFetchToolkit.pipe(
+          Effect.provide(WebFetchToolkitLayer()),
+          Effect.provideService(HttpClient.HttpClient, http),
+        );
+
+        const prompts: Prompt.Prompt[] = [];
+        const model = yield* LanguageModel.make({
+          generateText: () => Effect.die("Expected streaming request"),
+          streamText: ({ prompt }) =>
+            Stream.suspend((): Stream.Stream<AiResponse.StreamPartEncoded> => {
+              prompts.push(prompt);
+              return prompts.length === 1
+                ? Stream.make(
+                    {
+                      type: "tool-call",
+                      id: "fetch",
+                      name: "webFetch",
+                      params: { url: "https://example.com/document.pdf" },
+                    } satisfies AiResponse.StreamPartEncoded,
+                    {
+                      ...finish,
+                      reason: "tool-calls",
+                    } satisfies AiResponse.StreamPartEncoded,
+                  )
+                : Stream.succeed(finish);
+            }),
+        });
+        const agent = yield* AgentService;
+        const events = yield* agent
+          .stream({
+            action: { type: "message", text: "Read the PDF." },
+            systemPrompt: "Reply briefly.",
+            toolkit,
+          })
+          .pipe(
+            Effect.flatMap(Stream.runCollect),
+            Effect.provideService(LanguageModel.LanguageModel, model),
+          );
+
+        const toolMessage = prompts[1]?.content.find(
+          (message) => message.role === "tool",
+        );
+        const result = toolMessage?.content.find(
+          (part) => part.type === "tool-result",
+        );
+        expect(result?.modelOutput).toContainEqual(
+          expect.objectContaining({
+            type: "file",
+            mediaType: "application/pdf",
+            data,
+          }),
+        );
+        const history = events.find((event) => event.type === "history");
+        expect(history?.value).toContain(
+          "[application/pdf document.pdf omitted]",
+        );
+        expect(history?.value.length).toBeLessThan(500_000);
+      }).pipe(Effect.provide(AgentService.layer)),
+  );
+
   it.effect("renders a Markdown snapshot from an unfinished code fence", () =>
     Effect.gen(function* () {
       const model = modelLayer(

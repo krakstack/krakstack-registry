@@ -49,6 +49,41 @@ type AgentStreamLogDetails = {
   tag?: string;
 };
 
+const summarizeToolAttachments = (prompt: Prompt.Prompt): Prompt.Prompt =>
+  Prompt.fromMessages(
+    prompt.content.map((message) => {
+      if (message.role !== "tool") return message;
+
+      return Prompt.toolMessage({
+        options: message.options,
+        content: message.content.map((part) => {
+          if (
+            part.type !== "tool-result" ||
+            !part.modelOutput?.some((output) => output.type === "file")
+          ) {
+            return part;
+          }
+
+          return Prompt.toolResultPart({
+            id: part.id,
+            name: part.name,
+            isFailure: part.isFailure,
+            result: part.result,
+            providerExecuted: part.providerExecuted,
+            options: part.options,
+            modelOutput: part.modelOutput.map((output) =>
+              output.type === "text"
+                ? output
+                : Prompt.textPart({
+                    text: Prompt.toolModelOutputToText([output]),
+                  }),
+            ),
+          });
+        }),
+      });
+    }),
+  );
+
 export class AgentService extends Context.Service<AgentService>()(
   "AgentService",
   {
@@ -318,6 +353,9 @@ export class AgentService extends Context.Service<AgentService>()(
         });
         const complete = Stream.fromEffect(
           Effect.gen(function* () {
+            // The model has already seen the files. Client history only needs
+            // their summaries so later turns can fit within the request limit.
+            yield* Ref.update(conversation.history, summarizeToolAttachments);
             const history = yield* conversation.exportJson;
             return { type: "history", value: history } satisfies AgentEvent;
           }),

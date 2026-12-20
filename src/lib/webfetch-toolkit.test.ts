@@ -29,12 +29,13 @@ describe("web fetch toolkit", () => {
       expect(error.message).toContain("maxResponseBytes");
     }),
   );
-  it.effect("fetches and extracts a public HTML page", () => {
+  it.effect("returns the source of a public HTML page", () => {
+    const html = "<main><h1>Effect</h1><p>Typed effects.</p></main>";
     const client = HttpClient.make((request) =>
       Effect.succeed(
         HttpClientResponse.fromWeb(
           request,
-          new Response("<main><h1>Effect</h1><p>Typed effects.</p></main>", {
+          new Response(html, {
             headers: { "content-type": "text/html; charset=utf-8" },
           }),
         ),
@@ -53,14 +54,63 @@ describe("web fetch toolkit", () => {
       expect(results[0]?.result).toMatchObject({
         url: "https://effect.website/docs",
         contentType: "text/html",
+        content: html,
         truncated: false,
       });
-      expect(JSON.stringify(results[0]?.result)).toContain("Effect");
     }).pipe(
       Effect.provide(WebFetchToolkitLayer()),
       Effect.provideService(HttpClient.HttpClient, client),
     );
   });
+
+  for (const { contentType, data } of [
+    {
+      contentType: "application/pdf",
+      data: new TextEncoder().encode("%PDF-1.7\n"),
+    },
+    {
+      contentType: "image/png",
+      data: Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
+    },
+    { contentType: "image/jpeg", data: Uint8Array.of(0xff, 0xd8, 0xff, 0xe0) },
+    { contentType: "image/gif", data: new TextEncoder().encode("GIF89a") },
+    {
+      contentType: "image/webp",
+      data: new TextEncoder().encode("RIFF\u0004\u0000\u0000\u0000WEBP"),
+    },
+  ]) {
+    it.effect(`passes ${contentType} bytes to the model as a file part`, () => {
+      const client = HttpClient.make((request) =>
+        Effect.succeed(
+          HttpClientResponse.fromWeb(
+            request,
+            new Response(data, { headers: { "content-type": contentType } }),
+          ),
+        ),
+      );
+
+      return Effect.gen(function* () {
+        const toolkit = yield* WebFetchToolkit;
+        const resultStream = yield* toolkit.handle("webFetch", {
+          url: "https://example.com/file",
+        });
+        const [result] = yield* Stream.runCollect(resultStream);
+
+        expect(result?.isFailure).toBe(false);
+        expect(result?.result).toMatchObject({ contentType, truncated: false });
+        expect(result?.modelOutput).toContainEqual(
+          expect.objectContaining({
+            type: "file",
+            mediaType: contentType,
+            data,
+          }),
+        );
+      }).pipe(
+        Effect.provide(WebFetchToolkitLayer()),
+        Effect.provideService(HttpClient.HttpClient, client),
+      );
+    });
+  }
 
   it("rejects unsafe URL forms", () => {
     const decode = Schema.decodeUnknownExit(WebFetchRequest);
@@ -173,35 +223,67 @@ describe("web fetch toolkit", () => {
     });
   }
 
-  it.effect("rejects oversized responses before extraction", () => {
-    const client = HttpClient.make((request) =>
-      Effect.succeed(
-        HttpClientResponse.fromWeb(
-          request,
-          new Response("too large", {
-            headers: {
-              "content-length": String(2 * 1024 * 1024 + 1),
-              "content-type": "text/plain",
-            },
-          }),
+  for (const { title, body, headers, code, allowAttachments = true } of [
+    {
+      title: "rejects a response with an oversized Content-Length",
+      body: "small",
+      headers: new Headers({
+        "content-type": "text/plain",
+        "content-length": "6",
+      }),
+      code: "too-large",
+    },
+    {
+      title: "rejects an oversized body without a Content-Length",
+      body: "é😀",
+      headers: new Headers({ "content-type": "text/plain" }),
+      code: "too-large",
+    },
+    {
+      title: "rejects unsupported binary responses",
+      body: "data",
+      headers: new Headers({ "content-type": "application/octet-stream" }),
+      code: "unsupported-content",
+    },
+    {
+      title: "rejects HTML mislabeled as a PDF",
+      body: "<p/>",
+      headers: new Headers({ "content-type": "application/pdf" }),
+      code: "invalid-response",
+    },
+    {
+      title: "rejects PDFs when attachments are disabled",
+      body: "%PDF-",
+      headers: new Headers({ "content-type": "application/pdf" }),
+      code: "unsupported-content",
+      allowAttachments: false,
+    },
+  ]) {
+    it.effect(title, () => {
+      const client = HttpClient.make((request) =>
+        Effect.succeed(
+          HttpClientResponse.fromWeb(request, new Response(body, { headers })),
         ),
-      ),
-    );
+      );
 
-    return Effect.gen(function* () {
-      const toolkit = yield* WebFetchToolkit;
-      const resultStream = yield* toolkit.handle("webFetch", {
-        url: "https://example.com/document.txt",
-      });
-      const results = Array.from(yield* Stream.runCollect(resultStream));
+      return Effect.gen(function* () {
+        const toolkit = yield* WebFetchToolkit;
+        const resultStream = yield* toolkit.handle("webFetch", {
+          url: "https://example.com/document",
+        });
+        const results = Array.from(yield* Stream.runCollect(resultStream));
 
-      expect(results[0]?.isFailure).toBe(true);
-      expect(results[0]?.result).toMatchObject({ code: "too-large" });
-    }).pipe(
-      Effect.provide(WebFetchToolkitLayer()),
-      Effect.provideService(HttpClient.HttpClient, client),
-    );
-  });
+        expect(results[0]?.isFailure).toBe(true);
+        expect(results[0]?.result).toMatchObject({ code });
+        expect(results[0]?.modelOutput).toBeUndefined();
+      }).pipe(
+        Effect.provide(
+          WebFetchToolkitLayer({ maxResponseBytes: 5, allowAttachments }),
+        ),
+        Effect.provideService(HttpClient.HttpClient, client),
+      );
+    });
+  }
 
   it.effect("applies consumer content limits", () => {
     const client = HttpClient.make((request) =>

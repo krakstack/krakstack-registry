@@ -1,6 +1,6 @@
 # Web Fetch Toolkit
 
-`webfetch-toolkit` reads a known public HTTPS URL with Effect `HttpClient` and calls Xberg directly to return bounded Markdown. It does not search for URLs or use a paid search provider.
+`webfetch-toolkit` reads a known public HTTPS URL with Effect `HttpClient`. It prefers Markdown when the site offers it and returns Markdown, plain text, HTML, XHTML, JSON, XML, and SVG as UTF-8 source text. It passes PDF, PNG, JPEG, GIF, and WebP as file parts. The model and its adapter must support the file type in tool outputs. Other binary formats are unsupported.
 
 `WebFetchToolkit` defines the fixed tool contract. `WebFetchToolkitLayer(options?)` supplies the implementation and validates limits during layer acquisition. The host only needs to provide an Effect HTTP client.
 
@@ -36,14 +36,17 @@ const events =
 
 ## Options
 
-- `maxResponseBytes` defaults to 2 MB and may be configured up to the Xberg-aligned 20 MB ceiling.
+- `maxResponseBytes` defaults to 2 MiB and may be configured up to 20 MiB.
 - `maxContentCharacters` defaults to 30,000 and may be configured up to 200,000 characters.
+- `allowAttachments` defaults to `true`. Set it to `false` when the model adapter accepts only text tool results. The toolkit then returns `unsupported-content` for PDF and raster image responses.
 
-Invalid options fail during handler layer acquisition rather than throwing synchronously. The tool uses a fixed 20-second request timeout.
+Invalid options fail during handler layer acquisition rather than throwing synchronously. The tool allows up to 20 seconds to receive the response headers and another 20 seconds to read the body.
 
 ## Tool Contract
 
-The model calls `webFetch` with one `url`. Successful results contain the original URL, normalized content type, extracted Markdown, and a `truncated` flag. Failures use `invalid-response`, `too-large`, `unavailable`, or `unsupported-content`.
+The model calls `webFetch` with one `url`. Successful results contain the original URL, normalized content type, source text or an attachment summary, and a `truncated` flag. Attachments use the response byte limit and are passed through unchanged; the character limit applies only to source text. Failures use `blocked`, `invalid-response`, `too-large`, `unavailable`, or `unsupported-content`.
+
+The KrakStack Agent sends attachments to the model during the turn that fetched them. Client history keeps only their text summaries, so a later turn must fetch the file again to inspect its contents.
 
 ## Security
 
