@@ -70,8 +70,11 @@ visible before extraction and prevents replay from recreating a deleted asset.
 The receipt records a past publication, not current download availability.
 Do not route uploads through a legacy runtime as a fallback.
 
-Apply a lifecycle expiration rule only to `scan-staging/` in private object
-storage (for example, seven days). Existing assets are not rescanned.
+The workflow deletes the staged object after finalization reaches a terminal
+result. Apply a lifecycle expiration rule only to `scan-staging/` in private
+object storage (for example, seven days) to catch abandoned uploads, failed
+deletions, and writes made with upload URLs that are still valid. Existing
+assets are not rescanned.
 A clean result means no threat was detected, not that every format or embedded
 object was inspected. Test the actual scanner configuration and accepted
 formats before rollout.

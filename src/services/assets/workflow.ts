@@ -27,3 +27,8 @@ export const FinalizeAssetUploadV1 = Workflow.make("FinalizeAssetUploadV1", {
   idempotencyKey: ({ organizationId, createdBy, uploadToken }) =>
     JSON.stringify([organizationId, createdBy, uploadToken]),
 });
+
+export const CleanupAssetUploadV1 = Workflow.make("CleanupAssetUploadV1", {
+  payload: AssetUploadScanKey.fields,
+  idempotencyKey: FinalizeAssetUploadV1.idempotencyKey,
+});

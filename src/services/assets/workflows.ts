@@ -8,6 +8,7 @@ import {
 
 import { Assets } from "./index.js";
 import {
+  CleanupAssetUploadV1,
   FinalizeAssetUploadV1,
   ProcessAssetDocumentV1,
   ProcessAssetDocumentV2,
@@ -80,16 +81,16 @@ export const assetProcessingWorkflowLayer = Layer.merge(
   indexedWorkflowLayer,
 );
 
-export const assetUploadScanWorkflowLayer = FinalizeAssetUploadV1.toLayer(
+const finalizeUploadLayer = FinalizeAssetUploadV1.toLayer(
   ({ request, ...key }, executionId) =>
     Effect.gen(function* () {
       const assets = yield* Assets;
-      const failed = {
+      let status: typeof AssetUploadScanStatus.Type = {
         uploadToken: key.uploadToken,
         status: "failed",
         assetId: null,
-      } as const;
-      if (!request) return failed;
+      };
+      if (!request) return status;
       const retryDelays = [
         "15 seconds",
         "1 minute",
@@ -112,22 +113,8 @@ export const assetUploadScanWorkflowLayer = FinalizeAssetUploadV1.toLayer(
             ),
         }).pipe(Effect.option);
         if (result._tag === "Some") {
-          if (result.value.status === "published") {
-            yield* Activity.make({
-              name: "ProcessPublishedUploadV1",
-              error: Schema.String,
-              execute: assets
-                .processScannedUpload(key.organizationId, request, executionId)
-                .pipe(
-                  Effect.mapError(
-                    () => "Could not schedule extraction for scanned asset",
-                  ),
-                  Effect.tapError(Effect.logWarning),
-                  Effect.retry(Schedule.spaced("30 seconds")),
-                ),
-            }).pipe(Effect.orDie);
-          }
-          return result.value;
+          status = result.value;
+          break;
         }
         if (!delay) break;
         yield* DurableClock.sleep({
@@ -136,8 +123,54 @@ export const assetUploadScanWorkflowLayer = FinalizeAssetUploadV1.toLayer(
           inMemoryThreshold: 0,
         });
       }
-      return failed;
+      yield* CleanupAssetUploadV1.execute(key, {
+        discard: true,
+        detached: true,
+      });
+      if (status.status === "published") {
+        yield* Activity.make({
+          name: "ProcessPublishedUploadV1",
+          error: Schema.String,
+          execute: assets
+            .processScannedUpload(key.organizationId, request, executionId)
+            .pipe(
+              Effect.mapError(
+                () => "Could not schedule extraction for scanned asset",
+              ),
+              Effect.tapError(Effect.logWarning),
+              Effect.retry(Schedule.spaced("30 seconds")),
+            ),
+        }).pipe(Effect.orDie);
+      }
+      return status;
     }),
+);
+
+const cleanupUploadLayer = CleanupAssetUploadV1.toLayer((key) =>
+  Effect.gen(function* () {
+    const assets = yield* Assets;
+    yield* Activity.make({
+      name: "DeleteStagedAssetUploadV1",
+      execute: assets.getUploadScan(key).pipe(
+        // Completion retries must be able to read the verdict before we delete.
+        Effect.repeat({
+          schedule: Schedule.spaced("1 second"),
+          until: ({ status }) => status !== "pending",
+        }),
+        Effect.timeout("60 seconds"),
+        Effect.andThen(assets.deleteStagedUpload(key)),
+        Effect.tapError((error) =>
+          Effect.logWarning("Could not delete staged asset upload", error),
+        ),
+        Effect.ignore,
+      ),
+    });
+  }),
+);
+
+export const assetUploadScanWorkflowLayer = Layer.merge(
+  finalizeUploadLayer,
+  cleanupUploadLayer,
 );
 
 /** Register the connected upload and document processing workflows for either Assets layer. */

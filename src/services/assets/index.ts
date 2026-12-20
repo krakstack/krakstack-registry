@@ -489,11 +489,15 @@ const make = (
         Effect.as(true),
         Effect.catchTag("NotFound", () => Effect.succeed(false)),
       );
-      if (!exists)
+      if (!exists) {
+        // Cleanup can delete the object between the status read and the HEAD.
+        const latest = yield* getUploadScan(key);
+        if (latest.status !== "pending") return latest;
         return yield* new AssetUploadInvalid({
           message:
             "No staged file found; complete the upload before requesting a scan",
         });
+      }
       const replacement = payload.assetId
         ? yield* readAsset({ organizationId, assetId: payload.assetId })
         : Option.none();
@@ -646,6 +650,14 @@ const make = (
         return result;
       },
       (effect) => scanSlots.withPermit(effect),
+    );
+
+    const deleteStagedUpload = Effect.fn("Assets.deleteStagedUpload")(
+      (key: ScanKey) =>
+        S3.deleteObject(object(stagingKey(key))).pipe(
+          s3,
+          Effect.timeout("30 seconds"),
+        ),
     );
 
     const processScannedUpload = Effect.fn("Assets.processScannedUpload")(
@@ -965,6 +977,7 @@ const make = (
       queueUploadScan,
       getUploadScan,
       validateAndPublishUpload,
+      deleteStagedUpload,
       processScannedUpload,
       download,
       downloadAttachment,

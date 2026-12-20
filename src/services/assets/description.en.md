@@ -160,7 +160,7 @@ Malware scanning is opt-in for direct service use and required by the built-in H
 | `invalid`                   | The staged bytes no longer match the upload, or the asset being replaced changed or was removed. Recheck the target before starting a fresh upload.     |
 | `failed`                    | The scan attempts were exhausted. Start a new upload after resolving the underlying problem.                                                            |
 
-The worker checks size and SHA-256, scans those bytes, and writes only those same bytes to a server-controlled key. The browser-writable `scan-staging/` key is never used for downloads or extraction. Apply a storage lifecycle rule to **that prefix only** (for example, seven days) to remove abandoned and rejected uploads. A replacement does not supersede the existing asset until it is published.
+The worker checks size and SHA-256, scans those bytes, and writes only those same bytes to a server-controlled key. The browser-writable `scan-staging/` key is never used for downloads or extraction. The workflow deletes the staged object once finalization ends, including when an upload is rejected or retries are exhausted. Apply a storage lifecycle rule to **that prefix only** (for example, seven days) to catch abandoned uploads, failed deletions, and writes made with upload URLs that are still valid. A replacement does not supersede the existing asset until it is published.
 
 The scan-enabled layer rejects `completeUpload`. Do not fall back to a legacy runtime during an outage; pause uploads if necessary. Existing assets are not rescanned. Before rollout, validate your accepted formats and the 100 MiB boundary against the actual daemon, and verify that a scanner outage leaves files private.
 

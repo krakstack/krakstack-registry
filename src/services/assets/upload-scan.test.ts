@@ -36,7 +36,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
     () => {
       const objects = new Map<string, Uint8Array<ArrayBuffer>>();
       let stalledKey: string | undefined;
+      let pausedHeadKey: string | undefined;
       const requestStarted = Promise.withResolvers<void>();
+      const headStarted = Promise.withResolvers<void>();
+      const releaseHead = Promise.withResolvers<void>();
       const keyFromUrl = (url: URL) =>
         decodeURIComponent(url.pathname.slice("/assets/".length));
       const fetchS3 = Object.assign(
@@ -53,7 +56,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
           const object = objects.get(key);
           switch (request.method) {
             case "HEAD":
-              return new Response(null, { status: object ? 200 : 404 });
+              if (key === pausedHeadKey) {
+                headStarted.resolve();
+                await releaseHead.promise;
+              }
+              return new Response(null, {
+                status: objects.has(key) ? 200 : 404,
+              });
             case "GET":
               if (key === stalledKey) {
                 requestStarted.resolve();
@@ -116,7 +125,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
             region: "auto",
           }),
         ),
-        Layer.succeed(S3Endpoint, Effect.succeed("https://storage.example.test")),
+        Layer.succeed(
+          S3Endpoint,
+          Effect.succeed("https://storage.example.test"),
+        ),
         FetchHttpClient.layer,
       );
       const dependencies = Layer.mergeAll(database, scanner, s3Layer);
@@ -237,6 +249,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
                 until: (result) => result.status !== "pending",
               }),
             );
+          const waitForCleanup = (key: string) =>
+            TestClock.adjust("1 second").pipe(
+              Effect.andThen(
+                Effect.sync(() => objects.has(key)).pipe(
+                  Effect.repeat({ until: (exists) => !exists }),
+                ),
+              ),
+            );
           const missing = yield* stage();
           const missingExecutionId = yield* FinalizeAssetUploadV1.executionId(
             missing.key,
@@ -272,6 +292,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
             (yield* assets.queueUploadScan(wrongSize.request)).status,
           ).toBe("pending");
           expect((yield* waitForStatus(wrongSize.key)).status).toBe("invalid");
+          yield* waitForCleanup(wrongSize.stagedKey);
           expect(scanCount).toBe(0);
           expect(yield* assets.list({ organizationId })).toEqual([]);
 
@@ -305,9 +326,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
           const rows = yield* assets.list({ organizationId });
           expect(rows).toHaveLength(1);
           const [asset] = rows;
-          expect(asset.objectKey).not.toBe(staging);
+          expect(asset.objectKey).not.toBe(stagedKey);
           expect(objects.get(asset.objectKey)).toEqual(bytes);
-          expect(objects.get(staging)).toEqual(Uint8Array.of(9, 9, 9));
+          yield* waitForCleanup(stagedKey);
           const original = { payload: base, assetId: asset.id };
           expect(
             yield* assets.validateAndPublishUpload(key, original, executionId),
@@ -315,13 +336,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
           expect(scanCount).toBe(1);
 
           mode = "offline";
-          const { key: replacement } = yield* queue(asset.id);
+          const {
+            key: replacement,
+            request: replacementRequest,
+            stagedKey: replacementStagedKey,
+          } = yield* queue(asset.id);
           yield* Effect.sync(() => scanCount).pipe(
             Effect.repeat({ until: (count) => count === 2 }),
           );
           expect((yield* assets.getUploadScan(replacement)).status).toBe(
             "pending",
           );
+          expect(objects.get(replacementStagedKey)).toEqual(bytes);
           expect(
             keyFromUrl(
               new URL(
@@ -331,9 +357,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
             ),
           ).toBe(asset.objectKey);
 
+          pausedHeadKey = replacementStagedKey;
+          const completionRetry = yield* assets
+            .queueUploadScan(replacementRequest)
+            .pipe(Effect.forkChild);
+          yield* Effect.promise(() => headStarted.promise);
           mode = "detected";
           yield* TestClock.adjust("15 seconds");
-          expect((yield* waitForStatus(replacement)).status).toBe("rejected");
+          const rejection = yield* waitForStatus(replacement);
+          expect(rejection.status).toBe("rejected");
+          yield* waitForCleanup(replacementStagedKey);
+          releaseHead.resolve();
+          expect(yield* Fiber.join(completionRetry)).toEqual(rejection);
           expect(
             keyFromUrl(
               new URL(
@@ -384,6 +419,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
             yield* assets.validateAndPublishUpload(key, original, executionId),
           ).toEqual(published);
           expect(yield* assets.list({ organizationId })).toEqual([]);
+
+          mode = "offline";
+          const initialScanCount = scanCount;
+          const exhausted = yield* queue();
+          const retryDelays = [
+            "15 seconds",
+            "1 minute",
+            "5 minutes",
+            "15 minutes",
+          ] as const;
+          for (const [index, delay] of retryDelays.entries()) {
+            yield* Effect.sync(() => scanCount).pipe(
+              Effect.repeat({
+                until: (count) => count === initialScanCount + index + 1,
+              }),
+            );
+            expect(objects.has(exhausted.stagedKey)).toBe(true);
+            yield* TestClock.adjust(delay);
+          }
+          expect((yield* waitForStatus(exhausted.key)).status).toBe("failed");
+          yield* waitForCleanup(exhausted.stagedKey);
         }),
       ).pipe(
         Effect.provide(runtime),
