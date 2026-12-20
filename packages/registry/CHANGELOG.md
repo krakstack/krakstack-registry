@@ -1,5 +1,17 @@
 # @krak-stack/registry
 
+## 0.11.38
+
+### Patch Changes
+
+- 47fdda7: Configure Assets with `Assets.layerWith({ scanners, processor })` or `Assets.layerWithoutMigrations({ scanners, processor })`. Both options are optional; `Assets.layer` provides storage without scanning or indexing. Explicitly pass `XbergProcessing.layer` to retain Xberg indexing, or use `DoclingProcessing.layerWith({ baseUrl })` to populate the same search index with Docling Serve. Web Fetch and applications that read original assets can share the `file-content` library for bounded text, PDFs, and images.
+
+  Configure malware scanning independently through `AssetScanner`. Use the ClamAV adapter or provide multiple scanner layers without changing the upload workflow. Every configured scanner must return a clean verdict before publication.
+- fe00a4c: React Support source installs now use `@/components/support/react`. Update imports from `@/components/support` or `@/components/support-dialog`. The shadcn install command and the `@krak-stack/registry/support/react` package import are unchanged.
+- d7d911a: Remove the Xberg dependency from Web Fetch. The toolkit now streams bounded source text with Effect, prefers Markdown when available, and returns HTML and XHTML as source instead of converting them. PDF, PNG, JPEG, GIF, and WebP are passed as file attachments to compatible model adapters. SVG is returned as source text.
+
+  Check attachment signatures before forwarding files, and set `allowAttachments: false` when using an adapter that accepts only text tool results. The Agent keeps attachment summaries instead of file bytes in the history it returns to clients.
+
 ## 0.11.37
 
 ### Patch Changes

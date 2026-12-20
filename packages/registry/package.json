@@ -1,11 +1,11 @@
 {
   "name": "@krak-stack/registry",
-  "version": "0.11.37",
+  "version": "0.11.38",
   "description": "Tree-shakable KrakStack components and Effect services.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/krakcons/krakstack.git",
+    "url": "git+https://github.com/krakstack/krakstack-registry.git",
     "directory": "packages/registry"
   },
   "files": [
