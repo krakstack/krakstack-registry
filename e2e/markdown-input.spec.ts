@@ -318,9 +318,29 @@ for (const platform of ["React", "Effect UI HTML"]) {
     const demo = tabs.getByRole("tabpanel", { name: platform, exact: true });
     const input = demo.getByRole("textbox", { name: "Document", exact: true });
     const hint = demo.getByText("Press / for options", { exact: true });
+    const rootHintVisible = () =>
+      input.evaluate((element) => {
+        const style = getComputedStyle(element, "::before");
+        return (
+          style.display !== "none" &&
+          style.content.includes("Press / for options")
+        );
+      });
 
     await expect(input).toBeEditable();
     await input.fill("");
+    await demo.getByRole("button", { name: "Paragraph", exact: true }).click();
+    await input.blur();
+    await expect.poll(rootHintVisible).toBe(true);
+    await input.press("Space");
+    await expect.poll(rootHintVisible).toBe(false);
+    await expect(hint).toHaveCount(0);
+    await expect(demo.locator("figure pre")).toHaveText("");
+    await input.press("Backspace");
+    await expect
+      .poll(async () => (await rootHintVisible()) || (await hint.isVisible()))
+      .toBe(true);
+
     await input.press("Enter");
     await expect(hint).toBeVisible();
     const hintTop = () =>
@@ -335,6 +355,11 @@ for (const platform of ["React", "Effect UI HTML"]) {
     await input.press("Enter");
     await expect.poll(hintTop).toBeGreaterThan(secondLine);
     await input.press("ArrowUp");
+    await expect.poll(hintTop).toBeCloseTo(secondLine);
+    await input.press("Space");
+    await expect(hint).toHaveCount(0);
+    await expect.poll(rootHintVisible).toBe(false);
+    await input.press("Backspace");
     await expect.poll(hintTop).toBeCloseTo(secondLine);
     await input.press("/");
     await expect(
@@ -629,6 +654,14 @@ for (const platform of ["React", "Effect UI HTML"]) {
       .toBe("none");
     await expect(source).toHaveText("");
     await expect(button("Heading 1")).toHaveAttribute("aria-pressed", "true");
+    await input.press("Space");
+    await expect(heading).not.toHaveAttribute("data-heading-placeholder");
+    await expect(source).toHaveText("");
+    await input.press("Backspace");
+    await expect(heading).toHaveAttribute(
+      "data-heading-placeholder",
+      "Heading 1",
+    );
     await page.keyboard.type("A title");
     await expect(heading).toHaveText("A title");
     await expect(heading).not.toHaveAttribute("data-heading-placeholder");

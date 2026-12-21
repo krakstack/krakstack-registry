@@ -18,7 +18,7 @@ export const markdownInputClasses = {
     "pointer-events-none absolute end-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground forced-colors:hidden",
   floating:
     "absolute z-50 flex max-w-[calc(100%-0.5rem)] items-center gap-0.5 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md",
-  menu: "fixed inset-auto z-50 m-0 max-h-64 w-60 max-w-[calc(100vw-0.5rem)] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[above]:-translate-y-full",
+  menu: "fixed inset-auto z-50 m-0 max-h-64 w-60 max-w-[calc(100vw-0.5rem)] overflow-y-auto rounded-md bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 data-[above]:-translate-y-full",
   menuQuery: "truncate border-b px-2 py-1 text-xs text-muted-foreground",
   variableToken: "ml-auto min-w-0 truncate text-xs text-muted-foreground",
   option:
@@ -33,7 +33,7 @@ export const markdownInputClasses = {
   surface:
     "relative min-h-36 px-4 py-3 text-base leading-relaxed wrap-break-word whitespace-pre-wrap outline-none " +
     "before:pointer-events-none before:absolute before:start-4 before:top-3 before:text-muted-foreground before:content-[attr(data-placeholder)] " +
-    "has-[[data-heading-placeholder]]:before:hidden " +
+    "data-[markdown-has-content]:before:hidden " +
     "[&_[data-heading-placeholder]]:relative [&_[data-heading-placeholder]]:before:pointer-events-none [&_[data-heading-placeholder]]:before:absolute [&_[data-heading-placeholder]]:before:start-0 [&_[data-heading-placeholder]]:before:top-0 [&_[data-heading-placeholder]]:before:text-muted-foreground [&_[data-heading-placeholder]]:before:content-[attr(data-heading-placeholder)/''] " +
     "[&_:is(h1,h2,h3,h4,h5,h6,p,ul,ol,li,pre,blockquote,hr)]:my-0! [&>*:nth-child(n+2)]:mt-3! [&>:is(h1,h2,h3,h4,h5,h6):nth-child(n+2)]:mt-5! [&_li+li]:mt-0.5! [&_li>p+p]:mt-2! " +
     "[&_h1]:text-3xl! sm:[&_h1]:text-4xl! [&_h2]:text-2xl! [&_h3]:text-xl! " +

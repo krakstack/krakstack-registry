@@ -368,9 +368,7 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
         aria-readonly={!editable}
         aria-placeholder={editable && showSlash ? copy.placeholder : undefined}
         data-placeholder={
-          editable && showSlash && !value.trim() && !slashHint
-            ? copy.placeholder
-            : undefined
+          editable && showSlash && !slashHint ? copy.placeholder : undefined
         }
         aria-controls={menu ? menuId : undefined}
         aria-activedescendant={

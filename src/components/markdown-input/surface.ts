@@ -184,7 +184,8 @@ const replaceRange = (
 
 const headingTags = ["h1", "h2", "h3", "h4", "h5", "h6"];
 const headings = headingTags.join(",");
-const blockElements = `p,div,${headings},ul,ol,pre,blockquote,hr`;
+const formattedBlocks = `${headings},ul,ol,pre,blockquote,hr`;
+const blockElements = `p,div,${formattedBlocks}`;
 
 const blockBoundary = (node: ChildNode | undefined | null) =>
   !node || (node instanceof HTMLElement && node.matches(`br,${blockElements}`));
@@ -1577,11 +1578,16 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
       task.setAttribute("aria-label", current.taskLabel);
     }
   };
-  const syncHeadingPlaceholders = () => {
+  const syncPlaceholders = () => {
+    // Serialization drops spaces and empty blocks that still occupy the surface.
+    node.toggleAttribute(
+      "data-markdown-has-content",
+      !!node.textContent || !!node.querySelector(formattedBlocks),
+    );
     const attribute = "data-heading-placeholder";
     for (const heading of node.querySelectorAll(`${headings},[${attribute}]`)) {
       const label =
-        editable() && !heading.textContent.trim()
+        editable() && !heading.textContent
           ? current.headingLabels[headingTags.indexOf(heading.localName)]
           : undefined;
       if (!label) heading.removeAttribute(attribute);
@@ -1592,7 +1598,7 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
   const publish = (edit?: SurfaceEdit) => {
     if (applyingSurfaceEdit) return;
     syncCodeBlocks();
-    syncHeadingPlaceholders();
+    syncPlaceholders();
     if (!editable() || composing || replacementPending) return;
     paintCode();
     const value = serializeBlocks(node);
@@ -1662,7 +1668,7 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     last = baseline;
     supported = parsed.supported;
     syncTasks();
-    syncHeadingPlaceholders();
+    syncPlaceholders();
     paintCode();
     send(Message.Loaded({ supported }));
     syncCodeBlocks();
@@ -2102,7 +2108,7 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
         (label, index) => label !== current.headingLabels[index],
       )
     )
-      syncHeadingPlaceholders();
+      syncPlaceholders();
     if (disabledChanged || previous.taskLabel !== current.taskLabel) {
       syncTasks();
       syncCodeBlocks();
