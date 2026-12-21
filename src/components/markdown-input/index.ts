@@ -42,6 +42,8 @@ const defaults = {
     plainText: "plaintext",
     divider: "Divider",
     taskList: "Task list",
+    indentList: "Indent list item",
+    outdentList: "Outdent list item",
     selection: "Selection formatting",
     slash: "Insert content",
     empty: "No matching options",
@@ -80,6 +82,8 @@ const defaults = {
     plainText: "plaintext",
     divider: "Séparateur",
     taskList: "Liste de tâches",
+    indentList: "Augmenter le retrait de l’élément",
+    outdentList: "Réduire le retrait de l’élément",
     selection: "Mise en forme de la sélection",
     slash: "Insérer du contenu",
     empty: "Aucune option correspondante",
@@ -150,6 +154,11 @@ const HistoryAvailability = Schema.Struct({
   redo: Schema.Boolean,
 }).annotate({ identifier: "MarkdownInputHistoryAvailability" });
 
+const ListDepthAvailability = Schema.Struct({
+  indentList: Schema.Boolean,
+  outdentList: Schema.Boolean,
+}).annotate({ identifier: "MarkdownInputListDepthAvailability" });
+
 const ActiveHeading = Schema.NullOr(Schema.Literals(headingFormats));
 
 const SlashHint = Schema.NullOr(
@@ -172,22 +181,27 @@ const CodeBlocks = Schema.Array(
   }).annotate({ identifier: "MarkdownInputCodeBlock" }),
 );
 
-const SurfaceEdit = UiSchema.TaggedEnum({
-  Input: { inputType: Schema.String },
-  Shortcut: { inputType: Schema.String },
-  ListReturned: { result: Schema.Literals(["continued", "exited"]) },
-  HardBreakInserted: {},
-  Pasted: {},
-  TaskToggled: { checked: Schema.Boolean },
-  CompositionCommitted: {},
-}).annotate({ identifier: "MarkdownInputSurfaceEdit" });
+const editedValue = { value: Schema.optional(Schema.String) };
+const surfaceEdits = {
+  Input: { inputType: Schema.String, ...editedValue },
+  Shortcut: { inputType: Schema.String, ...editedValue },
+  ListReturned: {
+    result: Schema.Literals(["continued", "exited"]),
+    ...editedValue,
+  },
+  ListDepthChanged: {
+    format: Schema.Literals(["indentList", "outdentList"]),
+    ...editedValue,
+  },
+  HardBreakInserted: editedValue,
+  Pasted: editedValue,
+  TaskToggled: { checked: Schema.Boolean, ...editedValue },
+  CompositionCommitted: editedValue,
+};
 
 export const MarkdownInputMessage = UiSchema.TaggedEnum({
   Changed: { value: Schema.String },
-  SurfaceEdited: {
-    edit: SurfaceEdit,
-    value: Schema.optional(Schema.String),
-  },
+  ...surfaceEdits,
   CompositionStarted: {},
   CompositionEnded: {},
   Loaded: { supported: Schema.Boolean },
@@ -197,6 +211,7 @@ export const MarkdownInputMessage = UiSchema.TaggedEnum({
   MarksChanged: {
     marks: Schema.Array(MarkdownFormat),
     heading: ActiveHeading,
+    listDepth: ListDepthAvailability,
   },
   HistoryChanged: { history: HistoryAvailability },
   SlashHintChanged: { hint: SlashHint },
@@ -218,6 +233,11 @@ export const MarkdownInputMessage = UiSchema.TaggedEnum({
   LinkRemoved: {},
   LinkClosed: {},
 }).annotate({ identifier: "MarkdownInputMessage" });
+
+export type MarkdownSurfaceEdit = Extract<
+  typeof MarkdownInputMessage.Type,
+  { _tag: keyof typeof surfaceEdits }
+>;
 
 const inlineFormats = ["bold", "italic", "strike", "code"] as const;
 
@@ -261,6 +281,7 @@ export const markdownInlineTools = (
   };
 };
 const emptyHistory = { undo: false, redo: false };
+const emptyListDepth = { indentList: false, outdentList: false };
 
 export const toolbarHistory = ["undo", "redo"] as const;
 
@@ -274,7 +295,7 @@ export const markdownToolbarGroups = (
     { key: "history", formats: toolbarHistory },
     { key: "headings", formats: toolbarHeadings },
     { key: "inline", formats: [...inlineFormats, "link"] as const },
-    { key: "blocks", formats: toolbarBlocks },
+    { key: "blocks", formats: [...toolbarBlocks, "indentList", "outdentList"] },
   ] as const;
   return groups.flatMap(({ key, formats }) => {
     if (toolbar !== true && toolbar?.[key] === false) return [];
@@ -337,6 +358,7 @@ export const markdownInputOptions = {
     marks: Schema.Array(MarkdownFormat),
     heading: ActiveHeading,
     history: HistoryAvailability,
+    listDepth: ListDepthAvailability,
     slashHint: SlashHint,
     codeBlocks: CodeBlocks,
     active: Schema.Int,
@@ -358,6 +380,22 @@ export const markdownInputOptions = {
 const definition = Component.define(markdownInputOptions);
 
 type Model = typeof markdownInputOptions.model.Type;
+export const markdownFormatUnavailable = (
+  { history, listDepth }: Pick<Model, "history" | "listDepth">,
+  format: MarkdownFormat,
+) => {
+  switch (format) {
+    case "undo":
+    case "redo":
+      return !history[format];
+    case "indentList":
+    case "outdentList":
+      return !listDepth[format];
+    default:
+      return false;
+  }
+};
+
 type Message = typeof MarkdownInputMessage.Type;
 type Event = typeof MarkdownInputEvents.Type;
 type Update = Component.Update<
@@ -393,12 +431,20 @@ const update = (
         marks: [],
         heading: null,
         history: emptyHistory,
+        listDepth: emptyListDepth,
         slashHint: null,
         codeBlocks: [],
         link: null,
       });
     case "Changed":
-    case "SurfaceEdited":
+    case "Input":
+    case "Shortcut":
+    case "ListReturned":
+    case "ListDepthChanged":
+    case "HardBreakInserted":
+    case "Pasted":
+    case "TaskToggled":
+    case "CompositionCommitted":
       return $.props.disabled ||
         $.model.composing ||
         message.value === undefined
@@ -417,8 +463,7 @@ const update = (
       return $.props.disabled ||
         !$.model.supported ||
         !formatEnabled($.props.features, message.format) ||
-        ((message.format === "undo" || message.format === "redo") &&
-          !$.model.history[message.format])
+        markdownFormatUnavailable($.model, message.format)
         ? $
         : request(
             $,
@@ -444,7 +489,11 @@ const update = (
         : $;
     }
     case "MarksChanged":
-      return $.evolve({ marks: message.marks, heading: message.heading });
+      return $.evolve({
+        marks: message.marks,
+        heading: message.heading,
+        listDepth: message.listDepth,
+      });
     case "HistoryChanged":
       return $.evolve({ history: message.history });
     case "SlashHintChanged":
@@ -565,6 +614,7 @@ export const markdownInputBehaviours: MarkdownInputBehaviours = {
     marks: [],
     heading: null,
     history: emptyHistory,
+    listDepth: emptyListDepth,
     slashHint: null,
     codeBlocks: [],
     active: 0,

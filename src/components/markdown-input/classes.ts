@@ -35,12 +35,12 @@ export const markdownInputClasses = {
     "before:pointer-events-none before:absolute before:start-4 before:top-3 before:text-muted-foreground before:content-[attr(data-placeholder)] " +
     "data-[markdown-has-content]:before:hidden " +
     "[&_[data-heading-placeholder]]:relative [&_[data-heading-placeholder]]:before:pointer-events-none [&_[data-heading-placeholder]]:before:absolute [&_[data-heading-placeholder]]:before:start-0 [&_[data-heading-placeholder]]:before:top-0 [&_[data-heading-placeholder]]:before:text-muted-foreground [&_[data-heading-placeholder]]:before:content-[attr(data-heading-placeholder)/''] " +
-    "[&_:is(h1,h2,h3,h4,h5,h6,p,ul,ol,li,pre,blockquote,hr)]:my-0! [&>*:nth-child(n+2)]:mt-3! [&>:is(h1,h2,h3,h4,h5,h6):nth-child(n+2)]:mt-5! [&_li+li]:mt-0.5! [&_li>p+p]:mt-2! " +
+    "[&_:is(h1,h2,h3,h4,h5,h6,p,ul,ol,li,pre,blockquote)]:my-0! [&>*:nth-child(n+2)]:mt-3! [&>:is(h1,h2,h3,h4,h5,h6):nth-child(n+2)]:mt-5! [&_:is(li+li,li>:is(ul,ol))]:mt-0.5! [&_li>p+p]:mt-2! " +
     "[&_h1]:text-3xl! sm:[&_h1]:text-4xl! [&_h2]:text-2xl! [&_h3]:text-xl! " +
     "[&_:is(h1,h2)]:font-bold! [&_:is(h3,h4,h5,h6)]:font-semibold! [&_:is(h1,h2,h3)]:tracking-tight " +
     "[&_ul]:list-disc [&_ol]:list-decimal [&_:is(ul,ol)]:pl-6 [&_code]:rounded-sm [&_code]:bg-muted [&_code]:px-1 " +
     "[&_a]:text-primary [&_a]:underline [&_pre]:overflow-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-4 [&_pre]:text-sm [&_pre]:leading-[1.625] " +
-    "[&[contenteditable=true]_pre]:border [&[contenteditable=true][data-code-language]_pre]:pt-[calc(var(--markdown-input-code-header-height)+var(--spacing)*4)] [&_pre_code]:p-0 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_hr]:border-t " +
+    "[&[contenteditable=true]_pre]:border [&[contenteditable=true][data-code-language]_pre]:pt-[calc(var(--markdown-input-code-header-height)+var(--spacing)*4)] [&_pre_code]:p-0 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_hr]:mb-3 [&_hr]:border-t " +
     "[&_li:has(>input[data-markdown-task],>:is(p,div)>input[data-markdown-task])]:relative [&_li:has(>input[data-markdown-task],>:is(p,div)>input[data-markdown-task])]:min-h-[1lh] [&_li:has(>input[data-markdown-task],>:is(p,div)>input[data-markdown-task])]:list-none " +
     "[&_li:has(>input[data-markdown-task])>p:first-of-type]:inline " +
     "[&_table]:text-left [&_:is(td,th)]:border [&_:is(td,th)]:px-2",

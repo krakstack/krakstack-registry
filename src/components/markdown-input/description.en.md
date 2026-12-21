@@ -4,13 +4,15 @@ Edit formatted text directly in React or Effect UI HTML. Pass the current Markdo
 
 ## Editing
 
-The editor supports headings, quotes, dividers, fenced code blocks, links, ordered and unordered lists, and task lists. Select text to open the formatting toolbar for bold, italic, strikethrough, inline code, and links. Pasted text keeps its words and line breaks without importing formatting from other applications. Undo and redo use the browser’s editing history.
+The editor supports headings, quotes, dividers, fenced code blocks, links, ordered and unordered lists, and task lists. Select text to open the formatting toolbar for bold, italic, strikethrough, inline code, and links. Copying a selection preserves its formatting as Markdown. Paste supported Markdown to format it automatically, or paste a list from a web page to keep its list structure and checkboxes. Unsupported Markdown and text pasted into code stay literal. Undo and redo use the browser’s editing history.
 
 Use the main toolbar for undo and redo, paragraph text, headings H1–H3, lists, task lists, quotes, fenced code blocks, and dividers.
 
+Press Tab to nest a list item under the previous item, or Shift+Tab to move it up one level. The toolbar’s **Indent list item** and **Outdent list item** buttons do the same. Select adjacent items in the same list to move them together. When an item can’t move, Tab and Shift+Tab move focus as usual.
+
 ### Typing shortcuts
 
-At the start of a paragraph, type a marker followed by a space. The code block and divider shortcuts require an empty paragraph.
+Type `---` on an empty line to insert a divider immediately. For the other shortcuts, type the marker at the start of a paragraph followed by a space. The code block and divider shortcuts require an empty paragraph.
 
 | Marker                          | Result              |
 | ------------------------------- | ------------------- |

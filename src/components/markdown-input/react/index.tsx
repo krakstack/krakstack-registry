@@ -21,6 +21,8 @@ import {
   Italic,
   Link2,
   List,
+  ListIndentDecrease,
+  ListIndentIncrease,
   ListOrdered,
   ListTodo,
   Minus,
@@ -44,6 +46,7 @@ import {
   formatEnabled,
   markdownCodeLanguages,
   markdownHeadingLabels,
+  markdownFormatUnavailable,
   markdownInputMessages,
   markdownInlineTools,
   markdownInsertionMenu,
@@ -80,6 +83,8 @@ const icons = {
   bulletList: List,
   numberedList: ListOrdered,
   taskList: ListTodo,
+  indentList: ListIndentIncrease,
+  outdentList: ListIndentDecrease,
   quote: TextQuote,
   codeBlock: SquareCode,
   divider: Minus,
@@ -122,7 +127,6 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
     link,
     marks,
     heading,
-    history,
     slashHint,
     codeBlocks,
   } = model;
@@ -193,10 +197,7 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
             : undefined
         }
         className={classes.pressedFormat}
-        disabled={
-          !editable ||
-          ((format === "undo" || format === "redo") && !history[format])
-        }
+        disabled={!editable || markdownFormatUnavailable(model, format)}
         onPointerDown={(event) => event.preventDefault()}
         onClick={() => send(Message.Format({ format }))}
       >

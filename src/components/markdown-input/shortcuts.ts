@@ -7,7 +7,7 @@ type BlockShortcut =
 export const readTaskMarker = (marker: string): boolean | undefined =>
   /^\[[ xX\u00a0]?\]$/.test(marker) ? /^\[[xX]\]$/.test(marker) : undefined;
 
-// These rules receive the text before the triggering space.
+// These rules receive the complete marker, without its optional trailing space.
 const blockShortcuts = [
   (marker) =>
     /^#{1,6}$/.test(marker)

@@ -28,23 +28,18 @@ it.effect("replays editor events without emitting unchanged Markdown", () =>
     play.root.send(Message.CompositionStarted());
     play.root.send(Message.Format({ format: "bold" }));
     play.root.send(
-      Message.SurfaceEdited({
-        edit: { _tag: "Input", inputType: "insertCompositionText" },
+      Message.Input({
+        inputType: "insertCompositionText",
         value: "Draft composition",
       }),
     );
     play.root.send(Message.CompositionEnded());
-    play.root.send(
-      Message.SurfaceEdited({
-        edit: { _tag: "ListReturned", result: "exited" },
-      }),
-    );
+    play.root.send(Message.ListReturned({ result: "exited" }));
     yield* play.expect(input).toExist();
     expect(play.root.emitted).toEqual([]);
 
     play.root.send(
-      Message.SurfaceEdited({
-        edit: { _tag: "HardBreakInserted" },
+      Message.HardBreakInserted({
         value: "- First\\\n  Second",
       }),
     );

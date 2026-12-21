@@ -4,13 +4,15 @@ Modifiez directement le texte mis en forme dans React ou Effect UI HTML. Fournis
 
 ## Modification
 
-L’éditeur prend en charge les titres, les citations, les séparateurs, les blocs de code, les liens, les listes à puces et numérotées ainsi que les listes de tâches. Sélectionnez du texte pour afficher la barre de mise en forme et appliquer le gras, l’italique, le texte barré, le code en ligne ou un lien. Le collage conserve le texte et les sauts de ligne sans importer la mise en forme d’autres applications. Les actions Annuler et Rétablir utilisent l’historique du navigateur.
+L’éditeur prend en charge les titres, les citations, les séparateurs, les blocs de code, les liens, les listes à puces et numérotées ainsi que les listes de tâches. Sélectionnez du texte pour afficher la barre de mise en forme et appliquer le gras, l’italique, le texte barré, le code en ligne ou un lien. La copie d’une sélection conserve sa mise en forme en Markdown. Collez du Markdown pris en charge pour le mettre en forme automatiquement, ou collez une liste depuis une page web pour conserver sa structure et ses cases à cocher. Le Markdown non pris en charge et le texte collé dans du code restent tels quels. Les actions Annuler et Rétablir utilisent l’historique du navigateur.
 
 La barre d’outils principale permet d’annuler ou de rétablir une modification et d’appliquer des paragraphes, des titres H1 à H3, des listes, des listes de tâches, des citations, des blocs de code et des séparateurs.
 
+Appuyez sur Tab pour imbriquer un élément de liste sous l’élément précédent, ou sur Maj+Tab pour le remonter d’un niveau. Les boutons **Augmenter le retrait de l’élément** et **Réduire le retrait de l’élément** font de même. Sélectionnez des éléments consécutifs d’une même liste pour les déplacer ensemble. Quand le déplacement est impossible, Tab et Maj+Tab déplacent le focus comme d’habitude.
+
 ### Raccourcis de saisie
 
-Au début d’un paragraphe, tapez un marqueur suivi d’une espace. Les raccourcis de bloc de code et de séparateur nécessitent un paragraphe vide.
+Tapez `---` sur une ligne vide pour insérer immédiatement un séparateur. Pour les autres raccourcis, tapez le marqueur au début d’un paragraphe, suivi d’une espace. Les raccourcis de bloc de code et de séparateur nécessitent un paragraphe vide.
 
 | Marqueur                       | Résultat              |
 | ------------------------------ | --------------------- |

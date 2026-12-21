@@ -13,6 +13,8 @@ import {
   Italic,
   Link2,
   List,
+  ListIndentDecrease,
+  ListIndentIncrease,
   ListOrdered,
   ListTodo,
   Minus,
@@ -37,6 +39,7 @@ import {
   formatEnabled,
   markdownCodeLanguages,
   markdownHeadingLabels,
+  markdownFormatUnavailable,
   markdownInputBehaviours,
   markdownInputMessages,
   markdownInputOptions,
@@ -111,6 +114,8 @@ const icons = {
   bulletList: List,
   numberedList: ListOrdered,
   taskList: ListTodo,
+  indentList: ListIndentIncrease,
+  outdentList: ListIndentDecrease,
   quote: TextQuote,
   codeBlock: SquareCode,
   divider: Minus,
@@ -149,16 +154,8 @@ export const MarkdownInput = Html.component({
     const ready = model.supported !== null;
     const notice = h.id("unsupported");
     const menuId = h.id("blocks");
-    const {
-      tools,
-      active,
-      link,
-      marks,
-      heading,
-      history,
-      slashHint,
-      codeBlocks,
-    } = model;
+    const { tools, active, link, marks, heading, slashHint, codeBlocks } =
+      model;
     const menu = editable
       ? markdownInsertionMenu(tools, features, hasVariables)
       : undefined;
@@ -179,9 +176,7 @@ export const MarkdownInput = Html.component({
         class: classes.pressedFormat,
         props: {
           type: "button",
-          disabled:
-            !editable ||
-            ((format === "undo" || format === "redo") && !history[format]),
+          disabled: !editable || markdownFormatUnavailable(model, format),
         },
         onPress: Message.Format({ format }),
       })

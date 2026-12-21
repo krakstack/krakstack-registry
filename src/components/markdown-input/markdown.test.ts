@@ -146,6 +146,27 @@ describe("Markdown input", () => {
     expect(parseEditorMarkdown(value).supported).toBe(true);
   });
 
+  it("keeps child lists nested under empty list items and tasks", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML =
+      "<ul><li><br><ul><li>Child</li></ul></li>" +
+      '<li><input type="checkbox" data-markdown-task checked><ol><li>Nested task detail</li></ol></li></ul>';
+    const value = serializeBlocks(editor);
+    expect(value).toBe("-\n  - Child\n- [x] &nbsp;\n  1. Nested task detail");
+    expect(parseEditorMarkdown(value).document.blocks).toMatchObject([
+      {
+        _tag: "List",
+        items: [
+          { blocks: [{ _tag: "List" }] },
+          {
+            checked: { _tag: "Some", value: true },
+            blocks: [{ _tag: "Paragraph" }, { _tag: "List" }],
+          },
+        ],
+      },
+    ]);
+  });
+
   it("keeps hard breaks within a list item and omits its trailing caret line", () => {
     const editor = document.createElement("div");
     editor.innerHTML = "<ul><li>One<br>Two<br><br></li></ul>";

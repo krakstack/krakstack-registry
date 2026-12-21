@@ -175,10 +175,13 @@ const serializeList = (list: HTMLElement): string => {
           ? `[${task.checked ? "x" : " "}] `
           : "";
       const [first = "", ...lines] = serializeBlocks(item).split("\n");
+      // A child list needs its own indented line even when the parent is empty.
+      const startsWithList = /^(?:-|\d+\.)(?: |$)/.test(first);
+      const label = startsWithList ? "" : first;
       return [
         // Task markers need content to round-trip as checkboxes.
-        `${marker}${checkbox}${first || (checkbox ? "&nbsp;" : "")}`.trimEnd(),
-        ...lines.map((line) =>
+        `${marker}${checkbox}${label || (checkbox ? "&nbsp;" : "")}`.trimEnd(),
+        ...(startsWithList ? [first, ...lines] : lines).map((line) =>
           line ? `${" ".repeat(marker.length)}${line}` : "",
         ),
       ].join("\n");

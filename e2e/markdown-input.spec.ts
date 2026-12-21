@@ -6,6 +6,23 @@ const layoutButton = (demo: Locator, name: "Standard" | "Compact") =>
     .getByRole("group", { name: "Editor layout" })
     .getByRole("button", { name, exact: true });
 
+const pasteMarkdown = (input: Locator, text: string, html = "") =>
+  input.evaluate(
+    (editor, { text, html }) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", text);
+      clipboardData.setData("text/html", html);
+      editor.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData,
+        }),
+      );
+    },
+    { text, html },
+  );
+
 for (const platform of ["React", "Effect UI HTML"]) {
   test.describe(`${platform} mobile editing`, () => {
     const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } =
@@ -681,6 +698,87 @@ for (const platform of ["React", "Effect UI HTML"]) {
     await expect(page.locator("[id=description]")).toHaveCount(1);
   });
 
+  test(`${platform} continues typing below a toolbar divider`, async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/en/docs/markdown-input`);
+    const tabs = page.locator("[data-markdown-preview-tabs]");
+    await tabs.getByRole("tab", { name: platform, exact: true }).click();
+    const demo = tabs.getByRole("tabpanel", { name: platform, exact: true });
+    const input = demo.getByRole("textbox", { name: "Document", exact: true });
+    const source = demo.locator("figure pre");
+    await expect(input).toBeEditable();
+    await input.fill("Example");
+    await demo.getByRole("button", { name: "Paragraph", exact: true }).click();
+    await input.press("End");
+    await demo.getByRole("button", { name: "Divider", exact: true }).click();
+    const divider = input.getByRole("separator");
+    await expect(divider).toHaveAttribute("contenteditable", "false");
+    await page.keyboard.insertText("After the divider");
+    await expect(source).toHaveText("Example\n\n---\n\nAfter the divider");
+    const after = input.getByText("After the divider", { exact: true });
+    await expect(after).toHaveJSProperty("tagName", "P");
+    const [ruleBounds, paragraphBounds] = await Promise.all([
+      divider.boundingBox(),
+      after.boundingBox(),
+    ]);
+    expect(paragraphBounds?.y).toBeGreaterThan(
+      ruleBounds ? ruleBounds.y + ruleBounds.height : Infinity,
+    );
+  });
+
+  test(`${platform} converts divider and list shortcuts as soon as the marker is complete`, async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/en/docs/markdown-input`);
+    const tabs = page.locator("[data-markdown-preview-tabs]");
+    await tabs.getByRole("tab", { name: platform, exact: true }).click();
+    const demo = tabs.getByRole("tabpanel", { name: platform, exact: true });
+    const input = demo.getByRole("textbox", { name: "Document", exact: true });
+    const source = demo.locator("figure pre");
+    const paragraph = demo.getByRole("button", {
+      name: "Paragraph",
+      exact: true,
+    });
+    await expect(input).toBeEditable();
+    await input.fill("Example");
+    await paragraph.click();
+    await input.press("End");
+    await page.keyboard.type(" ---");
+    await expect(input.getByRole("separator")).toHaveCount(0);
+    await input.press("Enter");
+    await page.keyboard.type("---");
+    await expect(input.getByRole("separator")).toBeVisible();
+    await page.keyboard.insertText("Below");
+    await expect(source).toHaveText("Example ---\n\n---\n\nBelow");
+
+    for (const typeMarker of [
+      async () => {
+        await page.keyboard.type("-");
+        await expect(input.getByText("-", { exact: true })).toBeVisible();
+        await expect(input.getByRole("listitem")).toHaveCount(0);
+        await page.keyboard.press("Space");
+      },
+      () => page.keyboard.insertText("- "),
+    ]) {
+      await demo
+        .getByRole("button", { name: "Reset document", exact: true })
+        .click();
+      await expect(
+        input.getByRole("heading", { name: "A short note" }),
+      ).toBeVisible();
+      await input.press("ControlOrMeta+a");
+      await page.keyboard.insertText("List heading");
+      await paragraph.click();
+      await input.press("End");
+      await input.press("Enter");
+      await typeMarker();
+      await expect(input.getByRole("listitem")).toHaveCount(1);
+      await page.keyboard.insertText("List item");
+      await expect(source).toHaveText("List heading\n\n- List item");
+    }
+  });
+
   test(`${platform} turns a populated paragraph into a list without changing its formatting`, async ({
     page,
   }) => {
@@ -1062,11 +1160,11 @@ for (const platform of ["React", "Effect UI HTML"]) {
         }),
       );
     });
-    await expect(input).toHaveText("Example *literal*");
+    await expect(input).toHaveText("Example literal");
     await expect(input.locator("b, strong")).toHaveCount(0);
-    await expect(source).toHaveText("Example \\*literal\\*");
+    await expect(source).toHaveText("Example *literal*");
     await page.keyboard.type("123");
-    await expect(input).toHaveText("Example *literal*123");
+    await expect(input).toHaveText("Example literal123");
 
     await input.fill("command");
     await input.press("End");
@@ -1145,6 +1243,160 @@ for (const platform of ["React", "Effect UI HTML"]) {
     await expect(source).toHaveText(
       "Notes - plain text\n\n- First item\n\n## Section\n\n1. Step one\n\nStill on this line\n\nNew paragraph",
     );
+  });
+
+  test(`${platform} copies and pastes formatted lists and tasks`, async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/en/docs/markdown-input`);
+    const tabs = page.locator("[data-markdown-preview-tabs]");
+    await tabs.getByRole("tab", { name: platform, exact: true }).click();
+    const demo = tabs.getByRole("tabpanel", { name: platform, exact: true });
+    const input = demo.getByRole("textbox", { name: "Document", exact: true });
+    const source = demo.locator("figure pre");
+    const markdown =
+      "## Plan\n\n3. First\n4. Second\n\n- [x] Done\n- [ ] **Next**";
+    await expect(input).toBeEditable();
+    const original = await source.textContent();
+    await input.press("ControlOrMeta+a");
+    await pasteMarkdown(input, markdown);
+    await expect(input.getByRole("heading", { name: "Plan" })).toBeVisible();
+    await expect(input.getByRole("listitem")).toHaveCount(4);
+    await expect(input.getByRole("checkbox").first()).toBeChecked();
+    await expect(input.getByRole("checkbox").last()).not.toBeChecked();
+    await expect(source).toHaveText(markdown);
+
+    const tasks = input.getByRole("listitem");
+    const copied = await tasks.nth(2).evaluate((first) => {
+      const last = first.nextElementSibling;
+      if (!last) throw new Error("Missing second task");
+      const selection = getSelection();
+      selection?.setBaseAndExtent(first, 1, last, last.childNodes.length);
+      const clipboardData = new DataTransfer();
+      first.dispatchEvent(
+        new ClipboardEvent("copy", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData,
+        }),
+      );
+      return clipboardData.getData("text/plain");
+    });
+    expect(copied).toBe("- [x] Done\n- [ ] **Next**");
+    await input.press("ControlOrMeta+a");
+    await pasteMarkdown(input, copied);
+    await expect(source).toHaveText(copied);
+    await expect(input.getByRole("checkbox").first()).toBeChecked();
+
+    await demo
+      .getByRole("button", { name: "Reset document", exact: true })
+      .click();
+    await expect(
+      input.getByRole("heading", { name: "A short note" }),
+    ).toBeVisible();
+    await input.press("ControlOrMeta+a");
+    await pasteMarkdown(
+      input,
+      "Packed\nShip",
+      '<ul><li><input type="checkbox" checked>Packed</li><li><input type="checkbox">Ship</li></ul>',
+    );
+    await expect(source).toHaveText("- [x] Packed\n- [ ] Ship");
+    await expect(input.getByRole("checkbox").last()).not.toBeChecked();
+    await input.press("ControlOrMeta+z");
+    await expect(source).toHaveText(original ?? "");
+    await input.press("ControlOrMeta+Shift+z");
+    await expect(source).toHaveText("- [x] Packed\n- [ ] Ship");
+
+    await input.press("ControlOrMeta+a");
+    await pasteMarkdown(input, "3. First\n4. Second");
+    const second = input.getByText("Second", { exact: true });
+    await second.evaluate((item) =>
+      getSelection()?.collapse(item.firstChild, 3),
+    );
+    await pasteMarkdown(input, "- Inserted");
+    await expect(source).toHaveText("3. First\n4. Sec\n\n- Inserted\n\n4. ond");
+  });
+
+  test(`${platform} nests list items with keyboard and toolbar actions`, async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/en/docs/markdown-input`);
+    const tabs = page.locator("[data-markdown-preview-tabs]");
+    await tabs.getByRole("tab", { name: platform, exact: true }).click();
+    const demo = tabs.getByRole("tabpanel", { name: platform, exact: true });
+    const input = demo.getByRole("textbox", { name: "Document", exact: true });
+    const toolbar = demo.getByRole("group", { name: "Text formatting" });
+    const indent = toolbar.getByRole("button", { name: "Indent list item" });
+    const outdent = toolbar.getByRole("button", { name: "Outdent list item" });
+    const source = demo.locator("figure pre");
+    const caret = (label: string, offset: number) =>
+      input.getByText(label, { exact: true }).evaluate((element, offset) => {
+        const text = document
+          .createTreeWalker(element, NodeFilter.SHOW_TEXT)
+          .nextNode();
+        if (text) getSelection()?.collapse(text, offset);
+      }, offset);
+
+    await expect(input).toBeEditable();
+    await input.focus();
+    await caret("Write in the editor", 0);
+    await expect(indent).toBeDisabled();
+    await expect(outdent).toBeDisabled();
+    await input.press("Tab");
+    await expect(input).not.toBeFocused();
+    await input.focus();
+    await caret("Copy the Markdown below", 4);
+    await expect(indent).toBeEnabled();
+    const editorHeight = () =>
+      input.evaluate((editor) => editor.getBoundingClientRect().height);
+    const heightBeforeIndent = await editorHeight();
+    await input.press("Tab");
+    await expect(source).toContainText(
+      "- Write in the editor\n\n  - Copy the Markdown below",
+    );
+    await expect(outdent).toBeEnabled();
+    await expect.poll(editorHeight).toBeCloseTo(heightBeforeIndent, 0);
+    await page.keyboard.insertText("!");
+    await expect(source).toContainText("  - Copy! the Markdown below");
+    await input.press("Shift+Tab");
+    await expect(source).toContainText(
+      "- Write in the editor\n- Copy! the Markdown below",
+    );
+    await expect(outdent).toBeDisabled();
+
+    await input.press("ControlOrMeta+a");
+    await pasteMarkdown(input, "- [ ] Parent\n- [x] **Done**\n- [ ] Next");
+    await expect(input.getByRole("checkbox")).toHaveCount(3);
+    await caret("Done", 2);
+    await indent.click();
+    await expect(source).toHaveText(
+      "- [ ] Parent\n\n  - [x] **Done**\n- [ ] Next",
+    );
+    await expect(input.getByRole("checkbox").nth(1)).toBeChecked();
+    await outdent.click();
+    await expect(source).toHaveText("- [ ] Parent\n- [x] **Done**\n- [ ] Next");
+
+    await input.press("ControlOrMeta+a");
+    await pasteMarkdown(input, "3. First\n4. Second\n5. Third");
+    await expect(source).toHaveText("3. First\n4. Second\n5. Third");
+    await input.getByText("Second", { exact: true }).evaluate((second) => {
+      const third = second.nextElementSibling;
+      if (third)
+        getSelection()?.setBaseAndExtent(
+          second,
+          0,
+          third,
+          third.childNodes.length,
+        );
+    });
+    await indent.click();
+    await expect(source).toHaveText("3. First\n\n   1. Second\n   2. Third");
+    await caret("Second", 3);
+    await input.press("Shift+Tab");
+    await expect(source).toHaveText("3. First\n4. Second\n\n   2. Third");
+    await caret("Third", 3);
+    await outdent.click();
+    await expect(source).toHaveText("3. First\n4. Second\n5. Third");
   });
 
   test(`${platform} offers selection formatting and filtered slash actions`, async ({

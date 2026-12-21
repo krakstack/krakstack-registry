@@ -18,6 +18,8 @@ export const MarkdownFormat = Schema.Literals([
   "codeBlock",
   "divider",
   "taskList",
+  "indentList",
+  "outdentList",
   "undo",
   "redo",
 ]).annotate({ identifier: "MarkdownFormat" });
@@ -149,6 +151,8 @@ export const MarkdownInputPropsSchema = Schema.Struct({
       plainText: Schema.optional(Schema.String),
       divider: Schema.optional(Schema.String),
       taskList: Schema.optional(Schema.String),
+      indentList: Schema.optional(Schema.String),
+      outdentList: Schema.optional(Schema.String),
       selection: Schema.optional(Schema.String),
       slash: Schema.optional(Schema.String),
       empty: Schema.optional(Schema.String),
