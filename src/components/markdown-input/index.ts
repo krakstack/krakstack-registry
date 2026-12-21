@@ -195,6 +195,8 @@ const surfaceEdits = {
   },
   HardBreakInserted: editedValue,
   Pasted: editedValue,
+  Cut: editedValue,
+  CodeLanguageChanged: editedValue,
   TaskToggled: { checked: Schema.Boolean, ...editedValue },
   CompositionCommitted: editedValue,
 };
@@ -212,6 +214,7 @@ export const MarkdownInputMessage = UiSchema.TaggedEnum({
     marks: Schema.Array(MarkdownFormat),
     heading: ActiveHeading,
     listDepth: ListDepthAvailability,
+    textBlockBlocked: Schema.Boolean,
   },
   HistoryChanged: { history: HistoryAvailability },
   SlashHintChanged: { hint: SlashHint },
@@ -291,16 +294,38 @@ export const markdownToolbarGroups = (
 ) => {
   const toolbar = features?.toolbar;
   if (toolbar === false) return [];
+  const visibility = toolbar === true ? undefined : toolbar;
   const groups = [
-    { key: "history", formats: toolbarHistory },
-    { key: "headings", formats: toolbarHeadings },
-    { key: "inline", formats: [...inlineFormats, "link"] as const },
-    { key: "blocks", formats: [...toolbarBlocks, "indentList", "outdentList"] },
+    {
+      key: "history",
+      formats: visibility?.history === false ? [] : toolbarHistory,
+    },
+    {
+      key: "inline",
+      formats:
+        visibility?.inline === false
+          ? []
+          : ([...inlineFormats, "link"] as const),
+    },
+    {
+      key: "blocks",
+      formats: [
+        ...(visibility?.headings === false ? [] : toolbarHeadings),
+        ...(visibility?.blocks === false ? [] : toolbarBlocks),
+      ],
+    },
+    {
+      key: "listDepth",
+      formats:
+        visibility?.blocks === false
+          ? []
+          : (["indentList", "outdentList"] as const),
+    },
   ] as const;
   return groups.flatMap(({ key, formats }) => {
-    if (toolbar !== true && toolbar?.[key] === false) return [];
     const enabled = formats.filter((format) => formatEnabled(features, format));
-    return enabled.length || (key === "inline" && hasVariables)
+    return enabled.length ||
+      (key === "inline" && visibility?.inline !== false && hasVariables)
       ? [{ key, formats: enabled }]
       : [];
   });
@@ -359,6 +384,7 @@ export const markdownInputOptions = {
     heading: ActiveHeading,
     history: HistoryAvailability,
     listDepth: ListDepthAvailability,
+    textBlockBlocked: Schema.Boolean,
     slashHint: SlashHint,
     codeBlocks: CodeBlocks,
     active: Schema.Int,
@@ -381,7 +407,11 @@ const definition = Component.define(markdownInputOptions);
 
 type Model = typeof markdownInputOptions.model.Type;
 export const markdownFormatUnavailable = (
-  { history, listDepth }: Pick<Model, "history" | "listDepth">,
+  {
+    history,
+    listDepth,
+    textBlockBlocked,
+  }: Pick<Model, "history" | "listDepth" | "textBlockBlocked">,
   format: MarkdownFormat,
 ) => {
   switch (format) {
@@ -391,6 +421,12 @@ export const markdownFormatUnavailable = (
     case "indentList":
     case "outdentList":
       return !listDepth[format];
+    case "paragraph":
+    case "heading1":
+    case "heading2":
+    case "heading3":
+    case "quote":
+      return textBlockBlocked;
     default:
       return false;
   }
@@ -432,6 +468,7 @@ const update = (
         heading: null,
         history: emptyHistory,
         listDepth: emptyListDepth,
+        textBlockBlocked: false,
         slashHint: null,
         codeBlocks: [],
         link: null,
@@ -443,6 +480,8 @@ const update = (
     case "ListDepthChanged":
     case "HardBreakInserted":
     case "Pasted":
+    case "Cut":
+    case "CodeLanguageChanged":
     case "TaskToggled":
     case "CompositionCommitted":
       return $.props.disabled ||
@@ -493,6 +532,7 @@ const update = (
         marks: message.marks,
         heading: message.heading,
         listDepth: message.listDepth,
+        textBlockBlocked: message.textBlockBlocked,
       });
     case "HistoryChanged":
       return $.evolve({ history: message.history });
@@ -615,6 +655,7 @@ export const markdownInputBehaviours: MarkdownInputBehaviours = {
     heading: null,
     history: emptyHistory,
     listDepth: emptyListDepth,
+    textBlockBlocked: false,
     slashHint: null,
     codeBlocks: [],
     active: 0,

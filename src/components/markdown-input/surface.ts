@@ -157,6 +157,17 @@ const renderEditorDocument = (
       // Simple list items need inline children for native editing and Return.
       for (const paragraph of root?.querySelectorAll("li > p") ?? []) {
         const item = paragraph.parentElement;
+        // Markdown needs a paragraph on the task marker line before a heading.
+        if (
+          paragraph.textContent === "\u00a0" &&
+          paragraph.previousElementSibling?.matches(
+            "input[data-markdown-task]",
+          ) &&
+          paragraph.nextElementSibling?.matches(headings)
+        ) {
+          paragraph.remove();
+          continue;
+        }
         if (
           item &&
           Array.from(item.children).every(
@@ -174,14 +185,14 @@ const renderEditorDocument = (
 const browserCommands = {
   bold: ["bold"],
   italic: ["italic"],
-  paragraph: ["formatBlock", "p"],
-  heading1: ["formatBlock", "h1"],
-  heading2: ["formatBlock", "h2"],
-  heading3: ["formatBlock", "h3"],
+  paragraph: ["formatBlock", "p" as const],
+  heading1: ["formatBlock", "h1" as const],
+  heading2: ["formatBlock", "h2" as const],
+  heading3: ["formatBlock", "h3" as const],
   bulletList: ["insertUnorderedList"],
   numberedList: ["insertOrderedList"],
   strike: ["strikeThrough"],
-  quote: ["formatBlock", "blockquote"],
+  quote: ["formatBlock", "blockquote" as const],
   codeBlock: ["formatBlock", "pre"],
   undo: ["undo"],
   redo: ["redo"],
@@ -286,12 +297,31 @@ const contentsOf = (element: Element) => {
   return range;
 };
 
+const atDocumentEdge = (
+  root: Node,
+  node: Node,
+  offset: number,
+  end: boolean,
+) => {
+  const length = node instanceof Text ? node.length : node.childNodes.length;
+  if (offset !== (end ? length : 0)) return false;
+  for (
+    let child = node;
+    child !== root && child.parentNode;
+    child = child.parentNode
+  ) {
+    if (end ? child.nextSibling : child.previousSibling) return false;
+  }
+  return true;
+};
+
 // Range cloning trims list children without updating the start number or
 // including a task's checkbox when the range begins inside its text.
 const restoreListStart = (
   fragment: ParentNode,
   position: Node,
   trimEmptyItem = false,
+  liftAncestors = 0,
 ) => {
   const originals: Element[] = [];
   for (
@@ -311,12 +341,18 @@ const restoreListStart = (
 
     const empty =
       trimEmptyItem && !item.textContent && !item.querySelector("li,hr,pre");
+    const lift = depth < liftAncestors;
     if (copy instanceof HTMLOListElement && list instanceof HTMLOListElement)
       copy.start =
         list.start +
         Array.from(list.children).indexOf(original) +
-        Number(empty);
-    if (empty) {
+        Number(empty || lift);
+    if (lift) {
+      // The ancestor's label and checkbox stay before the converted item.
+      item.querySelector(taskItemCheckbox)?.remove();
+      copy.before(...item.childNodes);
+    }
+    if (empty || lift) {
       item.remove();
       if (!copy.firstElementChild) copy.remove();
     } else {
@@ -849,8 +885,14 @@ const unlistedLine = "data-markdown-unlisted";
 const clearEditBoundaries = (editor: HTMLDivElement) => {
   for (const boundary of editor.querySelectorAll(`[${editBoundary}]`))
     boundary.remove();
-  editor.querySelector(`[${editedList}]`)?.removeAttribute(editedList);
+  for (const list of editor.querySelectorAll(`[${editedList}]`))
+    list.removeAttribute(editedList);
 };
+
+// Gecko preserves the block structure without sentinels. Removing inserted
+// sentinels there leaves native undo holding nodes that are no longer attached.
+const needsEditBoundaries = (editor: HTMLDivElement) =>
+  !editor.ownerDocument.defaultView?.navigator.userAgent.includes("Firefox/");
 
 const replaceBlocks = (
   selection: Selection,
@@ -891,15 +933,21 @@ const pasteBlocks = (
   editor: HTMLDivElement,
   selection: Selection,
   html: string,
+  { trailingParagraph = false, liftListAncestors = 0 } = {},
 ) => {
   const caret = selection.getRangeAt(0);
+  const needsBoundaries = needsEditBoundaries(editor);
+  // Firefox adds its own caret break to an inserted empty paragraph.
+  const content = trailingParagraph
+    ? `${html}${needsBoundaries ? "<p><br></p>" : "<p></p>"}`
+    : html;
   const blocks = Array.from(editor.childNodes).filter((child) =>
     caret.intersectsNode(child),
   );
   const first = blocks[0];
   const last = blocks.at(-1);
   if (!first || !last)
-    return editor.ownerDocument.execCommand("insertHTML", false, html);
+    return editor.ownerDocument.execCommand("insertHTML", false, content);
 
   const replacement = editor.ownerDocument.createRange();
   replacement.setStartBefore(first);
@@ -910,25 +958,52 @@ const pasteBlocks = (
   after.setStart(caret.endContainer, caret.endOffset);
   const fragmentMarkup = (range: Range, suffix = false) => {
     const fragment = range.cloneContents();
-    if (suffix) restoreListStart(fragment, range.startContainer, true);
+    if (suffix) {
+      const start = range.startContainer;
+      const followingItem =
+        start instanceof Element && start.matches("ul,ol")
+          ? start.childNodes[range.startOffset]
+          : undefined;
+      restoreListStart(
+        fragment,
+        followingItem ?? start,
+        !followingItem,
+        liftListAncestors,
+      );
+    }
     if (!fragment.textContent && !fragment.querySelector("br,hr,pre,input"))
       return "";
     const container = editor.ownerDocument.createElement("div");
     container.append(fragment);
     return container.innerHTML;
   };
-  const boundary = `<hr ${editBoundary}>`;
+  const boundary = needsBoundaries ? `<hr ${editBoundary}>` : "";
+  const prefix =
+    first.contains(caret.startContainer) &&
+    atDocumentEdge(first, caret.startContainer, caret.startOffset, false)
+      ? ""
+      : fragmentMarkup(before);
+  const suffix =
+    last.contains(caret.endContainer) &&
+    atDocumentEdge(last, caret.endContainer, caret.endOffset, true)
+      ? ""
+      : fragmentMarkup(after, true);
   const inserted = replaceBlocks(
     selection,
     replacement,
     blocks,
-    `${fragmentMarkup(before)}${boundary}${html}${boundary}${fragmentMarkup(after, true)}`,
+    `${prefix}${boundary}${content}${boundary}${suffix}`,
     caret,
   );
   if (inserted) {
     const boundaries = editor.querySelectorAll(`[${editBoundary}]`);
     const end = boundaries.item(boundaries.length - 1);
-    if (end?.parentNode)
+    if (
+      trailingParagraph &&
+      end?.previousSibling instanceof HTMLParagraphElement
+    )
+      selection.collapse(end.previousSibling, 0);
+    else if (end?.parentNode)
       selection.collapse(
         end.parentNode,
         Array.from(end.parentNode.childNodes).indexOf(end),
@@ -949,47 +1024,100 @@ const outermostList = (editor: HTMLDivElement, list: HTMLElement) => {
   return outer;
 };
 
-const adjacentLists = (list: HTMLElement) => {
-  const lists = [list];
+const adjacentBlocks = (block: HTMLElement, selector: string) => {
+  const blocks = [block];
   for (
-    let sibling = list.previousSibling;
-    sibling instanceof HTMLElement && sibling.matches("ul,ol");
+    let sibling = block.previousSibling;
+    sibling instanceof HTMLElement && sibling.matches(selector);
     sibling = sibling.previousSibling
   )
-    lists.unshift(sibling);
+    blocks.unshift(sibling);
   for (
-    let sibling = list.nextSibling;
-    sibling instanceof HTMLElement && sibling.matches("ul,ol");
+    let sibling = block.nextSibling;
+    sibling instanceof HTMLElement && sibling.matches(selector);
     sibling = sibling.nextSibling
   )
-    lists.push(sibling);
-  return lists;
+    blocks.push(sibling);
+  return blocks;
+};
+
+const editorBlock = (editor: HTMLDivElement, descendant: HTMLElement) => {
+  let block = descendant;
+  while (block.parentElement && block.parentElement !== editor)
+    block = block.parentElement;
+  return block;
 };
 
 type ListDepthFormat = "indentList" | "outdentList";
 
 const selectedListItems = (editor: HTMLDivElement, range: Range) => {
-  const first = closest(range.startContainer, "li");
-  const last = closest(range.endContainer, "li");
+  const itemAt = (container: Node, offset: number, end: boolean) => {
+    if (!range.collapsed && container instanceof Element) {
+      const child = container.childNodes[end ? offset - 1 : offset];
+      if (child instanceof Element) {
+        if (container.matches("ul,ol") && child.matches("li")) return child;
+        if (container === editor && child.matches("ul,ol"))
+          return end ? child.lastElementChild : child.firstElementChild;
+      }
+    }
+    return closest(container, "li");
+  };
+  const first = itemAt(range.startContainer, range.startOffset, false);
+  const last = itemAt(range.endContainer, range.endOffset, true);
   const list = first?.parentElement;
+  const endList = last?.parentElement;
   if (
     !first ||
     !last ||
+    !endList ||
     !list?.matches("ul,ol") ||
-    last.parentElement !== list ||
     !editor.contains(list) ||
     closest(range.startContainer, "pre") ||
     closest(range.endContainer, "pre")
   )
     return undefined;
-  return { first, last, list };
+  const siblings = list.matches("ul") ? adjacentBlocks(list, "ul") : [list];
+  const endIndex = siblings.indexOf(endList);
+  if (endIndex < siblings.indexOf(list)) return undefined;
+  return {
+    first,
+    last,
+    list,
+    endList,
+    selectedLists: siblings.slice(siblings.indexOf(list), endIndex + 1),
+    firstIndex: Array.from(list.children).indexOf(first),
+    lastIndex: Array.from(endList.children).indexOf(last),
+  };
 };
+
+const listSelectionItems = (
+  lists: ReadonlyArray<Element>,
+  firstIndex: number,
+  lastIndex: number,
+) =>
+  lists.flatMap((list, index) =>
+    Array.from(list.children).slice(
+      index === 0 ? firstIndex : 0,
+      index === lists.length - 1 ? lastIndex + 1 : undefined,
+    ),
+  );
 
 const parentListItem = (list: Element) => {
   const parent = list.parentElement;
   return parent?.matches("li") && parent.parentElement?.matches("ul,ol")
     ? parent
     : undefined;
+};
+
+const previousListItem = (item: Element) => {
+  const list = item.parentElement;
+  const previousList = list?.previousElementSibling;
+  const previous =
+    item.previousElementSibling ??
+    (list?.matches("ul") && previousList?.matches("ul")
+      ? previousList.lastElementChild
+      : null);
+  return previous?.matches("li") ? previous : undefined;
 };
 
 const nodePath = (root: Node, child: Node) => {
@@ -1010,6 +1138,104 @@ const nodePath = (root: Node, child: Node) => {
 const nodeAtPath = (root: Node, path: readonly number[]) =>
   path.reduce<Node>((node, index) => node.childNodes[index] ?? node, root);
 
+const replaceEditedList = (
+  editor: HTMLDivElement,
+  selection: Selection,
+  lists: ReadonlyArray<HTMLElement>,
+  fragment: HTMLElement,
+  caret: Range,
+  from: { node: Node; offset: number },
+  to: { node: Node; offset: number },
+) => {
+  const roots = Array.from(fragment.children);
+  const firstRoot = roots.find((root) => root.contains(from.node));
+  const lastRoot = roots.find((root) => root.contains(to.node));
+  if (!firstRoot || !lastRoot) return false;
+  const startPath = nodePath(firstRoot, from.node);
+  const endPath = nodePath(lastRoot, to.node);
+  const backward =
+    selection.anchorNode === caret.endContainer &&
+    selection.anchorOffset === caret.endOffset;
+  firstRoot.setAttribute(editedList, "start");
+  if (lastRoot !== firstRoot) lastRoot.setAttribute(editedList, "end");
+  const replacement = editor.ownerDocument.createRange();
+  replacement.setStartBefore(lists[0]);
+  replacement.setEndAfter(lists[lists.length - 1]);
+  const boundary = needsEditBoundaries(editor) ? `<hr ${editBoundary}>` : "";
+  if (
+    !replaceBlocks(
+      selection,
+      replacement,
+      lists,
+      `${boundary}${fragment.innerHTML}${boundary}`,
+      caret,
+    )
+  )
+    return false;
+  const firstInserted = editor.querySelector(`[${editedList}="start"]`);
+  const lastInserted =
+    firstRoot === lastRoot
+      ? firstInserted
+      : editor.querySelector(`[${editedList}="end"]`);
+  if (firstInserted && lastInserted) {
+    const start = nodeAtPath(firstInserted, startPath);
+    const end = nodeAtPath(lastInserted, endPath);
+    const offset = (node: Node, index: number) =>
+      Math.min(
+        index,
+        node instanceof Text ? node.length : node.childNodes.length,
+      );
+    const startOffset = offset(start, from.offset);
+    const endOffset = offset(end, to.offset);
+    if (backward)
+      selection.setBaseAndExtent(end, endOffset, start, startOffset);
+    else selection.setBaseAndExtent(start, startOffset, end, endOffset);
+  }
+  clearEditBoundaries(editor);
+  return true;
+};
+
+const cloneListSelection = (
+  editor: HTMLDivElement,
+  caret: Range,
+  selected: NonNullable<ReturnType<typeof selectedListItems>>,
+) => {
+  const { first, last, list, selectedLists, firstIndex, lastIndex } = selected;
+  const outer = editorBlock(editor, list);
+  const lists = adjacentBlocks(
+    outer,
+    outer.matches("ul,ol") ? "ul,ol" : outer.localName,
+  );
+  const copies = lists.map((element) => element.cloneNode(true));
+  const fragment = editor.ownerDocument.createElement("div");
+  fragment.append(...copies);
+  const copiedLists = selectedLists
+    .map((list) => {
+      const root = editorBlock(editor, list);
+      return nodeAtPath(copies[lists.indexOf(root)], nodePath(root, list));
+    })
+    .filter((list): list is Element => list instanceof Element);
+  if (copiedLists.length !== selectedLists.length) return undefined;
+  const items = listSelectionItems(copiedLists, firstIndex, lastIndex);
+  const firstItem = items[0];
+  const lastItem = items[items.length - 1];
+  if (!firstItem || !lastItem) return undefined;
+  const from = first.contains(caret.startContainer)
+    ? {
+        node: nodeAtPath(firstItem, nodePath(first, caret.startContainer)),
+        offset: caret.startOffset,
+      }
+    : { node: firstItem, offset: 0 };
+  const to = last.contains(caret.endContainer)
+    ? {
+        node: nodeAtPath(lastItem, nodePath(last, caret.endContainer)),
+        offset: caret.endOffset,
+      }
+    : { node: lastItem, offset: lastItem.childNodes.length };
+
+  return { lists, fragment, copiedLists, items, from, to };
+};
+
 const changeListDepth = (
   editor: HTMLDivElement,
   selection: Selection,
@@ -1018,30 +1244,16 @@ const changeListDepth = (
   const caret = selection.getRangeAt(0);
   const selected = selectedListItems(editor, caret);
   if (!selected) return false;
-  const { first, last, list } = selected;
-  const outer = outermostList(editor, list);
-  const lists = adjacentLists(outer);
-  const copies = lists.map((element) => element.cloneNode(true));
-  const copy = copies[lists.indexOf(outer)];
-  if (!(copy instanceof Element)) return false;
-  const copiedList = nodeAtPath(copy, nodePath(outer, list));
-  if (!(copiedList instanceof Element)) return false;
-  const children = Array.from(list.children);
-  const firstIndex = children.indexOf(first);
-  const lastIndex = children.indexOf(last);
-  const items = Array.from(copiedList.children).slice(
-    firstIndex,
-    lastIndex + 1,
-  );
-  const start = nodeAtPath(items[0], nodePath(first, caret.startContainer));
-  const end = nodeAtPath(
-    items[items.length - 1],
-    nodePath(last, caret.endContainer),
-  );
+  const { list, endList, lastIndex } = selected;
+  if (format === "outdentList" && list !== endList) return false;
+  const edit = cloneListSelection(editor, caret, selected);
+  if (!edit) return false;
+  const { lists, fragment, copiedLists, items, from, to } = edit;
+  const [copiedList] = copiedLists;
 
   if (format === "indentList") {
-    const previous = items[0].previousElementSibling;
-    if (!previous?.matches("li")) return false;
+    const previous = previousListItem(items[0]);
+    if (!previous) return false;
     const child = previous.lastElementChild;
     const nested =
       child?.tagName === copiedList.tagName
@@ -1049,6 +1261,7 @@ const changeListDepth = (
         : copiedList.ownerDocument.createElement(copiedList.localName);
     nested.append(...items);
     previous.append(nested);
+    for (const list of copiedLists) if (!list.firstElementChild) list.remove();
   } else {
     const parent = parentListItem(copiedList);
     if (!parent) return false;
@@ -1070,44 +1283,164 @@ const changeListDepth = (
     if (!copiedList.firstElementChild) copiedList.remove();
   }
 
-  const startPath = nodePath(copy, start);
-  const endPath = nodePath(copy, end);
-  const startOffset = caret.startOffset;
-  const endOffset = caret.endOffset;
-  const backward =
-    selection.anchorNode === caret.endContainer &&
-    selection.anchorOffset === endOffset;
-  copy.setAttribute(editedList, "");
-  const fragment = editor.ownerDocument.createElement("div");
-  fragment.append(...copies);
-  const replacement = editor.ownerDocument.createRange();
-  replacement.setStartBefore(lists[0]);
-  replacement.setEndAfter(lists[lists.length - 1]);
-  if (
-    !replaceBlocks(
-      selection,
-      replacement,
-      lists,
-      `<hr ${editBoundary}>${fragment.innerHTML}<hr ${editBoundary}>`,
-      caret,
+  return replaceEditedList(editor, selection, lists, fragment, caret, from, to);
+};
+
+const convertTaskList = (
+  editor: HTMLDivElement,
+  selection: Selection,
+  caret: Range,
+  selected: NonNullable<ReturnType<typeof selectedListItems>>,
+  tag: "ul" | "ol",
+) => {
+  const edit = cloneListSelection(editor, caret, selected);
+  if (!edit) return false;
+  const { lists, fragment, copiedLists, items, from, to } = edit;
+  for (const item of items) {
+    const task = item.querySelector(taskItemCheckbox);
+    const parent = task?.parentNode;
+    if (!task || !parent) continue;
+    const index = Array.from(parent.childNodes).indexOf(task);
+    for (const point of [from, to]) {
+      if (point.node === task) {
+        point.node = parent;
+        point.offset = index;
+      } else if (point.node === parent && point.offset > index) point.offset--;
+    }
+    task.remove();
+    if (!parent.hasChildNodes())
+      parent.appendChild(editor.ownerDocument.createElement("br"));
+  }
+
+  const [first] = copiedLists;
+  if (first.localName !== tag) {
+    const last = copiedLists[copiedLists.length - 1];
+    const suffix = last.cloneNode(false);
+    if (last instanceof HTMLOListElement && suffix instanceof HTMLOListElement)
+      suffix.start = last.start + selected.lastIndex + 1;
+    for (const item of Array.from(last.children).slice(selected.lastIndex + 1))
+      suffix.appendChild(item);
+
+    const converted = editor.ownerDocument.createElement(tag);
+    first.after(converted);
+    converted.append(...items);
+    if (suffix.hasChildNodes()) converted.after(suffix);
+    for (const list of copiedLists) if (!list.firstElementChild) list.remove();
+  }
+  return replaceEditedList(editor, selection, lists, fragment, caret, from, to);
+};
+
+const selectionTouchesList = (editor: HTMLDivElement, range: Range) => {
+  const common = range.commonAncestorContainer;
+  const list = closest(common, "ul,ol");
+  if (list && editor.contains(list)) return true;
+  return (
+    !range.collapsed &&
+    common instanceof Element &&
+    Array.from(common.querySelectorAll("ul,ol")).some((list) =>
+      range.intersectsNode(list),
+    )
+  );
+};
+
+const listItemForTextBlock = (editor: HTMLDivElement, range: Range) => {
+  const item = closest(range.startContainer, "li");
+  return item &&
+    editor.contains(item) &&
+    item === closest(range.endContainer, "li") &&
+    !closest(range.startContainer, "pre") &&
+    !closest(range.endContainer, "pre")
+    ? item
+    : undefined;
+};
+
+type ListItemTextBlock = "p" | "h1" | "h2" | "h3" | "blockquote";
+
+const listItemLine = (item: Element, tag: ListItemTextBlock) => {
+  item.querySelector(taskItemCheckbox)?.remove();
+  const line = item.ownerDocument.createElement(tag);
+  while (
+    item.firstChild &&
+    !(
+      item.firstChild instanceof Element &&
+      item.firstChild.matches(blockElements)
     )
   )
-    return false;
-  const inserted = editor.querySelector(`[${editedList}]`);
-  if (inserted) {
-    const from = nodeAtPath(inserted, startPath);
-    const to = nodeAtPath(inserted, endPath);
-    const offset = (node: Node, index: number) =>
-      Math.min(
-        index,
-        node instanceof Text ? node.length : node.childNodes.length,
-      );
-    const fromOffset = offset(from, startOffset);
-    const toOffset = offset(to, endOffset);
-    if (backward) selection.setBaseAndExtent(to, toOffset, from, fromOffset);
-    else selection.setBaseAndExtent(from, fromOffset, to, toOffset);
+    line.append(item.firstChild);
+  const first = item.firstChild;
+  if (!line.hasChildNodes() && first instanceof HTMLElement) {
+    if (tag === "p" && first.matches("p,div")) return first;
+    if (first.matches(`p,div,${headings}`)) {
+      line.append(...first.childNodes);
+      first.remove();
+    }
   }
-  clearEditBoundaries(editor);
+  if (!line.hasChildNodes())
+    line.append(item.ownerDocument.createElement("br"));
+  item.prepend(line);
+  return line;
+};
+
+const listItemToTextBlock = (
+  editor: HTMLDivElement,
+  selection: Selection,
+  caret: Range,
+  item: Element,
+  tag: ListItemTextBlock,
+) => {
+  const copy = item.cloneNode(true);
+  if (!(copy instanceof Element)) return false;
+  const from = nodeAtPath(copy, nodePath(item, caret.startContainer));
+  const to = nodeAtPath(copy, nodePath(item, caret.endContainer));
+  const heading = listItemLine(copy, tag);
+  const startPath = heading.contains(from)
+    ? nodePath(heading, from)
+    : undefined;
+  const endPath = heading.contains(to) ? nodePath(heading, to) : undefined;
+  const startOffset = caret.startOffset;
+  const endOffset = caret.endOffset;
+  heading.setAttribute(unlistedLine, "");
+  const fragment = editor.ownerDocument.createElement("div");
+  fragment.append(...copy.childNodes);
+
+  const replacement = editor.ownerDocument.createRange();
+  replacement.selectNode(item);
+  let liftListAncestors = 0;
+  for (
+    let parent = item.parentElement?.closest("li");
+    parent && editor.contains(parent);
+    parent = parent.parentElement?.closest("li")
+  )
+    liftListAncestors++;
+  selectRange(selection, replacement);
+  if (
+    !pasteBlocks(editor, selection, fragment.innerHTML, { liftListAncestors })
+  ) {
+    selectRange(selection, caret);
+    return false;
+  }
+
+  const inserted = editor.querySelector(`[${unlistedLine}]`);
+  if (inserted) {
+    inserted.removeAttribute(unlistedLine);
+    if (startPath && endPath) {
+      const start = nodeAtPath(inserted, startPath);
+      const end = nodeAtPath(inserted, endPath);
+      const offset = (node: Node, requested: number) =>
+        Math.min(
+          requested,
+          node instanceof Text ? node.length : node.childNodes.length,
+        );
+      selection.setBaseAndExtent(
+        start,
+        offset(start, startOffset),
+        end,
+        offset(end, endOffset),
+      );
+    } else {
+      selection.collapse(inserted, 0);
+    }
+  }
   return true;
 };
 
@@ -1122,27 +1455,7 @@ const unlistItem = (item: Element, list: Element) => {
   if (after instanceof HTMLOListElement && list instanceof HTMLOListElement)
     after.start = list.start + index + 1;
 
-  item.querySelector(taskItemCheckbox)?.remove();
-  const line = document.createElement("p");
-  while (
-    item.firstChild &&
-    !(
-      item.firstChild instanceof Element &&
-      item.firstChild.matches(blockElements)
-    )
-  )
-    line.append(item.firstChild);
-  const firstBlock = item.firstChild;
-  const firstLine =
-    !line.hasChildNodes() &&
-    firstBlock instanceof HTMLElement &&
-    firstBlock.matches("p,div")
-      ? firstBlock
-      : line;
-  if (firstLine === line) {
-    if (!line.hasChildNodes()) line.append(document.createElement("br"));
-    item.prepend(line);
-  }
+  const firstLine = listItemLine(item, "p");
   firstLine.setAttribute(unlistedLine, "");
   const fragment = document.createDocumentFragment();
   if (before.hasChildNodes()) fragment.append(before);
@@ -1177,7 +1490,7 @@ const removeListMarker = (
   // Include adjacent lists so the browser cannot insert the replacement into
   // one of them. For nested items, replace the outer list to keep its structure.
   const outerList = outermostList(editor, list);
-  const lists = adjacentLists(outerList);
+  const lists = adjacentBlocks(outerList, "ul,ol");
 
   const document = editor.ownerDocument;
   const fragment = document.createElement("div");
@@ -1405,6 +1718,7 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     null;
   let activeMarks: readonly MarkdownFormat[] = [];
   let activeHeading: (typeof headingFormats)[number] | null = null;
+  let textBlockBlocked = false;
   let listDepth = { indentList: false, outdentList: false };
   const codeBlockIds = new WeakMap<HTMLPreElement, number>();
   let nextCodeBlockId = 0;
@@ -1689,7 +2003,7 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
   const updateMarks = (range?: Range) => {
     const marks: MarkdownFormat[] = [];
     let heading: typeof activeHeading = null;
-    if (range) {
+    if (range && !closest(range.commonAncestorContainer, "pre")) {
       const block = closest(range.commonAncestorContainer, "h1,h2,h3");
       if (block)
         heading = headingFormats[headingTags.indexOf(block.localName)] ?? null;
@@ -1699,19 +2013,30 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
       if (selectedInlineCode(range)) marks.push("code");
     }
     const selected = range && selectedListItems(node, range);
-    const indentList = !!selected?.first.previousElementSibling?.matches("li");
-    const outdentList = !!(selected && parentListItem(selected.list));
+    const blockTextFormat = !!(
+      range &&
+      selectionTouchesList(node, range) &&
+      !listItemForTextBlock(node, range)
+    );
+    const indentList = !!(selected && previousListItem(selected.first));
+    const outdentList = !!(
+      selected &&
+      selected.list === selected.endList &&
+      parentListItem(selected.list)
+    );
     if (
       marks.join(",") === activeMarks.join(",") &&
       heading === activeHeading &&
+      blockTextFormat === textBlockBlocked &&
       indentList === listDepth.indentList &&
       outdentList === listDepth.outdentList
     )
       return;
     activeMarks = marks;
     activeHeading = heading;
+    textBlockBlocked = blockTextFormat;
     listDepth = { indentList, outdentList };
-    send(Message.MarksChanged({ marks, heading, listDepth }));
+    send(Message.MarksChanged({ marks, heading, listDepth, textBlockBlocked }));
   };
   const slashRange = (range: Range) => {
     if (
@@ -1749,11 +2074,12 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
       return;
     }
     const range = selection.getRangeAt(0);
-    if (!inside(range) || closest(range.commonAncestorContainer, "pre")) {
+    const inEditor = inside(range);
+    if (!inEditor || closest(range.commonAncestorContainer, "pre")) {
       syncLink(focused);
       setSlashHint(null);
       closeTools();
-      updateMarks();
+      updateMarks(inEditor ? range : undefined);
       return;
     }
     syncLink(focused, range);
@@ -2136,6 +2462,22 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
   visualViewport?.addEventListener("resize", syncTools, options);
   visualViewport?.addEventListener("scroll", syncTools, options);
   node.addEventListener("focusout", rememberSelection, options);
+  node.addEventListener(
+    "focusin",
+    (event) => {
+      if (
+        event.target === node &&
+        event.relatedTarget instanceof HTMLSelectElement &&
+        event.relatedTarget.matches("[data-markdown-code-language]") &&
+        wrapper?.contains(event.relatedTarget) &&
+        selection &&
+        savedRange &&
+        inside(savedRange)
+      )
+        selectRange(selection, savedRange);
+    },
+    options,
+  );
   node.addEventListener("blur", () => setSlashHint(null), options);
   node.addEventListener(
     "input",
@@ -2218,12 +2560,33 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
         !event.ctrlKey &&
         !event.metaKey &&
         tools?.kind !== "slash" &&
-        current.features?.shortcuts !== false &&
-        document.activeElement === node &&
-        applyListDepth(event.shiftKey ? "outdentList" : "indentList")
+        current.features?.shortcuts !== false
       ) {
-        event.preventDefault();
-        return;
+        const format = event.shiftKey ? "outdentList" : "indentList";
+        const task = event.target;
+        if (
+          selection &&
+          editable() &&
+          !replacementPending &&
+          formatEnabled(current.features, format) &&
+          task instanceof HTMLInputElement &&
+          task.matches("[data-markdown-task]")
+        ) {
+          const item = task.closest("li");
+          if (
+            item &&
+            (event.shiftKey
+              ? item.parentElement && parentListItem(item.parentElement)
+              : previousListItem(item))
+          ) {
+            node.focus({ preventScroll: true });
+            placeTaskCaret(selection, task);
+          }
+        }
+        if (document.activeElement === node && applyListDepth(format)) {
+          event.preventDefault();
+          return;
+        }
       }
       // WebKit can send insertParagraph for Shift+Enter. Require a Shift
       // press because iOS also sets shiftKey when Return auto-capitalizes.
@@ -2302,20 +2665,35 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     node,
     "compositionend",
   ).pipe(Stream.map(() => ({ _tag: "CompositionEnded" as const })));
-  node.addEventListener(
-    "copy",
-    (event) => {
-      if (!supported || !event.clipboardData || !selection?.rangeCount) return;
-      const range = selection.getRangeAt(0);
-      if (range.collapsed || !inside(range)) return;
-      const markdown = copyMarkdown(node, range);
-      if (!markdown) return;
-      event.clipboardData.setData("text/plain", markdown);
-      event.clipboardData.setData("text/markdown", markdown);
-      event.preventDefault();
-    },
-    options,
-  );
+  const writeClipboard = (event: ClipboardEvent) => {
+    if (!supported || !event.clipboardData || !selection?.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    if (range.collapsed || !inside(range)) return;
+    const markdown = copyMarkdown(node, range);
+    if (!markdown) return;
+    if (event.type === "cut") {
+      if (!editable() || composing || replacementPending) return;
+      const entireDocument =
+        atDocumentEdge(node, range.startContainer, range.startOffset, false) &&
+        atDocumentEdge(node, range.endContainer, range.endOffset, true);
+      if (
+        !applySurfaceEdit(() => {
+          if (entireDocument) selectRange(selection, contentsOf(node));
+          const removed = entireDocument
+            ? pasteBlocks(node, selection, "", { trailingParagraph: true })
+            : document.execCommand("delete");
+          if (!removed && entireDocument) selectRange(selection, range);
+          return removed ? { _tag: "Cut" } : undefined;
+        })
+      )
+        return;
+    }
+    event.clipboardData.setData("text/plain", markdown);
+    event.clipboardData.setData("text/markdown", markdown);
+    event.preventDefault();
+  };
+  node.addEventListener("copy", writeClipboard, options);
+  node.addEventListener("cut", writeClipboard, options);
   node.addEventListener(
     "paste",
     (event) => {
@@ -2331,21 +2709,28 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
       const clipboard = event.clipboardData;
       if (!inside(range) || !clipboard) return;
       slashText = undefined;
-      const text = clipboard.getData("text/plain");
+      const markdown = clipboard.getData("text/markdown");
+      const text = clipboard.getData("text/plain") || markdown;
+      const codeAt = (position: Node) =>
+        closest(position, "pre") ?? closest(position, "code");
+      const startCode = codeAt(range.startContainer);
+      const endCode = codeAt(range.endContainer);
+      const crossesCodeBlock =
+        startCode !== endCode &&
+        (startCode?.tagName === "PRE" || endCode?.tagName === "PRE");
       const parsed =
-        !closest(range.startContainer, "code,pre") &&
-        !closest(range.endContainer, "code,pre")
-          ? clipboardDocument(
-              clipboard.getData("text/markdown"),
-              text,
-              clipboard.getData("text/html"),
-            )
+        !startCode || startCode !== endCode
+          ? clipboardDocument(markdown, text, clipboard.getData("text/html"))
           : undefined;
-      const insert = (html?: string, block = false) =>
+      const insert = (
+        html?: string,
+        block = false,
+        trailingParagraph = false,
+      ) =>
         applySurfaceEdit(() => {
           if (html) {
             const inserted = block
-              ? pasteBlocks(node, selection, html)
+              ? pasteBlocks(node, selection, html, { trailingParagraph })
               : document.execCommand("insertHTML", false, html);
             if (inserted) {
               return { _tag: "Pasted" };
@@ -2357,7 +2742,15 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
         });
       const revision = ++inputRevision;
       if (!parsed) {
-        insert();
+        if (crossesCodeBlock && text) {
+          const plain = document.createElement("div");
+          for (const line of text.split(/\r\n?|\n/)) {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = line;
+            plain.append(paragraph);
+          }
+          insert(plain.innerHTML, true);
+        } else insert();
         return;
       }
       const target = range.cloneRange();
@@ -2382,8 +2775,15 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
               return;
             const first = root?.firstElementChild;
             const inline =
-              first?.tagName === "P" && root?.childElementCount === 1;
-            insert(inline ? first.innerHTML : root?.innerHTML, !inline);
+              !crossesCodeBlock &&
+              first?.tagName === "P" &&
+              root?.childElementCount === 1;
+            const trailingParagraph = root?.lastElementChild?.tagName === "HR";
+            insert(
+              inline ? first.innerHTML : root?.innerHTML,
+              !inline,
+              trailingParagraph,
+            );
           }),
         ),
         options,
@@ -2433,7 +2833,7 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
   );
 
   const applyRequest = (action: typeof MarkdownSurfaceAction.Type) => {
-    if (!editable() || composing || !selection) return;
+    if (!editable() || composing || replacementPending || !selection) return;
     if (action._tag === "SetCodeLanguage") {
       if (current.features?.codeLanguage === false) return;
       const block = Array.from(node.querySelectorAll("pre")).find(
@@ -2443,9 +2843,109 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
       // The info string needs a language token before its metadata.
       const language =
         action.language || (block.dataset.meta ? "plaintext" : "");
-      if (language) block.dataset.language = language;
-      else delete block.dataset.language;
-      publish();
+      if ((block.dataset.language ?? "") === language) return;
+      const picker = document.activeElement;
+      const previous = savedRange ?? contentsOf(block);
+      // Native insertion can nest adjacent fences or lift them out of a
+      // quote or list. Replace whole editor blocks to preserve their structure.
+      const outer = editorBlock(node, block);
+      const blocks = adjacentBlocks(
+        outer,
+        outer.matches("ul,ol") ? "ul,ol" : outer.localName,
+      );
+      const fencesIn = (root: HTMLElement) =>
+        root instanceof HTMLPreElement
+          ? [root]
+          : [...root.querySelectorAll("pre")];
+      const marker = "data-markdown-language-replacement";
+      const fragment = document.createElement("div");
+      for (const original of blocks) {
+        const copy = original.cloneNode(true);
+        if (!(copy instanceof HTMLElement)) return;
+        if (original === outer) {
+          const target = nodeAtPath(copy, nodePath(original, block));
+          if (!(target instanceof HTMLPreElement)) return;
+          if (language) target.dataset.language = language;
+          else delete target.dataset.language;
+        }
+        // Parsing bare <pre> text consumes its first newline.
+        for (const fence of fencesIn(copy)) {
+          if (
+            fence.firstChild instanceof Text &&
+            fence.firstChild.data.startsWith("\n")
+          )
+            fence.firstChild.insertData(0, "\n");
+        }
+        copy.setAttribute(marker, "");
+        fragment.append(copy);
+      }
+      // A live Range moves out of the original block when it is replaced.
+      const point = (container: Node, offset: number) => {
+        const index = blocks.findIndex((block) => block.contains(container));
+        return index < 0
+          ? undefined
+          : { index, path: nodePath(blocks[index], container), offset };
+      };
+      const start = point(previous.startContainer, previous.startOffset);
+      const end = point(previous.endContainer, previous.endOffset);
+      node.focus({ preventScroll: true });
+      const range = document.createRange();
+      range.setStartBefore(blocks[0]);
+      range.setEndAfter(blocks[blocks.length - 1]);
+      applySurfaceEdit(() => {
+        const boundary = needsEditBoundaries(node)
+          ? `<hr ${editBoundary}>`
+          : "";
+        if (
+          !replaceBlocks(
+            selection,
+            range,
+            blocks,
+            `${boundary}${fragment.innerHTML}${boundary}`,
+            previous,
+          )
+        )
+          return;
+        const replacements = Array.from(
+          node.querySelectorAll<HTMLElement>(`[${marker}]`),
+        );
+        for (const [index, replacement] of replacements.entries()) {
+          replacement.removeAttribute(marker);
+          const originals = fencesIn(blocks[index]);
+          for (const [fenceIndex, fence] of fencesIn(replacement).entries()) {
+            const id = codeBlockIds.get(originals[fenceIndex]);
+            if (id !== undefined) codeBlockIds.set(fence, id);
+          }
+        }
+        clearEditBoundaries(node);
+        const restorePoint = (
+          position: ReturnType<typeof point>,
+          set: (container: Node, offset: number) => void,
+        ) => {
+          const replacement = position && replacements[position.index];
+          if (!position || !replacement) return;
+          const container = nodeAtPath(replacement, position.path);
+          const length =
+            container instanceof Text
+              ? container.length
+              : container.childNodes.length;
+          set(container, Math.min(position.offset, length));
+        };
+        restorePoint(start, (container, offset) =>
+          previous.setStart(container, offset),
+        );
+        restorePoint(end, (container, offset) =>
+          previous.setEnd(container, offset),
+        );
+        selectRange(selection, previous);
+        return { _tag: "CodeLanguageChanged" };
+      });
+      if (
+        picker instanceof HTMLSelectElement &&
+        picker.matches("[data-markdown-code-language]") &&
+        wrapper?.contains(picker)
+      )
+        picker.focus({ preventScroll: true });
       return;
     }
 
@@ -2537,10 +3037,71 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
       case "Format": {
         const { format } = action;
         if (!formatEnabled(current.features, format)) return;
+        if (
+          (format === "paragraph" ||
+            format === "heading1" ||
+            format === "heading2" ||
+            format === "heading3" ||
+            format === "quote") &&
+          selectionTouchesList(node, range)
+        ) {
+          const item = listItemForTextBlock(node, range);
+          if (item)
+            applySurfaceEdit(() =>
+              listItemToTextBlock(
+                node,
+                selection,
+                range,
+                item,
+                browserCommands[format][1],
+              )
+                ? { _tag: "Input", inputType: "formatBlock" }
+                : undefined,
+            );
+          return;
+        }
         if (toolbarMenu) closeTools();
         if (format === "indentList" || format === "outdentList") {
           applyListDepth(format);
           return;
+        }
+        if (format === "bulletList" || format === "numberedList") {
+          const selected = selectedListItems(node, range);
+          if (
+            selected &&
+            listSelectionItems(
+              selected.selectedLists,
+              selected.firstIndex,
+              selected.lastIndex,
+            ).some((item) => item.querySelector(taskItemCheckbox))
+          ) {
+            applySurfaceEdit(() =>
+              convertTaskList(
+                node,
+                selection,
+                range,
+                selected,
+                format === "bulletList" ? "ul" : "ol",
+              )
+                ? {
+                    _tag: "Input",
+                    inputType:
+                      format === "bulletList"
+                        ? "insertUnorderedList"
+                        : "insertOrderedList",
+                  }
+                : undefined,
+            );
+            return;
+          }
+          if (
+            !selected &&
+            !range.collapsed &&
+            Array.from(node.querySelectorAll("input[data-markdown-task]")).some(
+              (task) => range.intersectsNode(task),
+            )
+          )
+            return;
         }
         if (format === "divider")
           document.execCommand("insertHTML", false, blockMarkup.divider);

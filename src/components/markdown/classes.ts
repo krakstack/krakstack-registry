@@ -17,5 +17,12 @@ export const markdownClass = [
   "[&_[data-inline-code]]:bg-muted [&_[data-inline-code]]:rounded [&_[data-inline-code]]:px-1.5 [&_[data-inline-code]]:py-0.5 [&_[data-inline-code]]:font-mono [&_[data-inline-code]]:text-[0.875em]",
   "[&_[data-markdown-table]]:overflow-x-auto [&_[data-markdown-table]_table]:w-full [&_[data-markdown-table]_table]:text-sm [&_[data-markdown-table]_:is(td,th)]:border-b [&_[data-markdown-table]_:is(td,th)]:p-2 [&_[data-markdown-table]_th:not([align])]:text-left",
   "[&_[data-markdown-prose]_:is(ul,ol)]:my-5 [&_[data-markdown-prose]_li]:my-1 [&_[data-markdown-prose]_li>:is(ol,ul,p)]:my-2 [&_[data-markdown-prose]_ol]:list-decimal [&_[data-markdown-prose]_ul]:list-disc [&_[data-markdown-prose]_:is(ul,ol)]:ps-6",
-  "[&_[data-markdown-task]]:list-none [&_[data-markdown-task]_input]:me-1.5",
+  "[&_[data-markdown-prose]_ul>li[data-markdown-task]]:relative [&_[data-markdown-prose]_ul>li[data-markdown-task]]:list-none [&_[data-markdown-prose]_ul>li[data-markdown-task]>p:first-child]:relative",
+  "[&_[data-markdown-task]_input[type=checkbox]]:me-1.5 [&_[data-markdown-task]_input[type=checkbox]]:accent-primary",
+  // Match tight items, where Effect UI wraps the label in a contents span,
+  // and loose items, where both renderers use a paragraph.
+  "[&_:is(ul>li[data-markdown-task]>input[type=checkbox],ul>li[data-markdown-task]>:is(p,span)>input[type=checkbox])]:absolute",
+  "[&_:is(ul>li[data-markdown-task]>input[type=checkbox],ul>li[data-markdown-task]>:is(p,span)>input[type=checkbox])]:-start-6",
+  "[&_:is(ul>li[data-markdown-task]>input[type=checkbox],ul>li[data-markdown-task]>:is(p,span)>input[type=checkbox])]:top-[calc((1lh-1rem)/2)]",
+  "[&_:is(ul>li[data-markdown-task]>input[type=checkbox],ul>li[data-markdown-task]>:is(p,span)>input[type=checkbox])]:size-4",
 ].join(" ");

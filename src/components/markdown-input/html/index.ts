@@ -398,6 +398,7 @@ export const MarkdownInput = Html.component({
                       "data-markdown-code-language": "",
                     })
                     .class(classes.codeLanguage)
+                    .value(language)
                     .on("change", ({ value }) =>
                       Message.CodeLanguageSelected({ id, language: value }),
                     )
@@ -409,10 +410,7 @@ export const MarkdownInput = Html.component({
                       ).map(({ value, label }) =>
                         h.option
                           .key(value)
-                          .attrs({
-                            value,
-                            selected: value === language ? "" : undefined,
-                          })
+                          .attr("value", value)
                           .children(label),
                       ),
                     ),

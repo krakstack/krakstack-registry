@@ -176,12 +176,14 @@ const serializeList = (list: HTMLElement): string => {
           : "";
       const [first = "", ...lines] = serializeBlocks(item).split("\n");
       // A child list needs its own indented line even when the parent is empty.
-      const startsWithList = /^(?:-|\d+\.)(?: |$)/.test(first);
-      const label = startsWithList ? "" : first;
+      const needsContinuation =
+        /^(?:-|\d+\.)(?: |$)/.test(first) ||
+        (!!checkbox && /^#{1,6} /.test(first));
+      const label = needsContinuation ? "" : first;
       return [
         // Task markers need content to round-trip as checkboxes.
         `${marker}${checkbox}${label || (checkbox ? "&nbsp;" : "")}`.trimEnd(),
-        ...(startsWithList ? [first, ...lines] : lines).map((line) =>
+        ...(needsContinuation ? [first, ...lines] : lines).map((line) =>
           line ? `${" ".repeat(marker.length)}${line}` : "",
         ),
       ].join("\n");
@@ -193,10 +195,7 @@ const serializeCodeBlock = (node: HTMLElement) => {
   const info = [node.dataset.language, node.dataset.meta]
     .filter(Boolean)
     .join(" ");
-  const content = (node.innerText ?? node.textContent).replaceAll(
-    "\u00a0",
-    " ",
-  );
+  const content = node.innerText ?? node.textContent;
   const marker = info.includes("`") ? "~" : "`";
   let length = 3;
   for (const run of content.matchAll(marker === "`" ? /`+/g : /~+/g))

@@ -20,7 +20,7 @@ describe("Markdown input", () => {
       variables: false,
     };
     expect(markdownToolbarGroups(features, true).map(({ key }) => key)).toEqual(
-      ["headings", "inline", "blocks"],
+      ["inline", "blocks", "listDepth"],
     );
     expect(selectionToolbarEnabled(features, false)).toBe(false);
     const items = markdownMenuItems(
@@ -31,6 +31,31 @@ describe("Markdown input", () => {
     expect(items.map(({ label }) => label)).toContain("Heading 1");
     expect(items.map(({ label }) => label)).not.toContain("Quote");
     expect(items.map(({ label }) => label)).not.toContain("First name");
+  });
+
+  it("groups row formats together while keeping their visibility settings independent", () => {
+    const formats = (toolbar: { headings?: boolean; blocks?: boolean }) =>
+      markdownToolbarGroups({ toolbar }, false).find(
+        ({ key }) => key === "blocks",
+      )?.formats;
+    expect(formats({})).toEqual(
+      expect.arrayContaining([
+        "paragraph",
+        "heading3",
+        "bulletList",
+        "taskList",
+      ]),
+    );
+    expect(formats({ headings: false })).not.toContain("heading3");
+    expect(formats({ headings: false })).toContain("taskList");
+    expect(formats({ blocks: false })).toContain("heading3");
+    expect(formats({ blocks: false })).not.toContain("taskList");
+    expect(formats({})).not.toContain("indentList");
+    expect(
+      markdownToolbarGroups(undefined, false).find(
+        ({ key }) => key === "listDepth",
+      )?.formats,
+    ).toEqual(["indentList", "outdentList"]);
   });
 
   it("offers consumer code languages without dropping existing fence labels", () => {

@@ -2,7 +2,7 @@ export const markdownInputClasses = {
   root: "not-prose relative rounded-lg border bg-background text-foreground transition-[border-color,box-shadow] has-[>[role=textbox]:focus-visible]:border-ring has-[>[role=textbox]:focus-visible]:ring-3 has-[>[role=textbox]:focus-visible]:outline-hidden",
   toolbar:
     "flex flex-wrap items-center gap-1 rounded-t-lg border-b bg-muted/25 p-1.5",
-  group: "flex items-center gap-0.5",
+  group: "flex min-w-0 flex-wrap items-center gap-0.5",
   separator: "mx-1 h-5 border-l",
   pressedFormat: "aria-pressed:bg-accent aria-pressed:text-accent-foreground",
   // Match CodeBlock's header padding, divider and renderer-specific copy button.
