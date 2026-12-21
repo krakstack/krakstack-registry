@@ -721,6 +721,152 @@ const exitEmptyListItem = (
   );
 };
 
+const unlistBoundary = "data-markdown-unlist-boundary";
+const unlistedLine = "data-markdown-unlisted";
+const clearUnlistBoundaries = (editor: HTMLDivElement) => {
+  for (const boundary of editor.querySelectorAll(`[${unlistBoundary}]`))
+    boundary.remove();
+};
+
+const unlistItem = (item: Element, list: Element) => {
+  const document = item.ownerDocument;
+  const before = list.cloneNode(false);
+  const after = list.cloneNode(false);
+  const siblings = Array.from(list.children);
+  const index = siblings.indexOf(item);
+  for (const sibling of siblings.slice(0, index)) before.appendChild(sibling);
+  for (const sibling of siblings.slice(index + 1)) after.appendChild(sibling);
+  if (after instanceof HTMLOListElement && list instanceof HTMLOListElement)
+    after.start = list.start + index + 1;
+
+  item.querySelector(taskItemCheckbox)?.remove();
+  const line = document.createElement("p");
+  while (
+    item.firstChild &&
+    !(
+      item.firstChild instanceof Element &&
+      item.firstChild.matches(blockElements)
+    )
+  )
+    line.append(item.firstChild);
+  const firstBlock = item.firstChild;
+  const firstLine =
+    !line.hasChildNodes() &&
+    firstBlock instanceof HTMLElement &&
+    firstBlock.matches("p,div")
+      ? firstBlock
+      : line;
+  if (firstLine === line) {
+    if (!line.hasChildNodes()) line.append(document.createElement("br"));
+    item.prepend(line);
+  }
+  firstLine.setAttribute(unlistedLine, "");
+  const fragment = document.createDocumentFragment();
+  if (before.hasChildNodes()) fragment.append(before);
+  fragment.append(...item.childNodes);
+  if (after.hasChildNodes()) fragment.append(after);
+  list.replaceWith(fragment);
+};
+
+const removeListMarker = (
+  editor: HTMLDivElement,
+  selection: Selection | null,
+) => {
+  if (!selection?.rangeCount || !selection.isCollapsed) return false;
+  const caret = selection.getRangeAt(0);
+  const item = closest(caret.startContainer, "li");
+  const list = item?.parentElement;
+  if (
+    !(item instanceof HTMLLIElement) ||
+    !list?.matches("ul,ol") ||
+    !editor.contains(list)
+  )
+    return false;
+
+  const leading = caret.cloneRange();
+  leading.setStart(item, 0);
+  if (
+    leading.toString() ||
+    leading.cloneContents().querySelector("br,ul,ol,hr,pre")
+  )
+    return false;
+
+  let outerList = list;
+  for (
+    let ancestor = outerList.parentElement?.closest("ul,ol");
+    ancestor instanceof HTMLElement && editor.contains(ancestor);
+    ancestor = ancestor.parentElement?.closest("ul,ol")
+  )
+    outerList = ancestor;
+
+  // Include adjacent lists so the browser cannot insert the replacement into
+  // one of them. For nested items, replace the outer list to keep its structure.
+  const lists = [outerList];
+  for (
+    let sibling = outerList.previousSibling;
+    sibling instanceof HTMLElement && sibling.matches("ul,ol");
+    sibling = sibling.previousSibling
+  )
+    lists.unshift(sibling);
+  for (
+    let sibling = outerList.nextSibling;
+    sibling instanceof HTMLElement && sibling.matches("ul,ol");
+    sibling = sibling.nextSibling
+  )
+    lists.push(sibling);
+
+  const document = editor.ownerDocument;
+  const fragment = document.createElement("div");
+  const copies = lists.map((element) => element.cloneNode(true));
+  fragment.append(...copies);
+  const copy = copies[lists.indexOf(outerList)];
+  if (!(copy instanceof Element)) return false;
+  const itemIndex = Array.from(outerList.querySelectorAll("li")).indexOf(item);
+  const copiedItem = copy.querySelectorAll("li")[itemIndex];
+  const copiedList = copiedItem?.parentElement;
+  if (!copiedItem || !copiedList) return false;
+  unlistItem(copiedItem, copiedList);
+
+  // Replace the lists as whole objects in one native undo step. Temporary
+  // boundaries stop insertHTML from joining the new line to adjacent blocks.
+  const originals = lists.map((element) => ({
+    element,
+    style: element.getAttribute("style"),
+    editable: element.getAttribute("contenteditable"),
+  }));
+  const replacement = document.createRange();
+  replacement.setStartBefore(lists[0]);
+  replacement.setEndAfter(lists[lists.length - 1]);
+  for (const element of lists) {
+    element.setAttribute("contenteditable", "false");
+    element.style.setProperty("display", "inline-block", "important");
+  }
+  let inserted: boolean;
+  try {
+    inserted = replaceRange(
+      selection,
+      replacement,
+      `<hr ${unlistBoundary}>${fragment.innerHTML}<hr ${unlistBoundary}>`,
+      caret,
+    );
+  } finally {
+    for (const { element, style, editable } of originals) {
+      if (style === null) element.removeAttribute("style");
+      else element.setAttribute("style", style);
+      if (editable === null) element.removeAttribute("contenteditable");
+      else element.setAttribute("contenteditable", editable);
+    }
+  }
+  if (!inserted) return false;
+  clearUnlistBoundaries(editor);
+  const paragraph = editor.querySelector(`[${unlistedLine}]`);
+  if (paragraph) {
+    paragraph.removeAttribute(unlistedLine);
+    selection.collapse(paragraph, 0);
+  }
+  return true;
+};
+
 const selectedInlineCode = (range: Range) => {
   const container = range.startContainer;
   const code = closest(container, "code");
@@ -864,8 +1010,8 @@ const handleEditingShortcut = (
       );
     case "deleteContentBackward":
       return (
-        mergeWithHeading(editor, selection) ||
-        exitEmptyListItem(editor, selection)
+        removeListMarker(editor, selection) ||
+        mergeWithHeading(editor, selection)
       );
     default:
       return false;
@@ -1619,6 +1765,7 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
         if (event.inputType === "historyUndo") {
           atHistoryBase = serializeBlocks(node) === historyBase;
         } else if (event.inputType === "historyRedo") {
+          clearUnlistBoundaries(node);
           atHistoryBase = false;
         } else {
           if (!ownsHistory) historyBase = last;

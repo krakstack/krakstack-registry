@@ -771,6 +771,60 @@ for (const platform of ["React", "Effect UI HTML"]) {
     }
   });
 
+  test(`${platform} removes the list marker with Backspace at the start of an item`, async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/en/docs/markdown-input`);
+    const tabs = page.locator("[data-markdown-preview-tabs]");
+    await tabs.getByRole("tab", { name: platform, exact: true }).click();
+    const demo = tabs.getByRole("tabpanel", { name: platform, exact: true });
+    const input = demo.getByRole("textbox", { name: "Document", exact: true });
+    const source = demo.locator("figure pre");
+    const target = input
+      .getByRole("listitem")
+      .filter({ hasText: "Write in the editor" });
+    const atStart = () =>
+      target.evaluate((item) => {
+        const text = document
+          .createTreeWalker(item, NodeFilter.SHOW_TEXT)
+          .nextNode();
+        if (text) getSelection()?.collapse(text, 0);
+      });
+    await input.focus();
+    await atStart();
+    await page.keyboard.press("Backspace");
+    await expect(input.getByRole("listitem")).toHaveText([
+      "Copy the Markdown below",
+    ]);
+    await expect(source).toContainText(
+      "\n\nWrite in the editor\n\n- Copy the Markdown below",
+    );
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(target).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(source).toContainText(
+      "\n\nWrite in the editor\n\n- Copy the Markdown below",
+    );
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(target).toBeVisible();
+
+    await atStart();
+    await demo.getByRole("button", { name: "Task list", exact: true }).click();
+    await target.getByRole("checkbox").click();
+    await expect(source).toContainText("- [x] Write in the editor");
+    await input.focus();
+    await atStart();
+    await page.keyboard.press("Backspace");
+    await expect(input.getByRole("checkbox")).toHaveCount(0);
+    await expect(input.getByRole("listitem")).toHaveText([
+      "Copy the Markdown below",
+    ]);
+    await page.keyboard.insertText("Start: ");
+    await expect(source).toContainText(
+      "\n\nStart: Write in the editor\n\n- Copy the Markdown below",
+    );
+  });
+
   test(`${platform} skips todo checkboxes when moving the caret left`, async ({
     page,
   }) => {
@@ -893,6 +947,14 @@ for (const platform of ["React", "Effect UI HTML"]) {
     await page.keyboard.type("Next task");
     await expect(source).toContainText(
       "- [ ] adsfad\n- [ ] Next task\n\n- Write in the editor\n- Copy the Markdown below",
+    );
+    await page.keyboard.press("Enter");
+    await expect(input.getByRole("checkbox")).toHaveCount(3);
+    await page.keyboard.press("Backspace");
+    await expect(input.getByRole("checkbox")).toHaveCount(2);
+    await page.keyboard.type("Between the lists");
+    await expect(source).toContainText(
+      "- [ ] adsfad\n- [ ] Next task\n\nBetween the lists\n\n- Write in the editor\n- Copy the Markdown below",
     );
   });
 
