@@ -49,8 +49,7 @@ second
 ~~~`),
       );
       expect(failures).toEqual([]);
-      expect(html).toContain('<h2 id="hello-salut">Hello &amp; salut');
-      expect(html).toContain('href="#hello-salut"');
+      expect(html).toContain('<h2 id="hello-salut">Hello &amp; salut</h2>');
       expect(html).toContain('href="/about"');
       expect(html).not.toContain('href="javascript:');
       expect(html).not.toContain("<script");

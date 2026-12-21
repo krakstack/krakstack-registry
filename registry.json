@@ -9302,7 +9302,7 @@
       "description": "An Effect Markdown compiler with React and Effect UI HTML renderers, safe links, extracted code blocks, and TanStack Highlight.",
       "meta": {
         "createdAt": "2026-08-27",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-21",
         "title": {
           "en": "Markdown",
           "fr": "Markdown"
@@ -9356,7 +9356,7 @@
       "description": "An Effect Markdown compiler with React and Effect UI HTML renderers, safe links, extracted code blocks, and TanStack Highlight.",
       "meta": {
         "createdAt": "2026-08-27",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-21",
         "title": {
           "en": "Markdown",
           "fr": "Markdown"
@@ -9411,7 +9411,7 @@
       "description": "Render trusted compileMarkdown output as Effect UI HTML nodes, with fenced code delegated to CodeBlock.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-21",
         "externalRegistryDependencies": ["@effectcn/button", "@effectcn/tabs"]
       },
       "docs": "## Overview\n\nPass the `document` and `codeBlocks` returned by `compileMarkdown` to `MarkdownContent`. Effect UI renders the Markdown document directly, with fenced code delegated to CodeBlock. See /docs/markdown.",

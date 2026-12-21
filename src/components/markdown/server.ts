@@ -177,11 +177,7 @@ const compileBlocks = (
         const escapedId = escapeHtml(id);
         const depth = block.level;
         headings.push({ id, title: normalizeText(text), depth });
-        const anchor =
-          depth === 2 || depth === 3
-            ? `<a href="#${escapedId}" aria-hidden="true">#</a>`
-            : "";
-        return `<h${depth} id="${escapedId}">${renderInline(block.content)}${anchor}</h${depth}>`;
+        return `<h${depth} id="${escapedId}">${renderInline(block.content)}</h${depth}>`;
       }
       case "Paragraph":
         return `<p>${renderInline(block.content)}</p>`;

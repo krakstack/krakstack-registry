@@ -16,10 +16,9 @@ See **bold** and \`x\`.
 hidden
 \`\`\``;
     const { html } = compileMarkdown(source);
-    for (const id of ["dj-vu-caf", "use-foobar-here", "dj-vu-caf-1"]) {
+    for (const id of ["dj-vu-caf", "use-foobar-here", "dj-vu-caf-1"])
       expect(html).toContain(`id="${id}"`);
-      expect(html).toContain(`href="#${id}"`);
-    }
+    expect(html).toContain('<h2 id="dj-vu-caf">Déjà vu &amp; café</h2>');
     expect(markdownPlainText(source)).toBe(
       "Déjà vu & café Use Foo.bar() here Déjà vu & café See bold and x .",
     );

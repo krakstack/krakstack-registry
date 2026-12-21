@@ -67,16 +67,7 @@ const renderDocument = <Msg, R>(
       Heading: (h, { level, content }, children) => {
         const generatedId = headingId(markdownInlineText(content));
         const id = headingIds?.[headingIndex++] ?? generatedId;
-        return h
-          .el(`h${level}`)
-          .attr("id", id)
-          .children(
-            children,
-            (level === 2 || level === 3) &&
-              h.a
-                .attrs({ href: `#${id}`, "aria-hidden": "true" })
-                .children("#"),
-          );
+        return h.el(`h${level}`).attr("id", id).children(children);
       },
       InlineCode: (h, { value }) =>
         h.code.attr("data-inline-code", "").children(value),

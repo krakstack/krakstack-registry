@@ -6,7 +6,7 @@
   "description": "Render trusted compileMarkdown output as Effect UI HTML nodes, with fenced code delegated to CodeBlock.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-18"
+    "updatedAt": "2026-12-21"
   },
   "docs": "## Overview\n\nPass the `document` and `codeBlocks` returned by `compileMarkdown` to `MarkdownContent`. Effect UI renders the Markdown document directly, with fenced code delegated to CodeBlock. See /docs/markdown.",
   "registryDependencies": ["@krak-stack/code-block-html"],
