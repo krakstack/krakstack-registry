@@ -17,8 +17,8 @@ export const markdownInputClasses = {
   codeLanguageChevron:
     "pointer-events-none absolute end-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground forced-colors:hidden",
   floating:
-    "fixed inset-auto z-50 m-0 max-w-[calc(100vw-0.5rem)] items-center gap-0.5 overflow-visible rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md open:flex",
-  menu: "fixed inset-auto z-50 m-0 max-h-64 w-60 max-w-[calc(100vw-0.5rem)] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
+    "absolute z-50 flex max-w-[calc(100%-0.5rem)] items-center gap-0.5 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md",
+  menu: "fixed inset-auto z-50 m-0 max-h-64 w-60 max-w-[calc(100vw-0.5rem)] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[above]:-translate-y-full",
   menuQuery: "truncate border-b px-2 py-1 text-xs text-muted-foreground",
   variableToken: "ml-auto min-w-0 truncate text-xs text-muted-foreground",
   option:

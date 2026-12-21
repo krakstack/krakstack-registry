@@ -250,6 +250,37 @@ const contentsOf = (element: Element) => {
   return range;
 };
 
+const inlineBlock = `p,div,li,blockquote,pre,${headings}`;
+
+const insertHardBreak = (
+  editor: HTMLDivElement,
+  selection: Selection | null,
+) => {
+  if (!selection?.rangeCount) return false;
+  const range = selection.getRangeAt(0);
+  const block = closest(range.startContainer, inlineBlock);
+  if (
+    !(block instanceof HTMLElement) ||
+    !editor.contains(block) ||
+    closest(range.endContainer, inlineBlock) !== block ||
+    closest(range.startContainer, "code,pre") ||
+    closest(range.endContainer, "code,pre")
+  )
+    return false;
+
+  // In whitespace-preserving content, the native command inserts a text
+  // newline. Ask it for a BR so Markdown can distinguish the hard break
+  // from text whitespace, while keeping the caret and undo in the browser.
+  const style = block.getAttribute("style");
+  block.style.setProperty("white-space", "normal", "important");
+  try {
+    return editor.ownerDocument.execCommand("insertLineBreak");
+  } finally {
+    if (style === null) block.removeAttribute("style");
+    else block.setAttribute("style", style);
+  }
+};
+
 const inlineRunContents = (block: Element, position: Node) => {
   const range = block.ownerDocument.createRange();
   let child = position;
@@ -389,16 +420,76 @@ const insertBlockShortcut = (
   return true;
 };
 
+const taskTextStart = (task: Element) => {
+  const caret = task.ownerDocument.createRange();
+  caret.setStartAfter(task);
+  caret.collapse(true);
+  return caret;
+};
+
 const placeTaskCaret = (selection: Selection, task: Element) => {
   const line = task.parentElement;
   if (!line) return;
   // Some engines already add a caret filler to a checkbox-only item.
   if (line.childNodes.length === 1)
     line.append(task.ownerDocument.createElement("br"));
-  const caret = task.ownerDocument.createRange();
-  caret.setStartAfter(task);
-  caret.collapse(true);
-  selectRange(selection, caret);
+  selectRange(selection, taskTextStart(task));
+};
+
+const taskAtCaret = (editor: HTMLDivElement, selection: Selection) => {
+  const { anchorNode } = selection;
+  if (!anchorNode || !selection.isCollapsed) return;
+  const item = closest(anchorNode, "li");
+  if (!item || !editor.contains(item)) return;
+  const task = item.querySelector(taskItemCheckbox);
+  const line = task?.parentElement;
+  if (!task || !line?.contains(anchorNode)) return;
+  if (!task.previousSibling) return task;
+  // Only treat a leading checkbox as a marker, not an input after text.
+  const before = contentsOf(line);
+  before.setEndBefore(task);
+  if (before.toString() || before.cloneContents().querySelector("br")) return;
+  return task;
+};
+
+const movePastTaskMarker = (
+  editor: HTMLDivElement,
+  selection: Selection,
+  key: string,
+) => {
+  const task = taskAtCaret(editor, selection);
+  const { anchorNode, anchorOffset } = selection;
+  if (!task || !anchorNode) return false;
+  const rtl =
+    editor.ownerDocument.defaultView?.getComputedStyle(task).direction ===
+    "rtl";
+  if (key !== (rtl ? "ArrowRight" : "ArrowLeft")) return false;
+
+  const start = taskTextStart(task);
+  if (start.comparePoint(anchorNode, anchorOffset) > 0) {
+    start.setEnd(anchorNode, anchorOffset);
+    if (
+      start.toString() ||
+      start.cloneContents().querySelector(`br,${blockElements}`)
+    )
+      return false;
+  }
+
+  // Starting before the marker lets native character movement find the
+  // preceding editable position without stopping on either side of the input.
+  const before = task.ownerDocument.createRange();
+  before.setStartBefore(task);
+  before.collapse(true);
+  selectRange(selection, before.cloneRange());
+  selection.modify("move", rtl ? "right" : "left", "character");
+  if (
+    !selection.anchorNode ||
+    !editor.contains(selection.anchorNode) ||
+    (selection.anchorNode === before.startContainer &&
+      selection.anchorOffset === before.startOffset)
+  )
+    placeTaskCaret(selection, task);
+  return true;
 };
 
 const matchTask = (editor: HTMLDivElement, selection: Selection | null) => {
@@ -429,8 +520,47 @@ const matchTask = (editor: HTMLDivElement, selection: Selection | null) => {
   return false;
 };
 
+const wrapParagraphInList = (
+  editor: HTMLDivElement,
+  selection: Selection,
+  format: "bulletList" | "numberedList" | "taskList",
+) => {
+  const document = editor.ownerDocument;
+  if (!selection.rangeCount) return false;
+  const caret = selection.getRangeAt(0);
+  const paragraph = closest(caret.startContainer, "p");
+  if (
+    paragraph?.parentElement !== editor ||
+    closest(caret.endContainer, "p") !== paragraph ||
+    paragraph.querySelector(blockElements)
+  )
+    return false;
+  const contents = contentsOf(paragraph);
+  if (format !== "taskList") {
+    // Let the browser preserve a text selection or a caret mid-paragraph.
+    const tail = contents.cloneRange();
+    tail.setStart(caret.endContainer, caret.endOffset);
+    if (!caret.collapsed || tail.toString()) return false;
+  }
+
+  // Insert a complete list so the browser cannot wrap it in the old paragraph.
+  const list = document.createElement(format === "numberedList" ? "ol" : "ul");
+  const item = document.createElement("li");
+  if (format === "taskList") item.innerHTML = taskCheckbox;
+  item.append(contents.cloneContents());
+  if (!item.textContent && !item.querySelector("br"))
+    item.append(document.createElement("br"));
+  list.append(item);
+  if (!replaceRange(selection, contents, list.outerHTML, caret)) return false;
+  const inserted = selection.anchorNode && closest(selection.anchorNode, "li");
+  const task = inserted?.querySelector(taskItemCheckbox);
+  if (task) placeTaskCaret(selection, task);
+  return true;
+};
+
 const toggleTaskList = (editor: HTMLDivElement, selection: Selection) => {
   const document = editor.ownerDocument;
+  if (wrapParagraphInList(editor, selection, "taskList")) return;
   const selectedItem = () => {
     const item = selection.anchorNode && closest(selection.anchorNode, "li");
     return item && editor.contains(item) ? item : undefined;
@@ -440,12 +570,26 @@ const toggleTaskList = (editor: HTMLDivElement, selection: Selection) => {
   if (!item) return;
 
   const task = item.querySelector(taskItemCheckbox);
-  const range = document.createRange();
-  if (task) range.selectNode(task);
-  else range.setStart(item, 0);
-  selectRange(selection, range);
-  if (task) document.execCommand("delete");
-  else document.execCommand("insertHTML", false, taskCheckbox);
+  if (task) {
+    const range = document.createRange();
+    range.selectNode(task);
+    selectRange(selection, range);
+    document.execCommand("delete");
+  } else if (selection.rangeCount) {
+    // Inserting at the item start alone can put the checkbox inside a mark.
+    const contents = contentsOf(item);
+    if (
+      replaceRange(
+        selection,
+        contents,
+        taskCheckbox + item.innerHTML,
+        selection.getRangeAt(0),
+      )
+    ) {
+      const inserted = item.querySelector(taskItemCheckbox);
+      if (inserted) placeTaskCaret(selection, inserted);
+    }
+  }
 };
 
 const toggleTaskCheckbox = (
@@ -473,8 +617,21 @@ const toggleTaskCheckbox = (
   return true;
 };
 
-const continueTask = (editor: HTMLDivElement, selection: Selection | null) => {
-  if (!selection?.rangeCount) return false;
+type SurfaceEdit = Extract<
+  typeof Message.Type,
+  { _tag: "SurfaceEdited" }
+>["edit"];
+
+type ListReturnResult = Extract<
+  SurfaceEdit,
+  { _tag: "ListReturned" }
+>["result"];
+
+const continueList = (
+  editor: HTMLDivElement,
+  selection: Selection | null,
+): ListReturnResult | undefined => {
+  if (!selection?.rangeCount) return;
   const caret = selection.getRangeAt(0);
   const item = closest(caret.startContainer, "li");
   const list = item?.parentElement;
@@ -483,13 +640,25 @@ const continueTask = (editor: HTMLDivElement, selection: Selection | null) => {
     !item ||
     !list ||
     !editor.contains(item) ||
-    !(task instanceof HTMLInputElement) ||
+    !list.matches("ul,ol") ||
     closest(caret.endContainer, "li") !== item ||
     closest(caret.startContainer, "pre")?.closest("li") === item
   )
-    return false;
-  if (caret.collapsed && !item.textContent.trim())
-    return exitEmptyListItem(editor, selection);
+    return;
+  if (
+    caret.collapsed &&
+    !item.textContent.trim() &&
+    !item.querySelector("ul,ol") &&
+    exitEmptyListItem(editor, selection)
+  )
+    return "exited";
+
+  // A native paragraph edit preserves nested content, inline marks, and undo.
+  if (!task)
+    return editor.ownerDocument.execCommand("insertParagraph")
+      ? "continued"
+      : undefined;
+  if (caret.collapsed && !item.textContent.trim()) return;
 
   // Keep the replacement inside the current list. Selecting the list itself
   // lets the browser insert the fragment into a following list instead.
@@ -511,11 +680,11 @@ const continueTask = (editor: HTMLDivElement, selection: Selection | null) => {
   fragment.append(before, after);
 
   if (!replaceRange(selection, contentsOf(item), fragment.outerHTML, caret))
-    return false;
+    return;
   const next = list.children[itemIndex + 1];
   const nextTask = next?.querySelector(taskItemCheckbox);
   if (nextTask) placeTaskCaret(selection, nextTask);
-  return true;
+  return "continued";
 };
 
 const exitEmptyListItem = (
@@ -535,16 +704,21 @@ const exitEmptyListItem = (
   )
     return false;
 
-  const command =
-    list.tagName === "OL" ? "insertOrderedList" : "insertUnorderedList";
+  const document = editor.ownerDocument;
   const task = item.querySelector(taskItemCheckbox);
   if (task) {
-    const range = editor.ownerDocument.createRange();
+    const caret = selection.getRangeAt(0);
+    const range = document.createRange();
     range.selectNode(task);
     selectRange(selection, range);
-    editor.ownerDocument.execCommand("delete");
+    // Deleting the checkbox and leaving the list must be a single undo step.
+    if (document.execCommand("insertParagraph")) return true;
+    selectRange(selection, caret);
+    return false;
   }
-  return editor.ownerDocument.execCommand(command);
+  return document.execCommand(
+    list.tagName === "OL" ? "insertOrderedList" : "insertUnorderedList",
+  );
 };
 
 const selectedInlineCode = (range: Range) => {
@@ -693,8 +867,6 @@ const handleEditingShortcut = (
         mergeWithHeading(editor, selection) ||
         exitEmptyListItem(editor, selection)
       );
-    case "insertParagraph":
-      return continueTask(editor, selection);
     default:
       return false;
   }
@@ -714,13 +886,16 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
 ) {
   const document = node.ownerDocument;
   const selection = document.getSelection();
+  let shiftHeld = false;
   let current = initial;
-  let source = initial.value;
+  const source = initial.value;
   let baseline = "";
   let last = "";
   let supported = false;
   let composing = false;
-  let replacement: string | undefined;
+  let applyingSurfaceEdit = false;
+  let replacementPending = false;
+  let remounting = false;
   let savedRange: Range | undefined;
   let slashText: Text | undefined;
   let openingSlash = false;
@@ -778,6 +953,23 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
   };
   const inside = (range: Range) => node.contains(range.commonAncestorContainer);
   const wrapper = node.closest("[data-slot=markdown-input]");
+  const view = document.defaultView;
+  const visualViewport = view?.visualViewport;
+  const touchViewport = view?.matchMedia("(any-pointer: coarse)");
+  const touchSelection = view?.matchMedia("(pointer: coarse)");
+  const visibleViewport = () => {
+    const layout = document.documentElement;
+    const left = visualViewport?.offsetLeft ?? 0;
+    const top = visualViewport?.offsetTop ?? 0;
+    const width = visualViewport?.width ?? layout.clientWidth;
+    const height = visualViewport?.height ?? layout.clientHeight;
+    // Pinch zoom also shrinks the visual viewport. Compare at layout scale
+    // before treating the missing height as an on-screen keyboard.
+    const keyboard =
+      touchViewport?.matches === true &&
+      layout.clientHeight - height * (visualViewport?.scale ?? 1) > 100;
+    return { left, top, right: left + width, bottom: top + height, keyboard };
+  };
   const linkAt = (range: Range) => {
     const anchor = closest(range.startContainer, "a");
     return anchor instanceof HTMLAnchorElement &&
@@ -798,11 +990,21 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     const left = bounds.height ? bounds.left : editorBounds.left + 16;
     const top = bounds.height ? bounds.top : editorBounds.top + 12;
     const bottom = bounds.height ? bounds.bottom : top + 24;
-    const viewport = document.documentElement;
-    const above = viewport.clientHeight - bottom < 100 && top > 100;
+    const viewport = visibleViewport();
+    const formHeight =
+      wrapper
+        ?.querySelector("[data-markdown-link-form]")
+        ?.getBoundingClientRect().height || 100;
+    const above =
+      viewport.bottom - bottom < formHeight && top - viewport.top > formHeight;
     return {
-      x: Math.max(4, Math.min(left, viewport.clientWidth - 324)),
-      y: above ? top - 5 : bottom + 5,
+      x: Math.max(viewport.left + 4, Math.min(left, viewport.right - 324)),
+      y: above
+        ? Math.min(top - 5, viewport.bottom - 5)
+        : Math.max(
+            viewport.top + 5,
+            Math.min(bottom + 5, viewport.bottom - formHeight - 5),
+          ),
       above,
     };
   };
@@ -964,6 +1166,7 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
       next.selectionPosition?.x === previous.selectionPosition?.x &&
       next.selectionPosition?.y === previous.selectionPosition?.y &&
       next.maxHeight === previous.maxHeight &&
+      next.above === previous.above &&
       next.items.length === previous.items.length &&
       next.items.every((item, index) => {
         const previousItem = previous.items[index];
@@ -1078,23 +1281,48 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     const topEdge = anchor.height ? anchor.top : surface.top + 12;
     const bottom = anchor.height ? anchor.bottom : topEdge + 24;
     const origin = wrapper.getBoundingClientRect();
-    const viewport = document.documentElement;
-    const above =
-      topEdge >= 43 &&
-      (topEdge - surface.top >= 43 || bottom + 43 > viewport.clientHeight);
-    const selectionWidth = hasVariables() ? 208 : 170;
+    const viewport = visibleViewport();
+    const selectionBounds = wrapper
+      .querySelector("[data-markdown-selection-tools]")
+      ?.getBoundingClientRect();
+    const selectionHeight = selectionBounds?.height || 38;
+    const touch = touchSelection?.matches === true;
+    const selectionGap = touch ? 20 : 5;
+    const spaceAboveSelection = topEdge - viewport.top;
+    const spaceBelowSelection = viewport.bottom - bottom;
+    const selectionSpace = selectionHeight + selectionGap;
+    const above = touch
+      ? spaceBelowSelection < selectionSpace &&
+        spaceAboveSelection > spaceBelowSelection
+      : spaceAboveSelection >= selectionSpace &&
+        (topEdge - surface.top >= selectionSpace ||
+          spaceBelowSelection < selectionSpace);
+    // Touch selection handles need room below the text. If the native menu
+    // may open on the same side as ours, leave room for it as well.
+    const nativeMenuSpace = 56;
+    const gap =
+      touch && (above || spaceAboveSelection < nativeMenuSpace)
+        ? Math.max(
+            selectionGap,
+            Math.min(
+              selectionGap + nativeMenuSpace,
+              (above ? spaceAboveSelection : spaceBelowSelection) -
+                selectionHeight,
+            ),
+          )
+        : selectionGap;
+    const selectionWidth =
+      selectionBounds?.width || (hasVariables() ? 208 : 170);
+    const originLeft = origin.left + wrapper.clientLeft;
+    const originTop = origin.top + wrapper.clientTop;
+    // Anchor the toolbar to the editor so it moves with the selection on
+    // scroll without waiting for a viewport event and a component render.
     const selectionPosition = {
       x: Math.max(
         4,
-        Math.min(
-          left,
-          Math.min(origin.right, viewport.clientWidth) - selectionWidth,
-        ),
+        Math.min(left - originLeft, wrapper.clientWidth - selectionWidth - 4),
       ),
-      y: Math.max(
-        5,
-        Math.min(above ? topEdge - 43 : bottom + 5, viewport.clientHeight - 43),
-      ),
+      y: (above ? topEdge - selectionHeight - gap : bottom + gap) - originTop,
     };
     if (!menu) {
       setTools({ kind: "selection", ...selectionPosition, items: [] });
@@ -1121,48 +1349,51 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
         `[data-markdown-menu-trigger="${toolbarMenu.trigger}"]`,
       );
     const triggerBounds = trigger?.getBoundingClientRect();
-    const selectionBounds =
-      toolbarMenu?.trigger === "selection"
-        ? trigger
-            ?.closest("[data-markdown-selection-tools]")
-            ?.getBoundingClientRect()
-        : undefined;
-    // Both popovers move on scroll. Align with the selection toolbar's next position.
-    const offsetX = selectionBounds
-      ? selectionPosition.x - selectionBounds.left
+    const selectionAnchor =
+      toolbarMenu?.trigger === "selection" ? selectionBounds : undefined;
+    // The menu uses viewport coordinates; the selection toolbar uses editor coordinates.
+    const offsetX = selectionAnchor
+      ? originLeft + selectionPosition.x - selectionAnchor.left
       : 0;
-    const offsetY = selectionBounds
-      ? selectionPosition.y - selectionBounds.top
+    const offsetY = selectionAnchor
+      ? originTop + selectionPosition.y - selectionAnchor.top
       : 0;
     const anchorTop = triggerBounds ? triggerBounds.top + offsetY : topEdge;
     const anchorBottom = triggerBounds
       ? triggerBounds.bottom + offsetY
       : bottom;
-    const roomBelow = viewport.clientHeight - anchorBottom - 10;
-    const roomAbove = anchorTop - 10;
-    const menuAbove = triggerBounds
-      ? roomBelow < 72 && roomAbove > roomBelow
-      : roomBelow < menuHeight && roomAbove >= menuHeight;
-    const maxHeight = triggerBounds
-      ? Math.min(256, Math.max(48, menuAbove ? roomAbove : roomBelow))
-      : undefined;
-    const height = Math.min(menuHeight, maxHeight ?? menuHeight);
-    const top = menuAbove ? anchorTop - height - 5 : anchorBottom + 5;
+    const roomBelow = viewport.bottom - anchorBottom - 10;
+    const roomAbove = anchorTop - viewport.top - 10;
+    const menuAbove =
+      roomBelow < (triggerBounds && !viewport.keyboard ? 72 : menuHeight) &&
+      roomAbove > roomBelow;
+    const maxHeight = Math.min(
+      256,
+      viewport.bottom - viewport.top - 10,
+      Math.max(48, menuAbove ? roomAbove : roomBelow),
+    );
+    const height = Math.min(menuHeight, maxHeight);
     setTools({
       kind: "slash",
       x: Math.max(
-        4,
+        viewport.left + 4,
         triggerBounds
-          ? Math.min(triggerBounds.left + offsetX, viewport.clientWidth - 244)
-          : Math.min(left, Math.min(origin.right, viewport.clientWidth) - 256),
+          ? Math.min(triggerBounds.left + offsetX, viewport.right - 244)
+          : Math.min(left, Math.min(origin.right, viewport.right) - 256),
       ),
-      y: Math.max(5, Math.min(top, viewport.clientHeight - height - 5)),
+      y: menuAbove
+        ? Math.min(anchorTop - 5, viewport.bottom - 5)
+        : Math.max(
+            viewport.top + 5,
+            Math.min(anchorBottom + 5, viewport.bottom - height - 5),
+          ),
       items,
       trigger: toolbarMenu?.trigger,
       toolbarQuery,
       selectionPosition:
         toolbarMenu?.trigger === "selection" ? selectionPosition : undefined,
       maxHeight,
+      above: menuAbove,
     });
   };
   const rememberSelection = () => {
@@ -1171,6 +1402,23 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     if (inside(range)) savedRange = range.cloneRange();
   };
   const syncSelection = () => {
+    if (
+      editable() &&
+      !composing &&
+      document.activeElement === node &&
+      selection
+    ) {
+      const task = taskAtCaret(node, selection);
+      if (
+        task &&
+        selection.anchorNode &&
+        taskTextStart(task).comparePoint(
+          selection.anchorNode,
+          selection.anchorOffset,
+        ) < 0
+      )
+        placeTaskCaret(selection, task);
+    }
     rememberSelection();
     syncTools();
   };
@@ -1195,22 +1443,51 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
         heading.setAttribute(attribute, label);
     }
   };
-  const publish = () => {
+  const publish = (edit?: SurfaceEdit) => {
+    if (applyingSurfaceEdit) return;
     syncCodeBlocks();
     syncHeadingPlaceholders();
-    if (!editable() || composing || replacement !== undefined) return;
+    if (!editable() || composing || replacementPending) return;
     paintCode();
     const value = serializeBlocks(node);
-    if (value === last) return;
+    if (value === last) {
+      if (edit) send(Message.SurfaceEdited({ edit }));
+      return;
+    }
     last = value;
     const markdown = value === baseline ? source : value;
     // Keep recent values so batched host echoes do not overwrite newer input.
     if (pending.length === 32) pending.shift();
     pending.push(markdown);
-    send(Message.Changed({ value: markdown }));
+    send(
+      edit
+        ? Message.SurfaceEdited({ edit, value: markdown })
+        : Message.Changed({ value: markdown }),
+    );
   };
-  const load = Effect.fnUntraced(function* (value: string) {
-    const parsed = parseEditorMarkdown(value);
+  const applySurfaceEdit = (apply: () => SurfaceEdit | undefined) => {
+    if (applyingSurfaceEdit) return false;
+    // Commands can fire input synchronously. Publish the outcome once, with
+    // its editor action instead of the browser command used to perform it.
+    applyingSurfaceEdit = true;
+    let edit: SurfaceEdit | undefined;
+    try {
+      edit = apply();
+    } finally {
+      applyingSurfaceEdit = false;
+    }
+    if (!edit) return false;
+    syncTasks();
+    syncSelection();
+    publish(edit);
+    return true;
+  };
+  const applyHardBreak = (): SurfaceEdit | undefined =>
+    insertHardBreak(node, selection)
+      ? { _tag: "HardBreakInserted" }
+      : undefined;
+  const load = Effect.fnUntraced(function* () {
+    const parsed = parseEditorMarkdown(source);
     const { html } = yield* HtmlServer.renderToHtml(
       EditorDocument,
       { document: parsed.document, taskLabel: current.taskLabel },
@@ -1218,37 +1495,46 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     );
     const template = document.createElement("template");
     template.innerHTML = html;
+    // Browsers can split a paragraph inside a list item instead of splitting
+    // the item itself. Give simple loaded items the same shape as typed ones.
+    for (const paragraph of template.content.querySelectorAll("li > p")) {
+      const item = paragraph.parentElement;
+      if (
+        item &&
+        Array.from(item.children).every(
+          (child) =>
+            child === paragraph ||
+            child.matches("input[data-markdown-task],ul,ol"),
+        )
+      )
+        paragraph.replaceWith(...paragraph.childNodes);
+    }
     node.replaceChildren(
       ...(template.content.firstElementChild?.childNodes ?? []),
     );
-    if (document.activeElement === node && selection?.rangeCount)
-      selection.collapse(node, 0);
-    savedRange = undefined;
-    hideLink();
-    dismissedLink = undefined;
-    setSlashHint(null);
-    closeTools();
-    updateMarks();
-    pending.length = 0;
-    source = value;
     baseline = parsed.supported ? serializeBlocks(node) : "";
     last = baseline;
-    ownsHistory = false;
-    history = { undo: false, redo: false };
     supported = parsed.supported;
     syncTasks();
     syncHeadingPlaceholders();
     paintCode();
     send(Message.Loaded({ supported }));
-    codeBlocks = [];
     syncCodeBlocks();
   });
-  const replace = Effect.fnUntraced(function* (value: string) {
-    replacement = value;
-    yield* load(value);
-    replacement = undefined;
-  });
-  yield* load(initial.value);
+  const replace = () => {
+    // WebKit can replay edits from the old document if the editable root is reused.
+    remounting = true;
+    send(
+      Message.SurfaceReplaced({
+        restoreFocus: document.activeElement === node,
+      }),
+    );
+  };
+  yield* load();
+  if (initial.restoreFocus && document.activeElement === document.body) {
+    node.focus({ preventScroll: true });
+    if (document.activeElement === node) selection?.collapse(node, 0);
+  }
 
   yield* Effect.acquireRelease(
     Effect.sync(() => {
@@ -1265,6 +1551,29 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     (controller) => Effect.sync(() => controller.abort()),
   );
   const options = { signal: listeners.signal };
+  const capture = { ...options, capture: true };
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Shift") shiftHeld = true;
+      else if (!event.shiftKey) shiftHeld = false;
+    },
+    capture,
+  );
+  document.addEventListener(
+    "keyup",
+    (event) => {
+      if (!event.shiftKey) shiftHeld = false;
+    },
+    capture,
+  );
+  view?.addEventListener(
+    "blur",
+    () => {
+      shiftHeld = false;
+    },
+    options,
+  );
   document.addEventListener("selectionchange", syncSelection, options);
   document.addEventListener("focusin", syncTools, options);
   document.addEventListener(
@@ -1290,7 +1599,9 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     capture: true,
     passive: true,
   });
-  document.defaultView?.addEventListener("resize", syncTools, options);
+  view?.addEventListener("resize", syncTools, options);
+  visualViewport?.addEventListener("resize", syncTools, options);
+  visualViewport?.addEventListener("scroll", syncTools, options);
   node.addEventListener("focusout", rememberSelection, options);
   node.addEventListener("blur", () => setSlashHint(null), options);
   node.addEventListener(
@@ -1317,7 +1628,11 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
         updateHistory();
       }
       syncSelection();
-      publish();
+      publish(
+        event instanceof InputEvent
+          ? { _tag: "Input", inputType: event.inputType }
+          : undefined,
+      );
     },
     options,
   );
@@ -1331,7 +1646,12 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
         (selection &&
           target instanceof HTMLInputElement &&
           target.matches("[data-markdown-task]") &&
-          toggleTaskCheckbox(node, target, selection))
+          applySurfaceEdit(() => {
+            const checked = !target.hasAttribute("checked");
+            return toggleTaskCheckbox(node, target, selection)
+              ? { _tag: "TaskToggled", checked }
+              : undefined;
+          }))
       )
         event.preventDefault();
     },
@@ -1341,7 +1661,39 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     "keydown",
     (event) => {
       if (composing || event.isComposing) return;
+      if (
+        (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
+        !event.shiftKey &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        editable() &&
+        document.activeElement === node &&
+        selection &&
+        movePastTaskMarker(node, selection, event.key)
+      ) {
+        event.preventDefault();
+        syncSelection();
+        return;
+      }
       const key = event.key.toLowerCase();
+      // WebKit can send insertParagraph for Shift+Enter. Require a Shift
+      // press because iOS also sets shiftKey when Return auto-capitalizes.
+      if (
+        key === "enter" &&
+        shiftHeld &&
+        event.shiftKey &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        tools?.kind !== "slash" &&
+        editable() &&
+        !replacementPending &&
+        applySurfaceEdit(applyHardBreak)
+      ) {
+        event.preventDefault();
+        return;
+      }
       if (
         !event.altKey &&
         (event.metaKey || event.ctrlKey) &&
@@ -1393,7 +1745,8 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     "compositionstart",
     () => {
       composing = true;
-      setSlashHint(null);
+      send(Message.CompositionStarted());
+      syncTools();
     },
     options,
   );
@@ -1405,12 +1758,15 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     "paste",
     (event) => {
       event.preventDefault();
-      if (editable() && !composing) {
-        slashText = undefined;
-        const text = event.clipboardData?.getData("text/plain");
-        if (text) document.execCommand("insertText", false, text);
-        publish();
-      }
+      if (!editable() || composing) return;
+      slashText = undefined;
+      const text = event.clipboardData?.getData("text/plain");
+      if (text)
+        applySurfaceEdit(() =>
+          document.execCommand("insertText", false, text)
+            ? { _tag: "Pasted" }
+            : undefined,
+        );
     },
     options,
   );
@@ -1432,13 +1788,19 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
       if (
         editing &&
         event.cancelable &&
-        replacement === undefined &&
-        handleEditingShortcut(event, node, selection, current.features)
+        !replacementPending &&
+        applySurfaceEdit(() => {
+          if (event.inputType === "insertLineBreak") return applyHardBreak();
+          if (event.inputType === "insertParagraph") {
+            const result = continueList(node, selection);
+            return result ? { _tag: "ListReturned", result } : undefined;
+          }
+          return handleEditingShortcut(event, node, selection, current.features)
+            ? { _tag: "Shortcut", inputType: event.inputType }
+            : undefined;
+        })
       ) {
         event.preventDefault();
-        syncTasks();
-        syncSelection();
-        publish();
         return;
       }
       if (!event.inputType.startsWith("format")) return;
@@ -1558,8 +1920,13 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
         if (format === "code") toggleCode(node, selection, range);
         else if (format === "taskList") toggleTaskList(node, selection);
         else if ((format !== "undo" && format !== "redo") || history[format]) {
-          const [command, argument] = browserCommands[format];
-          document.execCommand(command, false, argument);
+          if (
+            (format !== "bulletList" && format !== "numberedList") ||
+            !wrapParagraphInList(node, selection, format)
+          ) {
+            const [command, argument] = browserCommands[format];
+            document.execCommand(command, false, argument);
+          }
         }
         break;
       }
@@ -1570,7 +1937,8 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     publish();
   };
 
-  const updateArgs = Effect.fnUntraced(function* (args: MarkdownSurfaceArgs) {
+  const updateArgs = (args: MarkdownSurfaceArgs) => {
+    if (remounting) return;
     const previous = current;
     current = args;
     const disabledChanged = previous.disabled !== current.disabled;
@@ -1597,25 +1965,33 @@ export const runMarkdownSurface = Effect.fnUntraced(function* (
     if (previous.value !== current.value) {
       const acknowledged = pending.indexOf(current.value);
       if (acknowledged >= 0) pending.splice(0, acknowledged + 1);
-      else if (composing) replacement = current.value;
-      else yield* replace(current.value);
+      else {
+        replacementPending = true;
+        if (!composing) replace();
+        return;
+      }
     }
     const { request } = current;
     if (request && request.serial !== previous.request?.serial)
       applyRequest(request.action);
-  });
+  };
 
   yield* Stream.merge(
     Stream.map(changes, (args) => ({ _tag: "Args" as const, args })),
     finishedComposition,
   ).pipe(
-    Stream.runForEach(
-      Effect.fnUntraced(function* (change) {
-        if (change._tag === "Args") yield* updateArgs(change.args);
+    Stream.runForEach((change) =>
+      Effect.sync(() => {
+        if (remounting) return;
+        if (change._tag === "Args") updateArgs(change.args);
         else {
           composing = false;
-          if (replacement !== undefined) yield* replace(replacement);
-          else publish();
+          send(Message.CompositionEnded());
+          if (replacementPending) replace();
+          else {
+            syncSelection();
+            publish({ _tag: "CompositionCommitted" });
+          }
         }
       }),
     ),

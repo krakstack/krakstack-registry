@@ -113,6 +113,8 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
     onEmit: ({ value }) => onChange(value),
   });
   const {
+    surfaceVersion,
+    restoreFocus,
     request,
     supported,
     tools,
@@ -137,6 +139,7 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
   }, [focusLinkId]);
   const surfaceArgs = useMemo(
     () => ({
+      restoreFocus,
       value,
       disabled,
       request,
@@ -145,7 +148,7 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
       slashItems: markdownMenuItems(copy, variables, features),
       features,
     }),
-    [value, disabled, request, copy, variables, features],
+    [restoreFocus, value, disabled, request, copy, variables, features],
   );
   const initialArgs = useEffectEvent(() => surfaceArgs);
   const notify = useEffectEvent((message: typeof Message.Type) =>
@@ -168,7 +171,7 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
       changes.current = null;
       Effect.runFork(Fiber.interrupt(fiber));
     };
-  }, [messageLog]);
+  }, [messageLog, surfaceVersion]);
 
   useEffect(() => {
     if (changes.current) Queue.offerUnsafe(changes.current, surfaceArgs);
@@ -194,7 +197,7 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
           !editable ||
           ((format === "undo" || format === "redo") && !history[format])
         }
-        onMouseDown={(event) => event.preventDefault()}
+        onPointerDown={(event) => event.preventDefault()}
         onClick={() => send(Message.Format({ format }))}
       >
         <Icon aria-hidden="true" />
@@ -242,7 +245,7 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
               data-markdown-menu-trigger={
                 item === "variable" ? trigger : undefined
               }
-              onMouseDown={(event) => event.preventDefault()}
+              onPointerDown={(event) => event.preventDefault()}
             >
               <Icon aria-hidden="true" />
             </ToggleGroupItem>
@@ -354,6 +357,7 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
         </p>
       )}
       <div
+        key={surfaceVersion}
         ref={node}
         className={classes.surface}
         data-code-language={features?.codeLanguage === false ? undefined : ""}
@@ -433,8 +437,6 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
             role="group"
             aria-label={copy.selection}
             data-markdown-selection-tools=""
-            popover="manual"
-            ref={showMarkdownPopover}
             className={classes.floating}
             style={{ top: selectionPosition.y, left: selectionPosition.x }}
           >
@@ -447,6 +449,7 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
           id={menuId}
           role="listbox"
           aria-label={menu.trigger ? copy.insertVariable : copy.slash}
+          data-above={menu.above ? "" : undefined}
           popover="manual"
           ref={showMarkdownPopover}
           className={classes.menu}
@@ -477,7 +480,7 @@ export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
                 size="sm"
                 variant="ghost"
                 tabIndex={-1}
-                onMouseDown={(event) => event.preventDefault()}
+                onPointerDown={(event) => event.preventDefault()}
                 onClick={() => send(Message.MenuPicked({ index }))}
               >
                 <Icon aria-hidden="true" />

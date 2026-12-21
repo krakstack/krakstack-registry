@@ -168,7 +168,7 @@ export const MarkdownInput = Html.component({
     const unsupported =
       model.supported === false || fallback?.supported === false;
     const keepFocus = () =>
-      h.button.on("mousedown", () => undefined, { preventDefault: "always" });
+      h.button.on("pointerdown", () => undefined, { preventDefault: "always" });
     const icon = (format: MarkdownFormat) =>
       createLucideIcon(icons[format])(h, { size: 16 });
     const button = (format: MarkdownFormat) =>
@@ -226,7 +226,9 @@ export const MarkdownInput = Html.component({
                   "data-markdown-menu-trigger":
                     item === "variable" ? trigger : undefined,
                 })
-                .on("mousedown", () => undefined, { preventDefault: "always" })
+                .on("pointerdown", () => undefined, {
+                  preventDefault: "always",
+                })
                 .children(
                   item === "variable"
                     ? createLucideIcon(Braces)(h, { size: 16 })
@@ -346,7 +348,7 @@ export const MarkdownInput = Html.component({
               }),
             ),
         h.div
-          .key("surface")
+          .key(`surface-${model.surfaceVersion}`)
           .class(classes.surface)
           .attrs({
             hidden: ready ? undefined : "",
@@ -372,6 +374,7 @@ export const MarkdownInput = Html.component({
           })
           .onMount(
             Attach({
+              restoreFocus: model.restoreFocus,
               value,
               disabled,
               request: model.request,
@@ -442,10 +445,8 @@ export const MarkdownInput = Html.component({
               role: "group",
               "aria-label": copy.selection,
               "data-markdown-selection-tools": "",
-              popover: "manual",
             })
             .class(classes.floating)
-            .onMount(ShowPopover())
             .style({
               top: `${selectionPosition.y}px`,
               left: `${selectionPosition.x}px`,
@@ -457,6 +458,7 @@ export const MarkdownInput = Html.component({
               id: menuId,
               role: "listbox",
               "aria-label": menu.trigger ? copy.insertVariable : copy.slash,
+              "data-above": menu.above ? "" : undefined,
               popover: "manual",
             })
             .class(classes.menu)

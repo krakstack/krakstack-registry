@@ -146,6 +146,32 @@ describe("Markdown input", () => {
     expect(parseEditorMarkdown(value).supported).toBe(true);
   });
 
+  it("keeps hard breaks within a list item and omits its trailing caret line", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML = "<ul><li>One<br>Two<br><br></li></ul>";
+    const value = serializeBlocks(editor);
+    expect(value).toBe("- One\\\n  Two");
+    expect(parseEditorMarkdown(value).document.blocks).toMatchObject([
+      {
+        _tag: "List",
+        items: [
+          {
+            blocks: [
+              {
+                _tag: "Paragraph",
+                content: [
+                  { _tag: "Text", value: "One" },
+                  { _tag: "HardBreak" },
+                  { _tag: "Text", value: "Two" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+  });
+
   it("keeps italic selections within words and merges adjacent marks", () => {
     const editor = document.createElement("div");
     editor.innerHTML =

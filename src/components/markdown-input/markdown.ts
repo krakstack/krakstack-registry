@@ -153,8 +153,9 @@ const serializeInline = (nodes: Iterable<Node>): string => {
   return markdown;
 };
 
-// Editing engines append a trailing BR to make the last empty line focusable.
-const trimFiller = (text: string) => text.replace(/\\\n$/, "");
+// Without following inline content, Markdown renders a trailing break as a
+// literal backslash. Keep the empty line in the editor until it has content.
+const trimTrailingBreaks = (text: string) => text.replace(/(?:\\\n)+$/, "");
 
 const headingLevel = (node: HTMLElement) =>
   /^H[1-6]$/.test(node.tagName) ? Number(node.tagName[1]) : 0;
@@ -206,7 +207,7 @@ export const serializeBlocks = (root: Element): string => {
   const inline: Node[] = [];
   const flush = () => {
     const paragraph = escapeBlockStart(
-      trimFiller(serializeInline(inline)).trim(),
+      trimTrailingBreaks(serializeInline(inline)).trim(),
     );
     if (paragraph) blocks.push(paragraph);
     inline.length = 0;
@@ -218,7 +219,7 @@ export const serializeBlocks = (root: Element): string => {
       blocks.push(serializeList(node));
     } else if (node instanceof HTMLElement && headingLevel(node)) {
       flush();
-      const text = trimFiller(serializeInline(node.childNodes)).trim();
+      const text = trimTrailingBreaks(serializeInline(node.childNodes)).trim();
       if (text) blocks.push(`${"#".repeat(headingLevel(node))} ${text}`);
     } else if (node instanceof HTMLElement && tag === "PRE") {
       flush();

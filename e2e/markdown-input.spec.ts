@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { devices, expect, test, type Locator } from "@playwright/test";
 
 const origin = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3013";
 const layoutButton = (demo: Locator, name: "Standard" | "Compact") =>
@@ -7,6 +7,308 @@ const layoutButton = (demo: Locator, name: "Standard" | "Compact") =>
     .getByRole("button", { name, exact: true });
 
 for (const platform of ["React", "Effect UI HTML"]) {
+  test.describe(`${platform} mobile editing`, () => {
+    const { viewport, deviceScaleFactor, isMobile, hasTouch, userAgent } =
+      devices["Pixel 7"];
+    test.use({ viewport, deviceScaleFactor, isMobile, hasTouch, userAgent });
+
+    test("handles auto-capitalized mobile Return and keeps list history separate across document resets", async ({
+      browserName,
+      page,
+    }) => {
+      await page.goto(`${origin}/en/docs/markdown-input`);
+      const tabs = page.locator("[data-markdown-preview-tabs]");
+      await tabs.getByRole("tab", { name: platform, exact: true }).tap();
+      const demo = tabs.getByRole("tabpanel", {
+        name: platform,
+        exact: true,
+      });
+      const input = demo.getByRole("textbox", {
+        name: "Document",
+        exact: true,
+      });
+      const toolbar = demo.getByRole("group", { name: "Text formatting" });
+      const paragraph = toolbar.getByRole("button", {
+        name: "Paragraph",
+        exact: true,
+      });
+      const source = demo.locator("figure pre");
+      const placeCaret = (atEnd: boolean) =>
+        input
+          .getByRole("listitem")
+          .last()
+          .evaluate((item, atEnd) => {
+            const text = document
+              .createTreeWalker(item, NodeFilter.SHOW_TEXT)
+              .nextNode();
+            if (text instanceof Text)
+              getSelection()?.collapse(text, atEnd ? text.length : 6);
+          }, atEnd);
+      const returnFromKeyboard = (autoCapitalized = false) =>
+        input.evaluate((editor, autoCapitalized) => {
+          if (
+            autoCapitalized &&
+            !editor.dispatchEvent(
+              new KeyboardEvent("keydown", {
+                key: "Enter",
+                shiftKey: true,
+                bubbles: true,
+                cancelable: true,
+              }),
+            )
+          )
+            return false;
+          return !editor.dispatchEvent(
+            new InputEvent("beforeinput", {
+              inputType: "insertParagraph",
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        }, autoCapitalized);
+
+      for (const [format, before, after] of [
+        ["Bulleted list", "- First second", "- First\n- second"],
+        ["Numbered list", "1. First second", "1. First\n2. second"],
+        ["Task list", "- [ ] First second", "- [ ] First\n- [ ] second"],
+      ]) {
+        await demo
+          .getByRole("button", { name: "Reset document", exact: true })
+          .tap();
+        await expect(
+          input.getByRole("heading", { name: "A short note" }),
+        ).toBeVisible();
+        await expect(
+          toolbar.getByRole("button", { name: "Undo", exact: true }),
+        ).toBeDisabled();
+        await input.fill("First second");
+        await paragraph.tap();
+        await toolbar.getByRole("button", { name: format, exact: true }).tap();
+        await expect(source).toHaveText(before);
+        await placeCaret(false);
+        expect(await returnFromKeyboard(true)).toBe(true);
+        await expect(source).toHaveText(after);
+        await toolbar.getByRole("button", { name: "Undo", exact: true }).tap();
+        // WebKit can group the split with earlier edits in the same undo step.
+        if (browserName === "webkit")
+          await expect(source).not.toHaveText(after);
+        else await expect(source).toHaveText(before);
+        await expect(source).not.toContainText("Outside");
+        await toolbar.getByRole("button", { name: "Redo", exact: true }).tap();
+        await expect(source).toHaveText(after);
+
+        await placeCaret(true);
+        expect(await returnFromKeyboard()).toBe(true);
+        await expect(input.getByRole("listitem")).toHaveCount(3);
+        expect(await returnFromKeyboard()).toBe(true);
+        await expect(input.getByRole("listitem")).toHaveCount(2);
+        if (browserName !== "webkit") {
+          await toolbar
+            .getByRole("button", { name: "Undo", exact: true })
+            .tap();
+          await expect(input.getByRole("listitem")).toHaveCount(3);
+          await toolbar
+            .getByRole("button", { name: "Redo", exact: true })
+            .tap();
+          await expect(input.getByRole("listitem")).toHaveCount(2);
+        }
+        await page.keyboard.insertText("Outside");
+        await expect(source).toHaveText(`${after}\n\nOutside`);
+      }
+    });
+
+    test("continues a list loaded from Markdown", async ({ page }) => {
+      await page.goto(`${origin}/en/docs/markdown-input`);
+      const tabs = page.locator("[data-markdown-preview-tabs]");
+      await tabs.getByRole("tab", { name: platform, exact: true }).tap();
+      const demo = tabs.getByRole("tabpanel", { name: platform, exact: true });
+      const input = demo.getByRole("textbox", {
+        name: "Document",
+        exact: true,
+      });
+      const items = input.getByRole("listitem");
+      await expect(input).toBeEditable();
+      await expect(items).toHaveCount(2);
+      await input.focus();
+      await items.last().evaluate((item) => {
+        const text = document
+          .createTreeWalker(item, NodeFilter.SHOW_TEXT)
+          .nextNode();
+        if (text instanceof Text) getSelection()?.collapse(text, text.length);
+      });
+      await input.press("Enter");
+      await expect(items).toHaveCount(3);
+      await page.keyboard.insertText("New item");
+      await expect(items.last()).toHaveText("New item");
+      await expect(demo.locator("figure pre")).toContainText("\n- New item");
+    });
+
+    test("round-trips hard breaks in list items and paragraphs", async ({
+      page,
+    }) => {
+      await page.goto(`${origin}/en/docs/markdown-input`);
+      const tabs = page.locator("[data-markdown-preview-tabs]");
+      await tabs.getByRole("tab", { name: platform, exact: true }).tap();
+      const demo = tabs.getByRole("tabpanel", { name: platform, exact: true });
+      const input = demo.getByRole("textbox", {
+        name: "Document",
+        exact: true,
+      });
+      const item = input.getByRole("listitem");
+      const source = demo.locator("figure pre");
+      const preview = demo.getByRole("region", { name: "Rendered Markdown" });
+      await input.fill("One placeholder");
+      await demo.getByRole("button", { name: "Paragraph", exact: true }).tap();
+      await demo
+        .getByRole("button", { name: "Bulleted list", exact: true })
+        .tap();
+      await expect(source).toHaveText("- One placeholder");
+      await item.evaluate((element) => {
+        const text = document
+          .createTreeWalker(element, NodeFilter.SHOW_TEXT)
+          .nextNode();
+        if (text instanceof Text)
+          getSelection()?.setBaseAndExtent(text, 3, text, text.length);
+      });
+      await input.press("Shift+Enter");
+      await expect(item).toHaveCount(1);
+      await expect(source).toHaveText("- One");
+      await page.keyboard.insertText("Two");
+      await expect(source).toHaveText("- One\\\n  Two");
+      await expect(preview.getByRole("listitem").locator("br")).toHaveCount(1);
+
+      const handled = await item.evaluate((element) => {
+        const text = element.lastChild;
+        if (!(text instanceof Text))
+          throw new Error("Missing text after the hard break");
+        getSelection()?.collapse(text, 1);
+        return !element.dispatchEvent(
+          new InputEvent("beforeinput", {
+            inputType: "insertLineBreak",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      expect(handled).toBe(true);
+      await page.keyboard.insertText("x");
+      await expect(source).toHaveText("- One\\\n  T\\\n  xwo");
+      await expect(preview.getByRole("listitem").locator("br")).toHaveCount(2);
+
+      await demo
+        .getByRole("button", { name: "Reset document", exact: true })
+        .tap();
+      await expect(
+        input.getByRole("heading", { name: "A short note" }),
+      ).toBeVisible();
+      await input.fill("First line");
+      await demo.getByRole("button", { name: "Paragraph", exact: true }).tap();
+      await input
+        .locator("p")
+        .evaluate((paragraph) =>
+          getSelection()?.collapse(paragraph, paragraph.childNodes.length),
+        );
+      await input.press("Shift+Enter");
+      await input.press("Shift+Enter");
+      await page.keyboard.insertText("Third line");
+      await expect(source).toHaveText("First line\\\n\\\nThird line");
+      await expect(preview.locator("p")).toHaveCount(1);
+      await expect(preview.locator("p br")).toHaveCount(2);
+    });
+
+    test("keeps the selection toolbar next to the text during scroll and formats on tap", async ({
+      page,
+    }) => {
+      await page.goto(`${origin}/en/docs/markdown-input`);
+      const tabs = page.locator("[data-markdown-preview-tabs]");
+      await tabs.getByRole("tab", { name: platform, exact: true }).tap();
+      const demo = tabs.getByRole("tabpanel", { name: platform, exact: true });
+      const input = demo.getByRole("textbox", {
+        name: "Document",
+        exact: true,
+      });
+      const tools = demo.getByRole("group", { name: "Selection formatting" });
+      const source = demo.locator("figure pre");
+      await input.fill("Format this text");
+      await demo.getByRole("button", { name: "Paragraph", exact: true }).tap();
+      await layoutButton(demo, "Compact").tap();
+      await input.focus();
+      const selectText = () =>
+        input.evaluate((editor) => {
+          const text = document
+            .createTreeWalker(editor, NodeFilter.SHOW_TEXT)
+            .nextNode();
+          if (text) getSelection()?.setBaseAndExtent(text, 0, text, 6);
+        });
+      await selectText();
+      await expect(tools).toBeVisible();
+
+      // Measure in the same turn as scrolling, before the editor can handle
+      // a scroll event or render again.
+      const scroll = await tools.evaluate((bar) => {
+        const selection = getSelection();
+        if (!selection?.rangeCount) throw new Error("Missing text selection");
+        const range = selection.getRangeAt(0);
+        const gap = () => {
+          const selectionBox = range.getBoundingClientRect();
+          const toolbar = bar.getBoundingClientRect();
+          return toolbar.top - selectionBox.bottom;
+        };
+        const before = { top: bar.getBoundingClientRect().top, gap: gap() };
+        window.scrollBy({ top: 60, behavior: "instant" });
+        const after = { top: bar.getBoundingClientRect().top, gap: gap() };
+        return { before, after };
+      });
+      expect(scroll.before.gap).toBeGreaterThanOrEqual(19);
+      expect(scroll.before.gap).toBeLessThan(80);
+      expect(scroll.before.top - scroll.after.top).toBeGreaterThan(40);
+      expect(scroll.after.gap).toBeCloseTo(scroll.before.gap);
+
+      // Simulate the keyboard leaving too little space below the selection.
+      await tools.evaluate(() => {
+        const viewport = window.visualViewport;
+        const range = getSelection()?.getRangeAt(0);
+        if (!viewport || !range) throw new Error("Missing selection viewport");
+        Object.defineProperty(viewport, "height", {
+          configurable: true,
+          value: range.getBoundingClientRect().bottom + 10 - viewport.offsetTop,
+        });
+        viewport.dispatchEvent(new Event("resize"));
+      });
+      await expect
+        .poll(() =>
+          tools.evaluate((bar) => {
+            const range = getSelection()?.getRangeAt(0);
+            if (!range) throw new Error("Missing text selection");
+            return (
+              range.getBoundingClientRect().top -
+              bar.getBoundingClientRect().bottom
+            );
+          }),
+        )
+        .toBeGreaterThanOrEqual(40);
+      await tools.evaluate(() => {
+        const viewport = window.visualViewport;
+        if (!viewport) throw new Error("Missing selection viewport");
+        Reflect.deleteProperty(viewport, "height");
+        viewport.dispatchEvent(new Event("resize"));
+      });
+
+      await tools
+        .getByRole("button", { name: "Insert variable", exact: true })
+        .tap();
+      const picker = demo.getByRole("listbox", { name: "Insert variable" });
+      await expect(picker).toBeVisible();
+      await input.press("Escape");
+      await expect(picker).toHaveCount(0);
+      await input.evaluate(() => getSelection()?.collapseToStart());
+      await selectText();
+      await tools.getByRole("button", { name: "Bold", exact: true }).tap();
+      await expect(input).toBeFocused();
+      await expect(source).toHaveText("**Format** this text");
+    });
+  });
+
   test(`${platform} moves the slash hint with the caret in an empty document`, async ({
     page,
   }) => {
@@ -371,6 +673,35 @@ for (const platform of ["React", "Effect UI HTML"]) {
     );
   });
 
+  test(`${platform} converts an existing bullet to a task and continues the list`, async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/en/docs/markdown-input`);
+    const tabs = page.locator("[data-markdown-preview-tabs]");
+    await tabs.getByRole("tab", { name: platform, exact: true }).click();
+    const demo = tabs.getByRole("tabpanel", { name: platform, exact: true });
+    const input = demo.getByRole("textbox", { name: "Document", exact: true });
+    const source = demo.locator("figure pre");
+    await input.fill("Title");
+    await demo.getByRole("button", { name: "Paragraph", exact: true }).click();
+    await demo
+      .getByRole("button", { name: "Bulleted list", exact: true })
+      .click();
+    await expect(source).toHaveText("- Title");
+    await demo.getByRole("button", { name: "Task list", exact: true }).click();
+    await expect(source).toHaveText("- [ ] Title");
+    await input.getByRole("listitem").evaluate((item) => {
+      const text = document
+        .createTreeWalker(item, NodeFilter.SHOW_TEXT)
+        .nextNode();
+      if (text instanceof Text) getSelection()?.collapse(text, text.length);
+    });
+    await input.press("Enter");
+    await page.keyboard.insertText("Another");
+    await expect(source).toHaveText("- [ ] Title\n- [ ] Another");
+    await expect(input.getByRole("checkbox")).toHaveCount(2);
+  });
+
   test(`${platform} merges a paragraph into the preceding heading without losing inline formatting`, async ({
     page,
   }) => {
@@ -440,7 +771,61 @@ for (const platform of ["React", "Effect UI HTML"]) {
     }
   });
 
+  test(`${platform} skips todo checkboxes when moving the caret left`, async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/en/docs/markdown-input`);
+    const tabs = page.locator("[data-markdown-preview-tabs]");
+    await tabs.getByRole("tab", { name: platform, exact: true }).click();
+    const demo = tabs.getByRole("tabpanel", { name: platform, exact: true });
+    const input = demo.getByRole("textbox", { name: "Document", exact: true });
+    const source = demo.locator("figure pre");
+    const items = input.getByRole("listitem");
+    const paragraph = demo.getByRole("button", {
+      name: "Paragraph",
+      exact: true,
+    });
+    const startOfTask = (index: number) =>
+      items.nth(index).evaluate((item) => {
+        const text = document
+          .createTreeWalker(item, NodeFilter.SHOW_TEXT)
+          .nextNode();
+        if (text) getSelection()?.collapse(text, 0);
+      });
+
+    await input.fill("Notes");
+    await paragraph.click();
+    await input.press("End");
+    await input.press("Enter");
+    await page.keyboard.type("- [ ] First");
+    await input.press("Enter");
+    await page.keyboard.type("Second");
+    await expect(source).toHaveText("Notes\n\n- [ ] First\n- [ ] Second");
+
+    await startOfTask(1);
+    await input.press("ArrowLeft");
+    await page.keyboard.insertText("!");
+    await expect(source).toHaveText("Notes\n\n- [ ] First!\n- [ ] Second");
+
+    await startOfTask(0);
+    await input.press("ArrowLeft");
+    await page.keyboard.insertText("!");
+    await expect(source).toHaveText("Notes!\n\n- [ ] First!\n- [ ] Second");
+    await input.press("ArrowRight");
+    await page.keyboard.insertText("New ");
+    await expect(source).toHaveText("Notes!\n\n- [ ] New First!\n- [ ] Second");
+
+    await input.fill("");
+    await paragraph.click();
+    await page.keyboard.type("- [ ] ");
+    await input.press("ArrowLeft");
+    await page.keyboard.insertText("First");
+    await expect(source).toHaveText("- [ ] First");
+    await expect(items.getByRole("checkbox")).not.toBeChecked();
+  });
+
   test(`${platform} splits a checked task at the caret and keeps the next task unchecked`, async ({
+    browserName,
     page,
   }) => {
     await page.goto(`${origin}/en/docs/markdown-input`);
@@ -450,6 +835,7 @@ for (const platform of ["React", "Effect UI HTML"]) {
     const input = demo.getByRole("textbox", { name: "Document", exact: true });
     const source = demo.locator("figure pre");
     await expect(input).toBeEditable();
+    const initial = await source.textContent();
     await input.fill("Tasks");
     await demo.getByRole("button", { name: "Paragraph", exact: true }).click();
     await input.press("End");
@@ -460,7 +846,10 @@ for (const platform of ["React", "Effect UI HTML"]) {
     await page.keyboard.press("Enter");
     await expect(source).toHaveText("Tasks\n\n- [x] left\n- [ ] right");
     await page.keyboard.press("ControlOrMeta+z");
-    await expect(source).toHaveText("Tasks\n\n- [x] leftright");
+    // WebKit groups the initial typing and the split in one native undo step.
+    await expect(source).toHaveText(
+      browserName === "webkit" ? (initial ?? "") : "Tasks\n\n- [x] leftright",
+    );
     await page.keyboard.press("ControlOrMeta+Shift+z");
     await expect(source).toHaveText("Tasks\n\n- [x] left\n- [ ] right");
     const right = input.getByRole("listitem").filter({ hasText: "right" });

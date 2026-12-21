@@ -88,6 +88,7 @@ export const MarkdownTools = Schema.NullOr(
       Schema.Struct({ x: Schema.Number, y: Schema.Number }),
     ),
     maxHeight: Schema.optional(Schema.Number),
+    above: Schema.optional(Schema.Boolean),
   }),
 ).annotate({ identifier: "MarkdownTools" });
 
@@ -188,6 +189,7 @@ export const MarkdownSurfaceRequest = Schema.Struct({
 }).annotate({ identifier: "MarkdownSurfaceRequest" });
 
 export const MarkdownSurfaceArgs = Schema.Struct({
+  restoreFocus: Schema.Boolean,
   value: MarkdownInputPropsSchema.fields.value,
   disabled: MarkdownInputPropsSchema.fields.disabled,
   features: MarkdownInputPropsSchema.fields.features,

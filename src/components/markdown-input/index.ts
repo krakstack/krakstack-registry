@@ -172,9 +172,26 @@ const CodeBlocks = Schema.Array(
   }).annotate({ identifier: "MarkdownInputCodeBlock" }),
 );
 
+const SurfaceEdit = UiSchema.TaggedEnum({
+  Input: { inputType: Schema.String },
+  Shortcut: { inputType: Schema.String },
+  ListReturned: { result: Schema.Literals(["continued", "exited"]) },
+  HardBreakInserted: {},
+  Pasted: {},
+  TaskToggled: { checked: Schema.Boolean },
+  CompositionCommitted: {},
+}).annotate({ identifier: "MarkdownInputSurfaceEdit" });
+
 export const MarkdownInputMessage = UiSchema.TaggedEnum({
   Changed: { value: Schema.String },
+  SurfaceEdited: {
+    edit: SurfaceEdit,
+    value: Schema.optional(Schema.String),
+  },
+  CompositionStarted: {},
+  CompositionEnded: {},
   Loaded: { supported: Schema.Boolean },
+  SurfaceReplaced: { restoreFocus: Schema.Boolean },
   Format: { format: MarkdownFormat },
   ToolsChanged: { tools: MarkdownTools },
   MarksChanged: {
@@ -313,6 +330,9 @@ export const markdownInputOptions = {
   message: MarkdownInputMessage,
   model: Schema.Struct({
     supported: Schema.NullOr(Schema.Boolean),
+    surfaceVersion: Schema.Int,
+    restoreFocus: Schema.Boolean,
+    composing: Schema.Boolean,
     tools: MarkdownTools,
     marks: Schema.Array(MarkdownFormat),
     heading: ActiveHeading,
@@ -348,16 +368,27 @@ type Update = Component.Update<
 >;
 
 const request = ($: Update, action: typeof Action.Type) =>
-  $.evolve({ request: { serial: ($.model.request?.serial ?? 0) + 1, action } });
+  $.model.composing
+    ? $
+    : $.evolve({
+        request: { serial: ($.model.request?.serial ?? 0) + 1, action },
+      });
 
 const update = (
   $: Update,
   message: Message,
 ): Component.Step<Model, Message, Event> => {
   switch (message._tag) {
+    case "SurfaceReplaced":
     case "Loaded":
       return $.evolve({
-        supported: message.supported,
+        ...(message._tag === "Loaded"
+          ? { supported: message.supported, restoreFocus: false }
+          : {
+              surfaceVersion: $.model.surfaceVersion + 1,
+              restoreFocus: message.restoreFocus,
+            }),
+        composing: false,
         tools: null,
         marks: [],
         heading: null,
@@ -367,9 +398,21 @@ const update = (
         link: null,
       });
     case "Changed":
-      return $.props.disabled
+    case "SurfaceEdited":
+      return $.props.disabled ||
+        $.model.composing ||
+        message.value === undefined
         ? $
         : $.emit(MarkdownInputEvents.Changed({ value: message.value }));
+    case "CompositionStarted":
+      return $.evolve({
+        composing: true,
+        tools: null,
+        slashHint: null,
+        active: 0,
+      });
+    case "CompositionEnded":
+      return $.evolve({ composing: false });
     case "Format":
       return $.props.disabled ||
         !$.model.supported ||
@@ -514,6 +557,9 @@ interface MarkdownInputBehaviours {
 export const markdownInputBehaviours: MarkdownInputBehaviours = {
   init: () => ({
     supported: null,
+    surfaceVersion: 0,
+    restoreFocus: false,
+    composing: false,
     request: null,
     tools: null,
     marks: [],
