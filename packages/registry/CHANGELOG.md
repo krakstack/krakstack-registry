@@ -1,5 +1,21 @@
 # @krak-stack/registry
 
+## 0.11.40
+
+### Patch Changes
+
+- ace0d4f: Remove the visible `#` links from rendered Markdown headings while keeping existing section URLs working.
+- 3e111a9: Preserve Markdown formatting when copying from the Markdown Input. Paste supported Markdown or web lists to recreate their formatting, including numbered lists and checked tasks.
+- 3e111a9: Insert Markdown Input dividers as non-editable separators and continue typing in a separate paragraph below them. Typing `---` on an empty line inserts a divider immediately. List shortcuts also work when a keyboard delivers the marker and space together.
+- 3e111a9: Expose individual Markdown Input edit messages in the Effect UI DevTools log instead of grouping them under `SurfaceEdited`. The public Markdown change callback and event are unchanged.
+- b61d274: Fix Markdown Input placeholders so typing a space hides the hint in an empty editor or heading, and deleting the space restores it. Give the slash menu the same outline as other dropdowns.
+- 3e111a9: Add Tab, Shift+Tab, and toolbar actions to indent and outdent Markdown Input list items, including numbered lists and tasks.
+- 81c36ab: Match Markdown Input's toolbar order, dividers, heading controls, and block formatting, with a labeled variable button. The `compact` prop shows the same controls in a floating menu beside selected text or an empty paragraph.
+
+  Both renderers share the Effect UI editor model and Tiptap engine. The `classes` prop also supports `root` and `surface` overrides.
+
+  Paste Markdown into the default editor, including task lines such as `[ ] Task` and `[x] Done`. Tasks retain their checked state when copied, including when pasting from Notion. The Link button now opens a dropdown for editing or removing the link.
+
 ## 0.11.39
 
 ### Patch Changes

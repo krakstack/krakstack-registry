@@ -1,5 +1,21 @@
 # @krak-stack/notifications
 
+## 0.4.9
+
+### Patch Changes
+
+- 8c0f5a7: Show a failed campaign cancellation in its confirmation dialog without duplicating the alert behind the dialog.
+- f5fa6ae: Require Nodemailer 10.1.4 or later within major version 10 for SMTP delivery to address security advisories.
+- 9197dca: Use Effect Base64 encoding for SES sender display names without relying on Node buffers.
+- Updated dependencies [ace0d4f]
+- Updated dependencies [3e111a9]
+- Updated dependencies [3e111a9]
+- Updated dependencies [3e111a9]
+- Updated dependencies [b61d274]
+- Updated dependencies [3e111a9]
+- Updated dependencies [81c36ab]
+  - @krak-stack/registry@0.11.40
+
 ## 0.4.8
 
 ### Patch Changes
