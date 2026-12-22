@@ -145,10 +145,10 @@ Ordinary prose.
       "- [x]fdafd\n- [ ] Open\n- A regular item",
     );
     expect(html).toContain(
-      '<li data-markdown-task><input type="checkbox" disabled checked> fdafd</li>',
+      '<li data-markdown-task data-checked="true"><input type="checkbox" disabled checked> fdafd</li>',
     );
     expect(html).toContain(
-      '<li data-markdown-task><input type="checkbox" disabled> Open</li>',
+      '<li data-markdown-task data-checked="false"><input type="checkbox" disabled> Open</li>',
     );
     expect(html).toContain("<li>A regular item</li>");
   });

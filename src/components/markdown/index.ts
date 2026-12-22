@@ -5,9 +5,8 @@ import { MarkdownTabsPropsSchema, type MarkdownContentProps } from "./schema";
 export const markdownUrl = (value: string, image = false) =>
   value.startsWith("/") ||
   value.startsWith("#") ||
-  value.startsWith("https://") ||
-  value.startsWith("http://") ||
-  (!image && value.startsWith("mailto:"))
+  /^https?:\/\//i.test(value) ||
+  (!image && /^mailto:/i.test(value))
     ? value
     : image
       ? ""

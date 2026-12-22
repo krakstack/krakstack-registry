@@ -10,18 +10,20 @@ Model and schema helpers are available from `@krak-stack/registry/rich-text/mode
 
 In Effect UI HTML, handle `onEmit.Changed` and pass the new `value` back to the editor. `contentStyle`, custom `extensions`, `onReady`, and the static `RichTextContent` helper remain React APIs.
 
-| Prop                 | Purpose                                                        |
-| -------------------- | -------------------------------------------------------------- |
-| `value`, `onChange`  | Controlled native Tiptap `JSONContent`; update immediately     |
-| `label`              | Accessible name of the editing surface                         |
-| `variables`          | Allowed keys, translated labels, value types and sample values |
-| `disabled`           | Read-only editing surface and disabled toolbar                 |
-| `locale`, `messages` | Provider locale, English/French defaults and label overrides   |
-| `className`          | Outer editor styling                                           |
-| `contentStyle`       | Editing-surface styles, separate from the toolbar's app theme  |
-| `maxLength`          | Maximum serialized text length, including variable tokens      |
-| `extensions`         | Optional replacement Tiptap extension set                      |
-| `onReady`            | Receives the underlying Tiptap editor instance                 |
+| Prop                 | Purpose                                                            |
+| -------------------- | ------------------------------------------------------------------ |
+| `value`, `onChange`  | Controlled native Tiptap `JSONContent`; update immediately         |
+| `label`              | Accessible name of the editing surface                             |
+| `variables`          | Allowed keys, translated labels, value types and sample values     |
+| `compact`            | Show formatting beside selected text or an empty paragraph         |
+| `disabled`           | Read-only editing surface and disabled toolbar                     |
+| `locale`, `messages` | Provider locale, English/French defaults and label overrides       |
+| `className`          | Outer editor styling                                               |
+| `classes`            | Replace shared classes for the root, surface, toolbar or link form |
+| `contentStyle`       | Editing-surface styles, separate from the toolbar's app theme      |
+| `maxLength`          | Maximum serialized text length, including variable tokens          |
+| `extensions`         | Optional replacement Tiptap extension set                          |
+| `onReady`            | Receives the underlying Tiptap editor instance                     |
 
 `RichTextDocument` from `schema.ts` validates Tiptap JSON without translating it into another format. `richTextFromString` and `emptyRichText` create native Tiptap documents. `richTextPlainText(value, values)` uses Tiptap's serializer with resolved variable values or readable `{{key}}` tokens. `RichTextContent` uses Tiptap's static React renderer.
 
@@ -31,7 +33,11 @@ The old `{ version: 1, blocks: [...] }` format is no longer accepted by this com
 
 ## Editing behavior
 
-Variables use Tiptap's official Mention extension: `{ type: "mention", attrs: { id: "firstName", label: "First name" } }`. They are atomic, non-editable chips. Bold, italic and underline apply to the selection or subsequent typing. Links accept HTTPS and mailto destinations.
+Variables use Tiptap's official Mention extension: `{ type: "mention", attrs: { id: "firstName", label: "First name" } }`. They are atomic, non-editable chips. Bold, italic and underline apply to the selection or subsequent typing. Links accept HTTP, HTTPS, mailto, paths like `/docs`, and fragments like `#details`.
+
+The toolbar groups history, inline formatting, block formatting, and list indentation. Block formatting includes Heading 1–3, bulleted, numbered and task lists, quotes, code blocks, and dividers. Compact mode shows these controls in a floating menu instead of a fixed toolbar.
+
+Paste Markdown into the default editor to insert headings, formatted text, lists, and code blocks. Both `- [ ] Task` and `[ ] Task` paste as editable checkboxes; use `[x]` for completed tasks. Use your browser’s paste-as-plain-text shortcut to keep the Markdown syntax as text.
 
 Undo/redo uses Tiptap's local history with a depth of 100 grouped editing events. Use the toolbar or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. Controlled value echoes preserve history; external document replacements reset it. The host owns saving, unsaved changes, collaboration and conflict resolution.
 

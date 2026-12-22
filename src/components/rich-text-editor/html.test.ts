@@ -61,10 +61,8 @@ describe("Effect UI Tiptap editor", () => {
       );
       const view = within(host);
       await view.findByRole("textbox", { name: "Message" });
-      const block = view.getByRole("combobox", { name: "Paragraph" });
-      await waitFor(() => expect(block.hasAttribute("disabled")).toBe(false));
-      fireEvent.keyDown(block, { key: "ArrowDown" });
-      const heading = await view.findByRole("option", { name: "Heading" });
+      const heading = view.getByRole("button", { name: "Heading 2" });
+      await waitFor(() => expect(heading.hasAttribute("disabled")).toBe(false));
       fireEvent.click(heading);
       await waitFor(() =>
         expect(changes[0]?.content?.[0]?.type).toBe("heading"),

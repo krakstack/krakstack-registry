@@ -6,7 +6,7 @@
   "description": "Native Tiptap editing with formatting, safe links, variables and undo/redo for Effect UI HTML.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-20"
+    "updatedAt": "2026-12-22"
   },
   "files": [
     {
@@ -28,16 +28,6 @@
       "path": "src/components/rich-text-editor/schema.ts",
       "type": "registry:lib",
       "target": "components/rich-text-editor/schema.ts"
-    },
-    {
-      "path": "src/components/rich-text-editor/labels.ts",
-      "type": "registry:lib",
-      "target": "components/rich-text-editor/labels.ts"
-    },
-    {
-      "path": "src/components/rich-text-editor/engine.ts",
-      "type": "registry:lib",
-      "target": "components/rich-text-editor/engine.ts"
     },
     {
       "path": "src/lib/lucide-effect/index.ts",

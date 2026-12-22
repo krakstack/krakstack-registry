@@ -7,7 +7,7 @@
   "docs": "Install `@effectcn/tabs` at `@/components/effectcn/tabs` for the design and preview tabs.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-20",
+    "updatedAt": "2026-12-22",
     "deprecated": true,
     "replacedBy": "email-composer"
   },
@@ -76,11 +76,6 @@
       "path": "src/components/rich-text-editor/index.ts",
       "type": "registry:lib",
       "target": "components/rich-text-editor/index.ts"
-    },
-    {
-      "path": "src/components/rich-text-editor/labels.ts",
-      "type": "registry:lib",
-      "target": "components/rich-text-editor/labels.ts"
     },
     {
       "path": "src/components/rich-text-editor/classes.ts",

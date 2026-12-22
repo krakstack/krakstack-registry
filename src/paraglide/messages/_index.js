@@ -1939,7 +1939,7 @@ export const rich_text_link = /** @type {((inputs?: Rich_Text_LinkInputs, option
 /**
 * | output |
 * | --- |
-* | "Remove link" |
+* | "Unlink" |
 *
 * @param {Rich_Text_UnlinkInputs} inputs
 * @param {{ locale?: "en" | "fr" }} options
@@ -1967,7 +1967,7 @@ export const rich_text_link_url = /** @type {((inputs?: Rich_Text_Link_UrlInputs
 /**
 * | output |
 * | --- |
-* | "Apply link" |
+* | "Apply" |
 *
 * @param {Rich_Text_ApplyInputs} inputs
 * @param {{ locale?: "en" | "fr" }} options
@@ -2093,7 +2093,7 @@ export const rich_text_invalid = /** @type {((inputs?: Rich_Text_InvalidInputs, 
 /**
 * | output |
 * | --- |
-* | "Enter an HTTPS or mailto link." |
+* | "Enter a web link, page path, or mailto link." |
 *
 * @param {Rich_Text_Invalid_LinkInputs} inputs
 * @param {{ locale?: "en" | "fr" }} options

@@ -86,7 +86,8 @@
       "button",
       "dropdown-menu",
       "input",
-      "select"
+      "popover",
+      "toggle-group"
     ]
   },
   "type": "registry:component"

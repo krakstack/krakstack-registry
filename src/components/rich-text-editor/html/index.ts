@@ -1,50 +1,60 @@
-import { Effect, Queue, Schema, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { Menu, Select } from "effect/ui/kit";
-import { Editor, type Extensions } from "@tiptap/core";
+import { Menu, Popover, ToggleGroup } from "effect/ui/kit";
 import { Button, buttonVariants } from "@/components/effectcn/button";
-import { Input } from "@/components/effectcn/input";
-import { MenuPopup, MenuPositioner } from "@/components/effectcn/menu";
+import { Input, inputVariants } from "@/components/effectcn/input";
 import {
-  SelectIcon,
-  SelectItem,
-  SelectItemIndicator,
-  SelectItemText,
-  SelectPopup,
-  SelectPositioner,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/effectcn/select";
+  MenuItem,
+  MenuPopup,
+  MenuPositioner,
+  MenuTrigger,
+} from "@/components/effectcn/menu";
+import { PopoverPopup, PopoverPositioner } from "@/components/effectcn/popover";
+import {
+  ToggleGroupItem,
+  ToggleGroupRoot,
+} from "@/components/effectcn/toggle-group";
 import { krakstackLocaleRead } from "@/components/krakstack-provider/html";
 import {
   Bold,
   Braces as VariableIcon,
+  Code,
+  Heading1,
+  Heading2,
+  Heading3,
   Italic,
   Link2,
+  List,
+  ListIndentDecrease,
+  ListIndentIncrease,
+  ListOrdered,
+  ListTodo,
+  Minus,
+  Pilcrow,
   Redo2,
+  SquareCode,
+  Strikethrough,
+  TextQuote,
   Underline,
   Undo2,
+  Unlink,
 } from "@/lib/lucide-effect";
-import { richTextExtensions, richTextValidation } from "@/lib/rich-text/tiptap";
-import { resolveRichTextEditorClasses } from "../classes";
+import { cn } from "@/lib/cn";
+import { resolveRichTextEditorClasses, richTextHtmlBody } from "../classes";
 import {
   EditorAction,
   RichTextEditorMessage as Message,
+  RichTextEditorSurface,
+  type RichTextEditorExtensions,
+  mountRichTextEditor,
   richTextEditorBehaviours,
-  richTextEditorHtmlUpdate,
   richTextEditorMessages,
   richTextEditorOptions,
+  richTextFormat,
+  richTextLinkKey,
+  richTextMarkToggled,
+  richTextToolbar,
 } from "../index";
-import { RichTextEditorPropsSchema } from "../schema";
-import {
-  editorContentClass,
-  readEditorStatus,
-  refreshMentionLabels,
-  replacementMeta,
-  replaceRichText,
-  runEditorAction,
-} from "../engine";
 
 export type {
   RichTextEditorSharedProps as RichTextEditorProps,
@@ -53,115 +63,43 @@ export type {
 export { RichTextEditorPropsSchema } from "../schema";
 export { RichTextEditorEvents } from "../index";
 
-const contentArgs = {
-  props: RichTextEditorPropsSchema,
-  request: richTextEditorOptions.model.fields.request,
-  invalid: Schema.Boolean,
-  errorId: Schema.String,
-};
-
 const icons = {
   bold: Bold,
   italic: Italic,
   underline: Underline,
+  strike: Strikethrough,
+  code: Code,
   undo: Undo2,
   redo: Redo2,
-  link: Link2,
+  paragraph: Pilcrow,
+  heading1: Heading1,
+  heading2: Heading2,
+  heading3: Heading3,
+  bullet: List,
+  numbered: ListOrdered,
+  taskList: ListTodo,
+  quote: TextQuote,
+  codeBlock: SquareCode,
+  divider: Minus,
+  indentList: ListIndentIncrease,
+  outdentList: ListIndentDecrease,
 };
-const blocks = ["paragraph", "heading", "bullet", "numbered"] as const;
+
+type ToolbarButtonOptions = {
+  pressed?: boolean | undefined;
+  blocked?: boolean;
+  divided?: boolean;
+};
 
 export const makeRichTextEditor = (
   name: string,
-  extensions?: (
-    variables: () => NonNullable<
-      typeof RichTextEditorPropsSchema.Type.variables
-    >,
-  ) => Extensions,
+  extensions?: RichTextEditorExtensions,
 ) => {
   const Attach = Mount.makeStream(
     `${name}.editor`,
-    { args: contentArgs },
+    { args: RichTextEditorSurface.fields },
     (node: HTMLDivElement, initial, changes) =>
-      Stream.callback<typeof Message.Type>((queue) =>
-        Effect.gen(function* () {
-          let current = initial;
-          const variables = () => current.props.variables ?? [];
-          const attributes = () => ({
-            role: "textbox",
-            "aria-multiline": "true",
-            "aria-label": current.props.label,
-            "aria-disabled": String(!!current.props.disabled),
-            "aria-describedby": current.invalid ? current.errorId : "",
-            class: `${editorContentClass} text-sm leading-relaxed`,
-          });
-          const send = (message: typeof Message.Type) =>
-            Queue.offerUnsafe(queue, message);
-          let lastStatus = "";
-          const status = (editor: Editor) => {
-            const next = readEditorStatus(editor);
-            const key = JSON.stringify(next);
-            if (key === lastStatus) return;
-            lastStatus = key;
-            send(Message.Status({ status: next }));
-          };
-          const editor = yield* Effect.acquireRelease(
-            Effect.sync(
-              () =>
-                new Editor({
-                  element: node,
-                  content: current.props.value,
-                  editable: !current.props.disabled,
-                  extensions: [
-                    ...(extensions?.(variables) ??
-                      richTextExtensions({ variables })),
-                    richTextValidation({
-                      maxLength: () => current.props.maxLength,
-                      onInvalid: (invalid) =>
-                        send(Message.Invalid({ invalid })),
-                    }),
-                  ],
-                  editorProps: { attributes: attributes() },
-                  onUpdate: ({ editor }) =>
-                    send(Message.Changed({ value: editor.getJSON() })),
-                  onTransaction: ({ editor, transaction }) => {
-                    if (transaction.getMeta(replacementMeta))
-                      send(Message.Replaced());
-                    status(editor);
-                  },
-                }),
-            ),
-            (editor) => Effect.sync(() => editor.destroy()),
-          );
-          status(editor);
-          yield* Stream.runForEach(changes, (next) =>
-            Effect.sync(() => {
-              const previous = current;
-              current = next;
-              if (previous.props.value !== next.props.value)
-                replaceRichText(editor, next.props.value);
-              if (previous.props.disabled !== next.props.disabled)
-                editor.setEditable(!next.props.disabled, false);
-              if (
-                previous.props.label !== next.props.label ||
-                previous.props.disabled !== next.props.disabled ||
-                previous.invalid !== next.invalid ||
-                previous.errorId !== next.errorId
-              ) {
-                editor.setOptions({
-                  editorProps: { attributes: attributes() },
-                });
-              }
-              if (previous.props.variables !== next.props.variables)
-                refreshMentionLabels(editor, variables());
-              if (
-                next.request &&
-                next.request.serial !== previous.request?.serial
-              )
-                runEditorAction(editor, next.request.action, variables());
-            }),
-          );
-        }),
-      ),
+      mountRichTextEditor(node, initial, changes, extensions),
   );
 
   return Html.component({
@@ -170,7 +108,6 @@ export const makeRichTextEditor = (
     reads: { localeConfig: krakstackLocaleRead },
   }).make({
     ...richTextEditorBehaviours,
-    update: richTextEditorHtmlUpdate,
     view: (h, model) => {
       const richTextEditorClasses = resolveRichTextEditorClasses(
         h.props.classes,
@@ -183,13 +120,8 @@ export const makeRichTextEditor = (
       const { status } = model;
       const disabled = !!props.disabled || !status.ready;
       const errorId = h.id("error");
-      const format = (
-        kind: (typeof EditorAction.Type & { _tag: "Format" })["kind"],
-      ) => Message.Action({ action: EditorAction.Format({ kind }) });
-      const blockItems = blocks.map((value) => ({
-        value,
-        label: copy[value],
-      }));
+      const linkId = h.id("link");
+      const linkErrorId = h.id("link-error");
       const variableItems = (props.variables ?? []).map(({ key, label }) => ({
         value: key,
         label,
@@ -197,15 +129,22 @@ export const makeRichTextEditor = (
       const iconButton = (
         key: keyof typeof icons,
         message: typeof Message.Type,
-        pressed?: boolean,
-        blocked = false,
+        {
+          pressed,
+          blocked = false,
+          divided = false,
+        }: ToolbarButtonOptions = {},
       ) =>
         Button(h, {
           element: h.button.on("mousedown", () => undefined, {
             preventDefault: "always",
           }),
           size: "icon-sm",
-          variant: pressed ? "secondary" : "ghost",
+          variant: "ghost",
+          class: cn(
+            "aria-pressed:bg-brand-soft aria-pressed:text-brand-soft-foreground",
+            divided && richTextEditorClasses.toolbarDivider,
+          ),
           props: { type: "button", disabled: disabled || blocked },
           onPress: message,
         })
@@ -215,169 +154,308 @@ export const makeRichTextEditor = (
             "aria-pressed":
               pressed === undefined ? undefined : pressed ? "true" : "false",
           })
-          .children(icons[key](h));
-      const button = (
-        label: string,
-        message: typeof Message.Type,
-        blocked = disabled,
-      ) =>
-        Button(h, {
-          size: "sm",
-          variant: "outline",
-          props: { type: "button", disabled: blocked },
-          onPress: message,
-        }).children(label);
-      return h.div
-        .class(
-          `bg-background text-foreground overflow-hidden rounded-xl border ${props.className ?? ""}`,
-        )
-        .attr("data-slot", "rich-text-editor")
-        .children(
-          h.div
-            .attrs({ role: "group", "aria-label": copy.toolbar })
-            .class(richTextEditorClasses.toolbar)
-            .children(
-              iconButton("undo", format("undo"), undefined, !status.undo),
-              iconButton("redo", format("redo"), undefined, !status.redo),
-              Select(h, {
-                props: {
-                  open: !disabled && model.toolbarPopup === "block",
-                  value: status.block,
-                  items: blockItems,
+          .children(icons[key](h, { size: 16 }));
+      const tools = richTextToolbar(status);
+      const hasVariables = variableItems.length > 0;
+      const variableMenu =
+        hasVariables &&
+        Menu(h, {
+          props: {
+            open: !disabled && model.variableOpen,
+            disabled,
+            align: "start",
+            items: variableItems,
+          },
+          onEmit: {
+            RequestedOpen: () => Message.SetVariableOpen({ open: true }),
+            RequestedClose: () => Message.SetVariableOpen({ open: false }),
+            Picked: ({ value }) =>
+              Message.Action({ action: EditorAction.Insert({ key: value }) }),
+            Highlighted: () => undefined,
+            RequestedQuery: () => undefined,
+            Settled: () => undefined,
+          },
+          view: (menu) =>
+            h.div.class("contents").children(
+              MenuTrigger(h, menu, {
+                variant: "ghost",
+                size: "icon-sm",
+                class:
+                  tools.marks.length === 0
+                    ? richTextEditorClasses.toolbarDivider
+                    : undefined,
+              })
+                .attrs({ "aria-label": copy.variable, title: copy.variable })
+                .children(VariableIcon(h, { size: 16 })),
+              MenuPositioner(h, menu).children(
+                MenuPopup(h, menu, {
+                  class: richTextEditorClasses.variableMenu,
+                }).children(
+                  ...variableItems.map(({ value, label }) =>
+                    MenuItem(h, menu, { value })
+                      .attr("aria-label", label)
+                      .children(
+                        h.span.class("truncate").children(label),
+                        h.code
+                          .class(richTextEditorClasses.variableToken)
+                          .children(`{{${value}}}`),
+                      ),
+                  ),
+                ),
+              ),
+            ),
+        });
+      const linkEditor =
+        tools.link &&
+        Popover(h, {
+          props: {
+            open: !disabled && model.linkOpen,
+            align: "start",
+            sideOffset: 4,
+          },
+          onEmit: {
+            RequestedOpen: () => Message.OpenLink(),
+            RequestedClose: () => Message.CloseLink(),
+            Settled: () => undefined,
+          },
+          view: (popover) =>
+            h.div.class("contents").children(
+              popover
+                .trigger({
                   disabled,
-                  align: "start",
-                  alignItemWithTrigger: false,
-                },
-                onEmit: {
-                  RequestedOpen: () =>
-                    Message.SetToolbarPopup({ popup: "block", open: true }),
-                  RequestedClose: () =>
-                    Message.SetToolbarPopup({ popup: "block", open: false }),
-                  Picked: ({ value }) => {
-                    const kind = blocks.find((kind) => kind === value);
-                    return kind ? format(kind) : undefined;
-                  },
-                  Settled: () => undefined,
-                },
-                view: (select) =>
-                  h.div.children(
-                    SelectTrigger(h, select, { size: "sm", class: "min-w-0" })
-                      .attr("aria-label", copy.paragraph)
-                      .children(SelectValue(h, select), SelectIcon(h, select)),
-                    SelectPositioner(h, select).children(
-                      SelectPopup(h, select, { size: "sm" }).children(
-                        ...blockItems.map(({ value, label }) =>
-                          SelectItem(h, select, { value }).children(
-                            SelectItemText(h, select).children(label),
-                            SelectItemIndicator(h, select, { value }),
-                          ),
+                  element: h.button
+                    .class(
+                      buttonVariants({
+                        size: "icon-sm",
+                        variant: "ghost",
+                        class: cn(
+                          "aria-pressed:bg-brand-soft aria-pressed:text-brand-soft-foreground",
+                          tools.marks.length === 0 &&
+                            !hasVariables &&
+                            richTextEditorClasses.toolbarDivider,
                         ),
+                      }),
+                    )
+                    .on("mousedown", () => undefined, {
+                      preventDefault: "always",
+                    }),
+                })
+                .attrs({
+                  "aria-label": copy.link,
+                  "aria-pressed": status.href !== null ? "true" : "false",
+                  title: copy.link,
+                })
+                .children(Link2(h, { size: 16 })),
+              popover.portal(h.div)?.children(
+                PopoverPositioner(h, popover).children(
+                  PopoverPopup(h, popover, {
+                    class: richTextEditorClasses.linkForm,
+                  })
+                    .attr("aria-label", copy.link)
+                    .children(
+                      h.div.class(richTextEditorClasses.linkField).children(
+                        h.label.attr("for", linkId).children(copy.linkUrl),
+                        Input(h, {
+                          props: { value: model.link, disabled },
+                          onUpdate: ({ value }) =>
+                            Message.EditLink({ link: value }),
+                        })
+                          .attrs({
+                            id: linkId,
+                            "aria-describedby": model.linkError
+                              ? linkErrorId
+                              : undefined,
+                            "aria-invalid": model.linkError ? "true" : "false",
+                            placeholder: "https://",
+                          })
+                          .on("keydown", ({ key }) => richTextLinkKey(key), {
+                            preventDefault: true,
+                          }),
+                        model.linkError &&
+                          h.span
+                            .attrs({ id: linkErrorId, role: "alert" })
+                            .class(richTextEditorClasses.linkError)
+                            .children(copy.invalidLink),
+                      ),
+                      h.div.class(richTextEditorClasses.linkActions).children(
+                        status.href !== null &&
+                          Button(h, {
+                            props: { type: "button", disabled },
+                            size: "sm",
+                            variant: "ghost",
+                            class: richTextEditorClasses.unlinkButton,
+                            onPress: richTextFormat("unlink"),
+                          }).children(Unlink(h, { size: 16 }), copy.unlink),
+                        Button(h, {
+                          props: { type: "button" },
+                          size: "sm",
+                          variant: "ghost",
+                          onPress: Message.CloseLink(),
+                        }).children(copy.cancel),
+                        Button(h, {
+                          props: { type: "button", disabled },
+                          size: "sm",
+                          onPress: Message.ApplyLink(),
+                        }).children(copy.apply),
                       ),
                     ),
-                  ),
-              }),
-              iconButton("bold", format("bold"), status.bold),
-              iconButton("italic", format("italic"), status.italic),
-              iconButton("underline", format("underline"), status.underline),
-              iconButton(
-                "link",
-                Message.ToggleLink(),
-                model.linkOpen || status.href !== null,
+                ),
               ),
-              variableItems.length > 0 &&
-                Menu(h, {
+            ),
+        });
+      const anchor =
+        props.compact && !disabled && !model.menuDismissed
+          ? model.menuAnchor?.rect
+          : undefined;
+      const toolbar = h.div
+        .attrs({ role: "group", "aria-label": copy.toolbar })
+        .class(
+          cn(
+            richTextEditorClasses.toolbar,
+            props.compact && "border-b-0 bg-transparent p-1",
+          ),
+        )
+        .children(
+          h.div.class(richTextEditorClasses.toolbarGroup).children(
+            iconButton("undo", richTextFormat("undo"), {
+              blocked: !status.undo,
+            }),
+            iconButton("redo", richTextFormat("redo"), {
+              blocked: !status.redo,
+            }),
+          ),
+          (tools.marks.length > 0 || tools.link || hasVariables) &&
+            h.div.class(richTextEditorClasses.toolbarGroup).children(
+              tools.marks.length > 0 &&
+                ToggleGroup(h, {
                   props: {
-                    open: !disabled && model.toolbarPopup === "variable",
+                    multiple: true,
                     disabled,
-                    align: "end",
-                    items: variableItems,
+                    value: status.marks,
+                    items: tools.marks.map((value) => ({ value })),
                   },
-                  onEmit: {
-                    RequestedOpen: () =>
-                      Message.SetToolbarPopup({
-                        popup: "variable",
-                        open: true,
-                      }),
-                    RequestedClose: () =>
-                      Message.SetToolbarPopup({
-                        popup: "variable",
-                        open: false,
-                      }),
-                    Picked: ({ value }) =>
-                      Message.Action({
-                        action: EditorAction.Insert({ key: value }),
-                      }),
-                    Highlighted: () => undefined,
-                    RequestedQuery: () => undefined,
-                    Settled: () => undefined,
-                  },
-                  view: (menu) =>
-                    h.div.class("ml-auto").children(
-                      menu
-                        .trigger({
-                          element: h.button.class(
-                            buttonVariants({ variant: "outline", size: "sm" }),
+                  onEmit: ({ value }) => richTextMarkToggled(status, value),
+                  view: (parts) =>
+                    ToggleGroupRoot(h, parts, {
+                      size: "sm",
+                      class: "contents",
+                    }).children(
+                      ...tools.marks.map((mark, index) =>
+                        ToggleGroupItem(h, parts, {
+                          value: mark,
+                          class: cn(
+                            "group-data-[size=sm]/toggle-group:px-0",
+                            index === 0 && richTextEditorClasses.toolbarDivider,
                           ),
                         })
-                        .children(VariableIcon(h, { size: 16 }), copy.variable),
-                      MenuPositioner(h, menu).children(
-                        MenuPopup(h, menu).children(
-                          ...variableItems.map(({ value, label }) =>
-                            menu
-                              .item({
-                                element: h.div.class(
-                                  "cursor-default rounded-sm px-2 py-1.5 outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
-                                ),
-                                value,
-                              })
-                              .children(label),
-                          ),
-                        ),
+                          .attrs({
+                            title: copy[mark],
+                            "aria-label": copy[mark],
+                          })
+                          .on("pointerdown", () => undefined, {
+                            preventDefault: "always",
+                          })
+                          .children(icons[mark](h, { size: 16 })),
                       ),
                     ),
                 }),
+              variableMenu,
+              linkEditor,
             ),
-          model.linkOpen &&
-            h.div.class(richTextEditorClasses.linkForm).children(
-              h.label.class(richTextEditorClasses.linkField).children(
-                copy.linkUrl,
-                Input(h, {
-                  props: { value: model.link, disabled },
-                  onUpdate: ({ value }) => Message.EditLink({ link: value }),
-                })
-                  .attrs({
-                    "aria-invalid": model.linkError ? "true" : "false",
-                    placeholder: "https://",
-                  })
-                  .on("keydown", ({ key }) =>
-                    key === "Enter"
-                      ? Message.ApplyLink()
-                      : key === "Escape"
-                        ? Message.CloseLink()
-                        : undefined,
-                  ),
+          tools.blocks.length > 0 &&
+            h.div.class(richTextEditorClasses.toolbarGroup).children(
+              ...tools.blocks.map((kind, index) =>
+                iconButton(kind, richTextFormat(kind), {
+                  pressed:
+                    kind === "divider"
+                      ? undefined
+                      : status.blocks.includes(kind),
+                  divided: index === 0,
+                }),
               ),
-              button(copy.apply, Message.ApplyLink()),
-              status.href !== null && button(copy.unlink, format("unlink")),
-              button(copy.cancel, Message.CloseLink(), false),
-              model.linkError &&
-                h.p
-                  .attr("role", "alert")
-                  .class(richTextEditorClasses.linkError)
-                  .children(copy.invalidLink),
             ),
-          h.div.onMount(
+          tools.listDepth.length > 0 &&
+            h.div.class(richTextEditorClasses.toolbarGroup).children(
+              ...tools.listDepth.map((kind, index) =>
+                iconButton(kind, richTextFormat(kind), {
+                  blocked: !status[kind],
+                  divided: index === 0,
+                }),
+              ),
+            ),
+        );
+      return h.div
+        .class(
+          inputVariants({
+            class: cn(
+              "h-auto p-0",
+              model.invalid
+                ? "border-destructive has-[.tiptap:focus-visible]:ring-destructive/20"
+                : "has-[.tiptap:focus-visible]:border-ring has-[.tiptap:focus-visible]:ring-ring/20",
+              richTextEditorClasses.root,
+              props.className,
+            ),
+          }),
+        )
+        .attrs({
+          "data-slot": "rich-text-editor",
+          "data-compact": props.compact ? "" : undefined,
+        })
+        .children(
+          !props.compact && toolbar,
+          anchor &&
+            Popover(h, {
+              props: {
+                open: true,
+                anchor,
+                side: "top",
+                align: "start",
+                sideOffset: 6,
+                positionMethod: "fixed",
+                initialFocus: false,
+                finalFocus: false,
+              },
+              onEmit: {
+                RequestedOpen: () => undefined,
+                // Applying a link moves focus from the popup back to the selection.
+                RequestedClose: ({ reason }) =>
+                  reason === "focus-out" ? undefined : Message.DismissMenu(),
+                Settled: () => undefined,
+              },
+              view: (popover) =>
+                h.div.class("contents").children(
+                  popover.portal(h.div)?.children(
+                    PopoverPositioner(h, popover).children(
+                      PopoverPopup(h, popover, {
+                        size: "auto",
+                        class: cn(
+                          "gap-0 p-0",
+                          richTextEditorClasses.floatingMenu,
+                        ),
+                      })
+                        .attr("aria-label", copy.toolbar)
+                        .children(toolbar),
+                    ),
+                  ),
+                ),
+            }),
+          h.div.key("editor").onMount(
             Attach({
               props,
               request: model.request,
               invalid: model.invalid,
               errorId,
+              taskLabel: copy.task,
+              menuOpen: !!anchor,
+              linkOpen:
+                !disabled && model.linkOpen && (!props.compact || !!anchor),
+              contentClass: cn(richTextHtmlBody, richTextEditorClasses.surface),
             }).pipe(Mount.map((message) => message)),
           ),
           model.invalid &&
             h.p
               .attrs({ id: errorId, role: "alert" })
-              .class(richTextEditorClasses.editorError)
+              .class(cn("text-xs", richTextEditorClasses.editorError))
               .children(copy.invalid),
         );
     },

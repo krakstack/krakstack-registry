@@ -10,18 +10,20 @@ Les utilitaires de modèle et de schéma sont disponibles dans `@krak-stack/regi
 
 Avec Effect UI HTML, traitez `onEmit.Changed` et transmettez la nouvelle `value` à l’éditeur. `contentStyle`, les `extensions` personnalisées, `onReady` et l’utilitaire de rendu statique `RichTextContent` restent propres à React.
 
-| Propriété            | Rôle                                                             |
-| -------------------- | ---------------------------------------------------------------- |
-| `value`, `onChange`  | `JSONContent` natif Tiptap contrôlé ; mise à jour immédiate      |
-| `label`              | Nom accessible de la surface d’édition                           |
-| `variables`          | Clés autorisées, libellés traduits, types et valeurs d’exemple   |
-| `disabled`           | Lecture seule et barre d’outils désactivée                       |
-| `locale`, `messages` | Langue du fournisseur, valeurs anglais/français et remplacements |
-| `className`          | Style du conteneur                                               |
-| `contentStyle`       | Style du contenu, séparé du thème de la barre d’outils           |
-| `maxLength`          | Longueur maximale du texte sérialisé, variables comprises        |
-| `extensions`         | Ensemble d’extensions Tiptap de remplacement facultatif          |
-| `onReady`            | Reçoit l’instance de l’éditeur Tiptap                            |
+| Propriété            | Rôle                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------ |
+| `value`, `onChange`  | `JSONContent` natif Tiptap contrôlé ; mise à jour immédiate                                            |
+| `label`              | Nom accessible de la surface d’édition                                                                 |
+| `variables`          | Clés autorisées, libellés traduits, types et valeurs d’exemple                                         |
+| `compact`            | Affiche les outils près du texte sélectionné ou d’un paragraphe vide                                   |
+| `disabled`           | Lecture seule et barre d’outils désactivée                                                             |
+| `locale`, `messages` | Langue du fournisseur, valeurs anglais/français et remplacements                                       |
+| `className`          | Style du conteneur                                                                                     |
+| `classes`            | Remplace les classes communes du conteneur, de la zone de saisie, de la barre ou du formulaire de lien |
+| `contentStyle`       | Style du contenu, séparé du thème de la barre d’outils                                                 |
+| `maxLength`          | Longueur maximale du texte sérialisé, variables comprises                                              |
+| `extensions`         | Ensemble d’extensions Tiptap de remplacement facultatif                                                |
+| `onReady`            | Reçoit l’instance de l’éditeur Tiptap                                                                  |
 
 `RichTextDocument` dans `schema.ts` valide le JSON Tiptap sans le convertir. `richTextFromString` et `emptyRichText` créent des documents natifs. `richTextPlainText(value, values)` utilise le sérialiseur Tiptap et résout les variables ou affiche `{{key}}`. `RichTextContent` utilise le moteur de rendu React statique de Tiptap.
 
@@ -31,7 +33,11 @@ L’ancien format `{ version: 1, blocks: [...] }` n’est plus accepté par ce c
 
 ## Comportement d’édition
 
-Les variables utilisent l’extension officielle Mention de Tiptap : `{ type: "mention", attrs: { id: "firstName", label: "Prénom" } }`. Elles sont atomiques et non modifiables. Le gras, l’italique et le soulignement s’appliquent à la sélection ou à la saisie suivante. Les liens acceptent HTTPS et mailto.
+Les variables utilisent l’extension officielle Mention de Tiptap : `{ type: "mention", attrs: { id: "firstName", label: "Prénom" } }`. Elles sont atomiques et non modifiables. Le gras, l’italique et le soulignement s’appliquent à la sélection ou à la saisie suivante. Les liens acceptent HTTP, HTTPS, mailto, les chemins comme `/docs` et les fragments comme `#details`.
+
+La barre d’outils regroupe l’historique, la mise en forme du texte, la mise en forme des blocs et l’indentation des listes. Les blocs comprennent les titres de niveaux 1 à 3, les listes à puces, numérotées et de tâches, les citations, les blocs de code et les séparateurs. En mode compact, ces outils s’affichent dans un menu flottant.
+
+Collez du Markdown dans l’éditeur par défaut pour insérer des titres, du texte mis en forme, des listes et des blocs de code. `- [ ] Tâche` et `[ ] Tâche` deviennent des cases à cocher modifiables. Utilisez `[x]` pour les tâches terminées. Pour conserver la syntaxe Markdown, utilisez le raccourci de collage en texte brut de votre navigateur.
 
 Annuler/rétablir utilise l’historique local Tiptap avec une profondeur de 100 événements de saisie regroupés. Utilisez la barre d’outils ou Ctrl/Cmd+Z et Ctrl/Cmd+Maj+Z. Les retours de valeur contrôlée préservent l’historique ; un remplacement externe le réinitialise. L’application gère l’enregistrement, les modifications non enregistrées, la collaboration et les conflits.
 
@@ -39,6 +45,6 @@ Tiptap gère le collage, la sélection, la composition, les listes, les raccourc
 
 ## Accessibilité et sécurité
 
-La surface est une zone de texte multiligne nommée. Les boutons ont des noms accessibles traduits et ne soumettent jamais les formulaires. Les sélecteurs de variables et de styles utilisent les primitives KrakStack. Le composant n’exécute aucune expression et ne conserve pas les attributs DOM arbitraires. Aucun `execCommand`. L’initialisation est différée jusqu’au montage côté client pour permettre le rendu serveur.
+La surface est une zone de texte multiligne nommée. Les boutons ont des noms accessibles traduits et ne soumettent jamais les formulaires. Le composant n’exécute aucune expression et ne conserve pas les attributs DOM arbitraires. Aucun `execCommand`. L’initialisation est différée jusqu’au montage côté client pour permettre le rendu serveur.
 
 [Email Composer](/fr/docs/email-composer) réutilise cette surface avec les extensions React Email et l’exportation HTML/texte brut. L’ancien [éditeur visuel de courriels](/fr/docs/email-editor) est obsolète.

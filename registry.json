@@ -76,7 +76,7 @@
       "description": "Native Tiptap JSON validation, standard extensions and plain-text helpers. No custom document format or version envelope.",
       "meta": {
         "createdAt": "2026-11-16",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-22",
         "title": {
           "en": "Tiptap rich text",
           "fr": "Texte enrichi Tiptap"
@@ -110,11 +110,18 @@
           "path": "src/lib/rich-text/tiptap.ts",
           "type": "registry:lib",
           "target": "lib/rich-text/tiptap.ts"
+        },
+        {
+          "path": "src/lib/rich-text/markdown.ts",
+          "type": "registry:lib",
+          "target": "lib/rich-text/markdown.ts"
         }
       ],
       "dependencies": [
         "effect",
         "@tiptap/core@^3.35.1",
+        "@tiptap/extension-list@^3.35.1",
+        "@tiptap/markdown@3.35.1",
         "@tiptap/pm@^3.35.1",
         "@tiptap/starter-kit@^3.35.1",
         "@tiptap/extension-mention@^3.35.1"
@@ -127,7 +134,7 @@
       "description": "A Tiptap editor using native Tiptap JSON, standard headings and lists, safe links, mention variables and undo/redo. No KrakStack document format.",
       "meta": {
         "createdAt": "2026-11-16",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-22",
         "title": {
           "en": "Rich Text Editor",
           "fr": "Éditeur de texte enrichi"
@@ -142,7 +149,8 @@
           "button",
           "dropdown-menu",
           "input",
-          "select"
+          "popover",
+          "toggle-group"
         ]
       },
       "files": [
@@ -170,16 +178,6 @@
           "path": "src/components/rich-text-editor/schema.ts",
           "type": "registry:lib",
           "target": "components/rich-text-editor/schema.ts"
-        },
-        {
-          "path": "src/components/rich-text-editor/labels.ts",
-          "type": "registry:lib",
-          "target": "components/rich-text-editor/labels.ts"
-        },
-        {
-          "path": "src/components/rich-text-editor/engine.ts",
-          "type": "registry:lib",
-          "target": "components/rich-text-editor/engine.ts"
         },
         {
           "path": "src/lib/effect-ui-adapter/react.ts",
@@ -215,7 +213,7 @@
       "description": "A Tiptap editor using native Tiptap JSON, standard headings and lists, safe links, mention variables and undo/redo. No KrakStack document format.",
       "meta": {
         "createdAt": "2026-11-16",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-22",
         "title": {
           "en": "Rich Text Editor",
           "fr": "Éditeur de texte enrichi"
@@ -230,7 +228,8 @@
           "button",
           "dropdown-menu",
           "input",
-          "select"
+          "popover",
+          "toggle-group"
         ]
       },
       "files": [
@@ -258,16 +257,6 @@
           "path": "src/components/rich-text-editor/schema.ts",
           "type": "registry:lib",
           "target": "components/rich-text-editor/schema.ts"
-        },
-        {
-          "path": "src/components/rich-text-editor/labels.ts",
-          "type": "registry:lib",
-          "target": "components/rich-text-editor/labels.ts"
-        },
-        {
-          "path": "src/components/rich-text-editor/engine.ts",
-          "type": "registry:lib",
-          "target": "components/rich-text-editor/engine.ts"
         },
         {
           "path": "src/lib/effect-ui-adapter/react.ts",
@@ -303,12 +292,13 @@
       "description": "Native Tiptap editing with formatting, safe links, variables and undo/redo for Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-22",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/input",
           "@effectcn/menu",
-          "@effectcn/select"
+          "@effectcn/popover",
+          "@effectcn/toggle-group"
         ]
       },
       "files": [
@@ -331,16 +321,6 @@
           "path": "src/components/rich-text-editor/schema.ts",
           "type": "registry:lib",
           "target": "components/rich-text-editor/schema.ts"
-        },
-        {
-          "path": "src/components/rich-text-editor/labels.ts",
-          "type": "registry:lib",
-          "target": "components/rich-text-editor/labels.ts"
-        },
-        {
-          "path": "src/components/rich-text-editor/engine.ts",
-          "type": "registry:lib",
-          "target": "components/rich-text-editor/engine.ts"
         },
         {
           "path": "src/lib/lucide-effect/index.ts",
@@ -824,7 +804,7 @@
       "docs": "Install `@effectcn/tabs` at `@/components/effectcn/tabs` for the design and preview tabs.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-22",
         "deprecated": true,
         "replacedBy": "email-composer",
         "externalRegistryDependencies": [
@@ -901,11 +881,6 @@
           "target": "components/rich-text-editor/index.ts"
         },
         {
-          "path": "src/components/rich-text-editor/labels.ts",
-          "type": "registry:lib",
-          "target": "components/rich-text-editor/labels.ts"
-        },
-        {
           "path": "src/components/rich-text-editor/classes.ts",
           "type": "registry:lib",
           "target": "components/rich-text-editor/classes.ts"
@@ -950,7 +925,8 @@
           "button",
           "dropdown-menu",
           "input",
-          "select"
+          "popover",
+          "toggle-group"
         ]
       },
       "files": [
@@ -1033,7 +1009,8 @@
           "button",
           "dropdown-menu",
           "input",
-          "select"
+          "popover",
+          "toggle-group"
         ]
       },
       "files": [
@@ -9302,7 +9279,7 @@
       "description": "An Effect Markdown compiler with React and Effect UI HTML renderers, safe links, extracted code blocks, and TanStack Highlight.",
       "meta": {
         "createdAt": "2026-08-27",
-        "updatedAt": "2026-12-21",
+        "updatedAt": "2026-12-22",
         "title": {
           "en": "Markdown",
           "fr": "Markdown"
@@ -9356,7 +9333,7 @@
       "description": "An Effect Markdown compiler with React and Effect UI HTML renderers, safe links, extracted code blocks, and TanStack Highlight.",
       "meta": {
         "createdAt": "2026-08-27",
-        "updatedAt": "2026-12-21",
+        "updatedAt": "2026-12-22",
         "title": {
           "en": "Markdown",
           "fr": "Markdown"
@@ -9411,7 +9388,7 @@
       "description": "Render trusted compileMarkdown output as Effect UI HTML nodes, with fenced code delegated to CodeBlock.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-21",
+        "updatedAt": "2026-12-22",
         "externalRegistryDependencies": ["@effectcn/button", "@effectcn/tabs"]
       },
       "docs": "## Overview\n\nPass the `document` and `codeBlocks` returned by `compileMarkdown` to `MarkdownContent`. Effect UI renders the Markdown document directly, with fenced code delegated to CodeBlock. See /docs/markdown.",

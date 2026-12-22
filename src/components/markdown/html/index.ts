@@ -102,7 +102,12 @@ const renderDocument = <Msg, R>(
       },
       ListItem: (h, { blocks, checked }, children) =>
         h.li
-          .attr("data-markdown-task", Option.isSome(checked) ? "" : undefined)
+          .attrs({
+            "data-markdown-task": Option.isSome(checked) ? "" : undefined,
+            "data-checked": Option.isSome(checked)
+              ? String(checked.value)
+              : undefined,
+          })
           .children(
             Option.isSome(checked) &&
               blocks[0]?._tag !== "Paragraph" &&

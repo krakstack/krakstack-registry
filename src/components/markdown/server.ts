@@ -226,7 +226,7 @@ const compileBlocks = (
                 return loose ? `<p>${body}</p>` : body;
               })
               .join("");
-            return `<li${checked === undefined ? "" : " data-markdown-task"}>${first?._tag === "Paragraph" ? "" : checkbox}${content}</li>`;
+            return `<li${checked === undefined ? "" : ` data-markdown-task data-checked="${checked}"`}>${first?._tag === "Paragraph" ? "" : checkbox}${content}</li>`;
           })
           .join("");
         const start = Option.getOrUndefined(block.startNumber);

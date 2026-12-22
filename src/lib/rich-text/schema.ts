@@ -5,10 +5,15 @@ export const RichTextLink = Schema.String.check(
   Schema.isMaxLength(2000),
   Schema.makeFilter((value) => {
     if (/[\s\p{Cc}\\{}]/u.test(value)) return false;
+    if (
+      value.startsWith("#") ||
+      (value.startsWith("/") && !value.startsWith("//"))
+    )
+      return true;
     const url = URL.parse(value);
     return (
       url !== null &&
-      ["https:", "mailto:"].includes(url.protocol) &&
+      ["https:", "http:", "mailto:"].includes(url.protocol) &&
       !url.username &&
       !url.password
     );

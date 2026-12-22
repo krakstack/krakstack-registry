@@ -1,5 +1,6 @@
 import { Extension, type Extensions } from "@tiptap/core";
 import Mention from "@tiptap/extension-mention";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
 import StarterKit from "@tiptap/starter-kit";
 import { Plugin } from "@tiptap/pm/state";
 import { Schema } from "effect";
@@ -40,7 +41,11 @@ export const richTextMention = (
 /** Standard Tiptap nodes and marks; no custom block grammar or JSON conversion. */
 export const richTextExtensions = ({
   variables = () => [],
-}: { variables?: () => readonly RichTextVariable[] } = {}): Extensions => [
+  taskLabel,
+}: {
+  variables?: () => readonly RichTextVariable[];
+  taskLabel?: () => string;
+} = {}): Extensions => [
   StarterKit.configure({
     link: {
       openOnClick: false,
@@ -50,6 +55,11 @@ export const richTextExtensions = ({
     },
     undoRedo: { depth: 100 },
     heading: { levels: [1, 2, 3] },
+  }),
+  TaskList,
+  TaskItem.configure({
+    nested: true,
+    ...(taskLabel && { a11y: { checkboxLabel: taskLabel } }),
   }),
   richTextMention(variables),
 ];

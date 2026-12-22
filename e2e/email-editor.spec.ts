@@ -363,7 +363,7 @@ for (const locale of ["en", "fr"]) {
     expect(errors).toEqual([]);
   });
 
-  test(`block formatting preserves the selection through the styled picker in ${locale}`, async ({
+  test(`block formatting preserves the selection through the toolbar in ${locale}`, async ({
     page,
   }) => {
     const demo = await visit(page, locale, "rich-text-editor");
@@ -372,13 +372,10 @@ for (const locale of ["en", "fr"]) {
     expect(text.trim()).not.toBe("");
     await editor.press("ControlOrMeta+A");
     await demo
-      .getByRole("combobox", {
-        name: french ? "Paragraphe" : "Paragraph",
+      .getByRole("button", {
+        name: french ? "Titre 2" : "Heading 2",
         exact: true,
       })
-      .click();
-    await page
-      .getByRole("option", { name: french ? "Titre" : "Heading", exact: true })
       .click();
     await expect(
       editor.getByRole("heading", { name: text, exact: true }),
@@ -434,20 +431,24 @@ for (const locale of ["en", "fr"]) {
       name: french ? "Lien" : "Link",
       exact: true,
     });
-    const remove = demo.getByRole("button", {
-      name: french ? "Retirer le lien" : "Remove link",
+    const linkEditor = page.getByRole("dialog", {
+      name: french ? "Lien" : "Link",
+      exact: true,
+    });
+    const remove = linkEditor.getByRole("button", {
+      name: french ? "Dissocier" : "Unlink",
       exact: true,
     });
     await editor.fill("Visit KrakStack");
     await editor.press("ControlOrMeta+A");
     await linkButton.click();
     await expect(remove).toHaveCount(0);
-    await demo
+    await linkEditor
       .getByRole("textbox", { name: french ? "URL du lien" : "Link URL" })
       .fill("https://krakstack.net");
-    await demo
+    await linkEditor
       .getByRole("button", {
-        name: french ? "Appliquer le lien" : "Apply link",
+        name: french ? "Appliquer" : "Apply",
         exact: true,
       })
       .click();
