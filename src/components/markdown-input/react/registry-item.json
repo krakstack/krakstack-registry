@@ -2,14 +2,16 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "markdown-input",
   "type": "registry:component",
-  "title": "Markdown Input",
-  "description": "A native rich editing surface with a controlled Markdown value.",
+  "title": "Markdown Input (Deprecated)",
+  "description": "Deprecated rich editing surface with a controlled Markdown value. Use Rich Text Editor for new integrations.",
   "meta": {
     "createdAt": "2026-12-18",
-    "updatedAt": "2026-12-21",
+    "updatedAt": "2026-12-22",
+    "deprecated": true,
+    "replacedBy": "rich-text-editor",
     "title": {
-      "en": "Markdown Input",
-      "fr": "Champ Markdown"
+      "en": "Markdown Input (Deprecated)",
+      "fr": "Champ Markdown (obsolète)"
     },
     "description": {
       "en": "Edit formatted text directly and store it as Markdown.",

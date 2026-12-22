@@ -92,6 +92,7 @@ const icons = {
   redo: Redo2,
 };
 
+/** @deprecated Use RichTextEditor for new integrations. */
 export const MarkdownInput = ({ onChange, ...props }: MarkdownInputProps) => {
   const {
     value,

@@ -1,4 +1,6 @@
-# Markdown Input
+# Markdown Input (Deprecated)
+
+> **Deprecated.** Use [Rich Text Editor](/en/docs/rich-text-editor) for new integrations. It uses native Tiptap JSON as its controlled value; Markdown Input uses a Markdown string.
 
 Edit formatted text directly in React or Effect UI HTML. Pass the current Markdown string as `value`. Update it through `onChange` in React or the `Changed` event in Effect UI HTML. Store that string wherever your application stores the document.
 

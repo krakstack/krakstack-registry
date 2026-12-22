@@ -1,4 +1,6 @@
-# Champ Markdown
+# Champ Markdown (obsolète)
+
+> **Obsolète.** Utilisez l’[éditeur de texte enrichi](/fr/docs/rich-text-editor) pour les nouvelles intégrations. Sa valeur contrôlée est au format JSON natif de Tiptap ; celle du champ Markdown est une chaîne Markdown.
 
 Modifiez directement le texte mis en forme dans React ou Effect UI HTML. Fournissez le Markdown courant dans `value` et mettez-le à jour avec `onChange` dans React ou l’événement `Changed` dans Effect UI HTML. Enregistrez cette chaîne là où votre application conserve le document.
 

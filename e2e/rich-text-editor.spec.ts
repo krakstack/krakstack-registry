@@ -16,6 +16,16 @@ const openPreview = async (page: Page, renderer: string) => {
   return preview.getByRole("tabpanel", { name: renderer, exact: true });
 };
 
+const selectLayout = async (demo: Locator, name: string) => {
+  const button = demo.getByRole("button", { name, exact: true });
+  await expect
+    .poll(async () => {
+      await button.click();
+      return button.getAttribute("aria-pressed");
+    })
+    .toBe("true");
+};
+
 const paste = (input: Locator, data: { text: string; html?: string }) =>
   input.evaluate((element, { text, html }) => {
     const clipboard = new DataTransfer();
@@ -329,14 +339,14 @@ for (const renderer of ["React", "Effect UI HTML"]) {
     await input.fill("Edited message");
     await link.click();
     await expect(linkUrl).toBeVisible();
-    await demo.getByRole("button", { name: "Compact", exact: true }).click();
+    await selectLayout(demo, "Compact");
     await expect(toolbar).toHaveCount(0);
     await expect(linkUrl).toHaveCount(0);
     await expect(input).toHaveText("Edited message");
     await input.press("ControlOrMeta+z");
     await expect(input).toHaveText(previousText);
 
-    await demo.getByRole("button", { name: "Standard", exact: true }).click();
+    await selectLayout(demo, "Standard");
     await expect(linkUrl).toHaveCount(0);
     await toolbar.getByRole("button", { name: "Redo", exact: true }).click();
     await expect(input).toHaveText("Edited message");
@@ -352,7 +362,7 @@ for (const renderer of ["React", "Effect UI HTML"]) {
       name: "Text formatting",
       exact: true,
     });
-    await demo.getByRole("button", { name: "Compact", exact: true }).click();
+    await selectLayout(demo, "Compact");
     await input.fill("");
     await expect(toolbar).toBeVisible();
     await input.fill("Selected words");
@@ -438,4 +448,70 @@ for (const renderer of ["React", "Effect UI HTML"]) {
       .poll(() => page.evaluate(() => getSelection()?.toString()))
       .toBe("Scroll selection");
   });
+
+  test(`typed list shortcuts create lists without opening compact formatting in ${renderer}`, async ({
+    page,
+  }) => {
+    const demo = await openPreview(page, renderer);
+    const input = demo.getByRole("textbox", { name: "Message", exact: true });
+    const toolbar = page.getByRole("group", {
+      name: "Text formatting",
+      exact: true,
+    });
+    await selectLayout(demo, "Compact");
+
+    for (const { marker, tag, checkboxes } of [
+      { marker: "- ", tag: "ul", checkboxes: 0 },
+      { marker: "1. ", tag: "ol", checkboxes: 0 },
+      { marker: "- [] ", tag: "ul", checkboxes: 1 },
+    ]) {
+      await input.fill("");
+      await expect(toolbar).toBeVisible();
+      await input.pressSequentially(marker);
+      await expect(input.locator(tag)).toHaveCount(1);
+      await expect(input.getByRole("checkbox")).toHaveCount(checkboxes);
+      const items = input.getByRole("listitem");
+      await expect(items).toHaveCount(1);
+      await expect(toolbar).toHaveCount(0);
+
+      await input.pressSequentially("Item");
+      await input.press("Shift+ArrowLeft");
+      await expect(toolbar).toBeVisible();
+      await input.press("ArrowRight");
+      await input.press("Enter");
+      await expect(items).toHaveCount(2);
+      await expect(toolbar).toHaveCount(0);
+
+      await input.press("Enter");
+      await expect(items).toHaveCount(1);
+      await expect(toolbar).toBeVisible();
+    }
+  });
+
+  for (const { kind, marker, checkboxes } of [
+    { kind: "bullet", marker: "- ", checkboxes: 0 },
+    { kind: "task", marker: "[] ", checkboxes: 1 },
+  ]) {
+    test(`typing a ${kind} shortcut on item two changes only that item in ${renderer}`, async ({
+      page,
+    }) => {
+      const demo = await openPreview(page, renderer);
+      const input = demo.getByRole("textbox", { name: "Message", exact: true });
+      await input.fill("");
+      await paste(input, { text: "1. First\n2. Second\n3. Third" });
+      await expect(input.getByRole("listitem")).toHaveText([
+        "First",
+        "Second",
+        "Third",
+      ]);
+      await input.getByText("Second", { exact: true }).click();
+      await input.press("Home");
+      await input.pressSequentially(marker);
+      await expect(input.locator("ol").first()).toHaveText("First");
+      await expect(input.locator("ul").locator("p")).toHaveText("Second");
+      await expect(input.getByRole("checkbox")).toHaveCount(checkboxes);
+      await expect(input.locator("ol").last()).toHaveText("Third");
+      await expect(input.locator("ol").last()).toHaveAttribute("start", "3");
+    });
+  }
 }

@@ -37,6 +37,8 @@ Les variables utilisent l’extension officielle Mention de Tiptap : `{ type: "m
 
 La barre d’outils regroupe l’historique, la mise en forme du texte, la mise en forme des blocs et l’indentation des listes. Les blocs comprennent les titres de niveaux 1 à 3, les listes à puces, numérotées et de tâches, les citations, les blocs de code et les séparateurs. En mode compact, ces outils s’affichent dans un menu flottant.
 
+Au début d’un paragraphe, tapez `-` puis Espace pour créer une liste à puces, `1.` puis Espace pour une liste numérotée, ou `- []` puis Espace pour une liste de tâches. Dans une liste, `-` ou `1.` suivi d’Espace au début d’un élément ne change que cet élément. Après un numéro affiché par l’éditeur, tapez `[]` puis Espace pour transformer cet élément en tâche.
+
 Collez du Markdown dans l’éditeur par défaut pour insérer des titres, du texte mis en forme, des listes et des blocs de code. `- [ ] Tâche` et `[ ] Tâche` deviennent des cases à cocher modifiables. Utilisez `[x]` pour les tâches terminées. Pour conserver la syntaxe Markdown, utilisez le raccourci de collage en texte brut de votre navigateur.
 
 Annuler/rétablir utilise l’historique local Tiptap avec une profondeur de 100 événements de saisie regroupés. Utilisez la barre d’outils ou Ctrl/Cmd+Z et Ctrl/Cmd+Maj+Z. Les retours de valeur contrôlée préservent l’historique ; un remplacement externe le réinitialise. L’application gère l’enregistrement, les modifications non enregistrées, la collaboration et les conflits.

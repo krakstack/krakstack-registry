@@ -18,6 +18,80 @@ const typeText = ({ view }: Editor, text: string) => {
 };
 
 describe("native Tiptap documents", () => {
+  it.each([
+    ...["[] ", "[ ] "].map((marker) => ({
+      first: "1. ",
+      source: "orderedList",
+      itemType: "listItem",
+      marker,
+      target: "taskList",
+    })),
+    {
+      first: "1. ",
+      source: "orderedList",
+      itemType: "listItem",
+      marker: "- ",
+      target: "bulletList",
+    },
+    {
+      first: "- ",
+      source: "bulletList",
+      itemType: "listItem",
+      marker: "1. ",
+      target: "orderedList",
+    },
+    {
+      first: "- [] ",
+      source: "taskList",
+      itemType: "taskItem",
+      marker: "- ",
+      target: "bulletList",
+    },
+    {
+      first: "- [] ",
+      source: "taskList",
+      itemType: "taskItem",
+      marker: "1. ",
+      target: "orderedList",
+    },
+  ])(
+    "converts only the current $source item to $target with $marker",
+    ({ first, source, itemType, marker, target }) => {
+      const editor = new Editor({
+        element: document.createElement("div"),
+        extensions: richTextExtensions(),
+      });
+      try {
+        typeText(editor, `${first}First`);
+        expect(editor.commands.splitListItem(itemType)).toBe(true);
+        const second = editor.state.selection.from;
+        typeText(editor, "Second");
+        expect(editor.commands.splitListItem(itemType)).toBe(true);
+        typeText(editor, "Third");
+        editor.commands.setTextSelection(second);
+        typeText(editor, marker);
+        typeText(editor, "Edited ");
+
+        const blocks = editor.state.doc.children.filter(
+          (node) => node.type.name !== "paragraph",
+        );
+        expect(blocks.map((node) => node.type.name)).toEqual([
+          source,
+          target,
+          source,
+        ]);
+        expect(blocks.map((node) => node.textContent)).toEqual([
+          "First",
+          "Edited Second",
+          "Third",
+        ]);
+        if (source === "orderedList") expect(blocks[2]?.attrs.start).toBe(3);
+      } finally {
+        editor.destroy();
+      }
+    },
+  );
+
   it.each(["[]", "[ ]"])(
     "converts a bullet list when typing %s and a space",
     (marker) => {
@@ -56,9 +130,9 @@ describe("native Tiptap documents", () => {
 
       const { view } = editor;
       const event = new KeyboardEvent("keydown", { key: "Backspace" });
-      expect(view.someProp("handleKeyDown", (handle) => handle(view, event))).toBe(
-        true,
-      );
+      expect(
+        view.someProp("handleKeyDown", (handle) => handle(view, event)),
+      ).toBe(true);
 
       const list = editor.state.doc.firstChild;
       expect(list?.type.name).toBe("taskList");

@@ -123,6 +123,7 @@ const icons = {
   redo: Redo2,
 };
 
+/** @deprecated Use RichTextEditor for new integrations. */
 export const MarkdownInput = Html.component({
   ...markdownInputOptions,
   reads: { localeConfig: krakstackLocaleRead },

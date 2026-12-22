@@ -37,6 +37,8 @@ Variables use Tiptap's official Mention extension: `{ type: "mention", attrs: { 
 
 The toolbar groups history, inline formatting, block formatting, and list indentation. Block formatting includes Heading 1–3, bulleted, numbered and task lists, quotes, code blocks, and dividers. Compact mode shows these controls in a floating menu instead of a fixed toolbar.
 
+At the start of a paragraph, type `-` then Space for a bulleted list, `1.` then Space for a numbered list, or `- []` then Space for a task list. Inside a list, `-` or `1.` followed by Space at the start of an item changes only that item. After an automatic number, type `[]` then Space to turn just that item into a task.
+
 Paste Markdown into the default editor to insert headings, formatted text, lists, and code blocks. Both `- [ ] Task` and `[ ] Task` paste as editable checkboxes; use `[x]` for completed tasks. Use your browser’s paste-as-plain-text shortcut to keep the Markdown syntax as text.
 
 Undo/redo uses Tiptap's local history with a depth of 100 grouped editing events. Use the toolbar or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. Controlled value echoes preserve history; external document replacements reset it. The host owns saving, unsaved changes, collaboration and conflict resolution.

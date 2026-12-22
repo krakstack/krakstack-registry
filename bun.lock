@@ -134,7 +134,7 @@
     },
     "packages/registry": {
       "name": "@krak-stack/registry",
-      "version": "0.11.41",
+      "version": "0.11.42",
       "dependencies": {
         "@tiptap/core": "^3.35.1",
         "@tiptap/extension-list": "^3.35.1",

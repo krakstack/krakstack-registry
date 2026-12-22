@@ -642,11 +642,14 @@ const richTextFormattingExtension = (readSurface: () => Surface, send: Send) =>
                 return;
               if (!view.hasFocus() && !previous) return;
               const { from, to, empty, $from } = view.state.selection;
-              const emptyParagraph =
+              const emptyTopLevelParagraph =
+                $from.depth === 1 &&
                 $from.parent.type.name === "paragraph" &&
                 $from.parent.content.size === 0;
               const rect =
-                !empty || emptyParagraph ? posToDOMRect(view, from, to) : null;
+                !empty || emptyTopLevelParagraph
+                  ? posToDOMRect(view, from, to)
+                  : null;
               const anchor = rect
                 ? {
                     from,

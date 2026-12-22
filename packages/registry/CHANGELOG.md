@@ -1,5 +1,12 @@
 # @krak-stack/registry
 
+## 0.11.42
+
+### Patch Changes
+
+- - Convert individual rich-text list items with `-` or `1.` followed by Space, and turn numbered items into tasks with `[]` or `[ ]` followed by Space. Keep the surrounding items and their numbering intact, and keep the floating formatting menu closed on empty list items.
+  - Deprecate Markdown Input in React and Effect UI HTML. Use Rich Text Editor for new integrations. Existing Markdown Input imports remain available.
+
 ## 0.11.41
 
 ### Patch Changes

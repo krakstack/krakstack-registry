@@ -2,7 +2,8 @@ import { Extension, InputRule, type Extensions } from "@tiptap/core";
 import Mention from "@tiptap/extension-mention";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import StarterKit from "@tiptap/starter-kit";
-import { Plugin, Selection } from "@tiptap/pm/state";
+import { Fragment } from "@tiptap/pm/model";
+import { Plugin, Selection, TextSelection } from "@tiptap/pm/state";
 import { Schema } from "effect";
 import { RichTextDocument, RichTextLink, RichTextVariable } from "./schema";
 
@@ -99,6 +100,95 @@ const RichTextTaskItem = TaskItem.extend({
   },
 });
 
+const richTextListConversion = Extension.create({
+  name: "richTextListConversion",
+  // Convert the current item before StarterKit tries to wrap the paragraph.
+  priority: 101,
+  addInputRules: () => [
+    new InputRule({
+      find: /^(?:-|1\.|\[ ?\]) $/,
+      handler: ({ state, range, match, commands }) => {
+        const $start = state.doc.resolve(range.from);
+        const itemDepth = $start.depth - 1;
+        if (
+          itemDepth < 2 ||
+          $start.parent.type.name !== "paragraph" ||
+          $start.parentOffset !== 0 ||
+          $start.index(itemDepth) !== 0
+        ) {
+          return null;
+        }
+
+        const listDepth = itemDepth - 1;
+        const list = $start.node(listDepth);
+        const listName = list.type.name;
+        const toTask = match[0].startsWith("[");
+        const targetName = toTask
+          ? "taskList"
+          : match[0] === "- "
+            ? "bulletList"
+            : "orderedList";
+        if (
+          listName === targetName ||
+          (toTask && listName !== "orderedList") ||
+          (listName !== "bulletList" &&
+            listName !== "orderedList" &&
+            listName !== "taskList")
+        ) {
+          return null;
+        }
+
+        const item = $start.node(itemDepth);
+        const itemIndex = $start.index(listDepth);
+        const paragraph = $start.parent.copy(
+          $start.parent.content.cut(range.to - range.from),
+        );
+        const converted = state.schema.nodes[targetName].create(
+          null,
+          state.schema.nodes[toTask ? "taskItem" : "listItem"].create(
+            null,
+            item.content.replaceChild(0, paragraph),
+          ),
+        );
+        const before = list.children.slice(0, itemIndex);
+        const after = list.children.slice(itemIndex + 1);
+        const leading = before.length ? list.copy(Fragment.from(before)) : null;
+        const replacement = [converted];
+        if (leading) replacement.unshift(leading);
+        if (after.length) {
+          replacement.push(
+            list.type.create(
+              listName === "orderedList"
+                ? { ...list.attrs, start: list.attrs.start + itemIndex + 1 }
+                : list.attrs,
+              after,
+            ),
+          );
+        }
+
+        const content = Fragment.from(replacement);
+        const listIndex = $start.index(listDepth - 1);
+        if (
+          !$start
+            .node(listDepth - 1)
+            .canReplace(listIndex, listIndex + 1, content)
+        ) {
+          return null;
+        }
+
+        const listStart = $start.before(listDepth);
+        // Step into the new list, its item, and the item's first paragraph.
+        const cursor = listStart + (leading?.nodeSize ?? 0) + 3;
+        commands.command(({ tr }) => {
+          tr.replaceWith(listStart, listStart + list.nodeSize, content);
+          tr.setSelection(TextSelection.create(tr.doc, cursor));
+          return true;
+        });
+      },
+    }),
+  ],
+});
+
 /** Standard Tiptap nodes and marks; no custom block grammar or JSON conversion. */
 export const richTextExtensions = ({
   variables = () => [],
@@ -122,6 +212,7 @@ export const richTextExtensions = ({
     nested: true,
     ...(taskLabel && { a11y: { checkboxLabel: taskLabel } }),
   }),
+  richTextListConversion,
   richTextMention(variables),
 ];
 
