@@ -1,8 +1,8 @@
-import { Extension, type Extensions } from "@tiptap/core";
+import { Extension, InputRule, type Extensions } from "@tiptap/core";
 import Mention from "@tiptap/extension-mention";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import StarterKit from "@tiptap/starter-kit";
-import { Plugin } from "@tiptap/pm/state";
+import { Plugin, Selection } from "@tiptap/pm/state";
 import { Schema } from "effect";
 import { RichTextDocument, RichTextLink, RichTextVariable } from "./schema";
 
@@ -38,6 +38,67 @@ export const richTextMention = (
     suggestion: { items: () => [] },
   });
 
+const RichTextTaskItem = TaskItem.extend({
+  // Handle empty items before Tiptap's list keymap undoes the input rule.
+  priority: 101,
+  addKeyboardShortcuts() {
+    return {
+      ...this.parent?.(),
+      Backspace: () => {
+        const { empty, $from } = this.editor.state.selection;
+        const itemDepth = $from.depth - 1;
+        if (
+          !empty ||
+          $from.parent.type.name !== "paragraph" ||
+          $from.parent.content.size !== 0 ||
+          itemDepth < 2
+        ) {
+          return false;
+        }
+
+        const item = $from.node(itemDepth);
+        if (item.type !== this.type || item.childCount !== 1) return false;
+
+        const listDepth = itemDepth - 1;
+        if ($from.node(listDepth).childCount === 1) {
+          return this.editor.commands.liftListItem(this.type);
+        }
+
+        const itemStart = $from.before(itemDepth);
+        const direction = $from.index(listDepth) > 0 ? -1 : 1;
+        return this.editor.commands.command(({ tr }) => {
+          tr.delete(itemStart, itemStart + item.nodeSize);
+          tr.setSelection(Selection.near(tr.doc.resolve(itemStart), direction));
+          return true;
+        });
+      },
+    };
+  },
+  addInputRules() {
+    return [
+      new InputRule({
+        find: /^\[ ?\] $/,
+        handler: ({ state, range, chain }) => {
+          const $start = state.doc.resolve(range.from);
+          const itemDepth = $start.depth - 1;
+          if (
+            itemDepth < 2 ||
+            $start.parent.type.name !== "paragraph" ||
+            $start.index(itemDepth) !== 0 ||
+            $start.node(itemDepth - 1).type.name !== "bulletList"
+          ) {
+            return null;
+          }
+
+          // StarterKit has already turned the typed "- " into a bullet list.
+          if (!chain().deleteRange(range).toggleTaskList().run()) return null;
+        },
+      }),
+      ...(this.parent?.() ?? []),
+    ];
+  },
+});
+
 /** Standard Tiptap nodes and marks; no custom block grammar or JSON conversion. */
 export const richTextExtensions = ({
   variables = () => [],
@@ -57,7 +118,7 @@ export const richTextExtensions = ({
     heading: { levels: [1, 2, 3] },
   }),
   TaskList,
-  TaskItem.configure({
+  RichTextTaskItem.configure({
     nested: true,
     ...(taskLabel && { a11y: { checkboxLabel: taskLabel } }),
   }),

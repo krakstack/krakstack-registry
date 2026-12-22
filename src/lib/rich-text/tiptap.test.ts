@@ -6,7 +6,71 @@ import { richTextExtensions, richTextValidation } from "./tiptap";
 import { RichTextDocument } from "./schema";
 import { richTextFromString, richTextPlainText } from "./model";
 
+const typeText = ({ view }: Editor, text: string) => {
+  for (const character of text) {
+    const { from, to } = view.state.selection;
+    const insert = () => view.state.tr.insertText(character, from, to);
+    const handled = view.someProp("handleTextInput", (handler) =>
+      handler(view, from, to, character, insert),
+    );
+    if (!handled) view.dispatch(insert());
+  }
+};
+
 describe("native Tiptap documents", () => {
+  it.each(["[]", "[ ]"])(
+    "converts a bullet list when typing %s and a space",
+    (marker) => {
+      const editor = new Editor({
+        element: document.createElement("div"),
+        extensions: richTextExtensions(),
+      });
+      try {
+        typeText(editor, "- First");
+        expect(editor.commands.splitListItem("listItem")).toBe(true);
+        typeText(editor, `${marker} Second`);
+
+        const list = editor.state.doc.firstChild;
+        expect(list?.type.name).toBe("taskList");
+        expect(
+          list?.children.map((item) => [item.textContent, item.attrs.checked]),
+        ).toEqual([
+          ["First", false],
+          ["Second", false],
+        ]);
+      } finally {
+        editor.destroy();
+      }
+    },
+  );
+
+  it("Backspace removes the empty task without undoing the list conversion", () => {
+    const editor = new Editor({
+      element: document.createElement("div"),
+      extensions: richTextExtensions(),
+    });
+    try {
+      typeText(editor, "- First");
+      expect(editor.commands.splitListItem("listItem")).toBe(true);
+      typeText(editor, "[ ] ");
+
+      const { view } = editor;
+      const event = new KeyboardEvent("keydown", { key: "Backspace" });
+      expect(view.someProp("handleKeyDown", (handle) => handle(view, event))).toBe(
+        true,
+      );
+
+      const list = editor.state.doc.firstChild;
+      expect(list?.type.name).toBe("taskList");
+      expect(list?.children.map((item) => item.textContent)).toEqual(["First"]);
+      const { $from } = editor.state.selection;
+      expect($from.parent.textContent).toBe("First");
+      expect($from.parentOffset).toBe(5);
+    } finally {
+      editor.destroy();
+    }
+  });
+
   it("uses standard heading, nested-list and mark nodes without custom envelopes", () => {
     const editor = new Editor({
       element: document.createElement("div"),
