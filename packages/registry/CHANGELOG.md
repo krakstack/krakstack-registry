@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.41
+
+### Patch Changes
+
+- f43000d: Convert the current rich-text bullet list into a checklist when typing `- []` or `- [ ]` followed by a space. Backspace on an empty task removes the item without changing the checklist above it.
+
 ## 0.11.40
 
 ### Patch Changes
