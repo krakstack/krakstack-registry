@@ -25,9 +25,37 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./sql": {
+      "types": "./dist/services/sql/index.d.ts",
+      "import": "./dist/services/sql/index.js"
+    },
+    "./sql-migrations": {
+      "types": "./dist/services/sql/migrations.d.ts",
+      "import": "./dist/services/sql/migrations.js"
+    },
+    "./object-storage": {
+      "types": "./dist/services/object-storage/index.d.ts",
+      "import": "./dist/services/object-storage/index.js"
+    },
+    "./object-storage/s3": {
+      "types": "./dist/services/object-storage/s3.d.ts",
+      "import": "./dist/services/object-storage/s3.js"
+    },
+    "./object-storage/r2": {
+      "types": "./dist/services/object-storage/r2.d.ts",
+      "import": "./dist/services/object-storage/r2.js"
+    },
+    "./object-transfers": {
+      "types": "./dist/services/object-storage/transfers.d.ts",
+      "import": "./dist/services/object-storage/transfers.js"
+    },
     "./assets": {
       "types": "./dist/services/assets/index.d.ts",
       "import": "./dist/services/assets/index.js"
+    },
+    "./assets/bound": {
+      "types": "./dist/services/assets/bound.d.ts",
+      "import": "./dist/services/assets/bound.js"
     },
     "./assets/schema": {
       "types": "./dist/services/assets/api.schema.d.ts",

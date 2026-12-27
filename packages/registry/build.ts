@@ -71,11 +71,14 @@ const buildRegistry = Effect.gen(function* () {
     ],
     packageRoot,
   );
-  yield* fs.copy(
-    resolve(assetModules, "src/services/assets"),
-    resolve(outputRoot, "services/assets"),
-    { overwrite: true },
-  );
+  // Preserve ESM module identity across public storage, SQL and Assets imports.
+  const serviceModules = ["assets", "object-storage", "sql"];
+  for (const name of serviceModules)
+    yield* fs.copy(
+      resolve(assetModules, `src/services/${name}`),
+      resolve(outputRoot, `services/${name}`),
+      { overwrite: true },
+    );
 
   const RegistryPackageExport = Schema.Struct({
     import: Schema.String,
@@ -191,8 +194,9 @@ const buildRegistry = Effect.gen(function* () {
       )
       .filter(
         ([, { import: path }]) =>
-          !path.startsWith("./dist/services/assets/") ||
-          path.startsWith("./dist/services/assets/client/components/"),
+          !serviceModules.some((name) =>
+            path.startsWith(`./dist/services/${name}/`),
+          ) || path.startsWith("./dist/services/assets/client/components/"),
       ),
     Effect.fnUntraced(function* ([exportPath, { import: output }]) {
       const relativeOutput = output.replace(/^\.\/dist\//, "");

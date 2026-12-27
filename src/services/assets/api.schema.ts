@@ -44,9 +44,11 @@ export const AssetSchema = Schema.Struct({
   updatedAt: AssetListItemSchema.fields.updatedAt,
 }).annotate({ identifier: "Asset" });
 
-export const AssetUploadSizeSchema = Schema.Int.check(
-  Schema.isBetween({ minimum: 1, maximum: 100 * 1024 * 1024 }),
-).annotate({ identifier: "AssetUploadSize" });
+export {
+  TransferSize as AssetUploadSizeSchema,
+  ObjectTransfer as AssetTransfer,
+  ObjectStorageError as AssetStorageError,
+} from "../object-storage/schema.js";
 
 export const AssetUploadPayloadSchema = Schema.Struct({
   name: Schema.NonEmptyString,
@@ -492,18 +494,3 @@ export const TextAssetProcessing = Schema.Struct({
 export const MysqlForeignKeyViolation = Schema.Struct({
   code: Schema.Literal("ER_ROW_IS_REFERENCED_2"),
 }).annotate({ identifier: "MysqlForeignKeyViolation" });
-
-export const AssetTransfer = Schema.Struct({
-  objectKey: Schema.NonEmptyString,
-  mimeType: Schema.NonEmptyString,
-  byteSize: AssetUploadSizeSchema,
-  checksum: Schema.String.check(Schema.isPattern(/^[a-f\d]{64}$/i)),
-}).annotate({ identifier: "AssetTransfer" });
-
-export class AssetStorageError extends Schema.TaggedError<
-  AssetStorageError,
-  { readonly brand: unique symbol }
->()("AssetStorageError", {
-  message: Schema.String,
-  cause: Schema.optional(Schema.Defect()),
-}) {}

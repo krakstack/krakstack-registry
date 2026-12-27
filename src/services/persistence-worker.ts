@@ -3,25 +3,20 @@ import { PgClient } from "@effect/sql-pg";
 import { SqliteClient } from "@effect/sql-sqlite-wasm";
 import {
   Assets,
-  handleAssetTransfer,
-  makeR2Storage,
+  AssetStorage,
   type AssetR2Bucket,
-} from "@krak-stack/registry/assets";
+} from "@krak-stack/registry/assets/bound";
+import { layerR2 } from "@krak-stack/registry/object-storage/r2";
 import { type Config, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { persistenceContract } from "./persistence-contract";
 import { runtimeContract } from "./runtime-contract";
+import { sqlNames as names } from "./testing";
 
 const Database = Schema.Literals(["pg", "mysql", "sqlite"]).annotate({
   identifier: "WorkerTestDatabase",
 });
-const names = {
-  transformQueryNames: (name: string) =>
-    name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-  transformResultNames: (name: string) =>
-    name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()),
-};
 export default {
   fetch(
     request: Request,
@@ -50,8 +45,14 @@ export default {
         () => Layer.Layer<never, unknown>
       >
     )[dialect]();
-    const storage = { bucket: env.BUCKET, transferPath: "/transfer" };
-    const layer = Assets.layerWithStorage(makeR2Storage(storage)).pipe(
+    // Exercise the same Effect operations a host binding supplies, backed by
+    // real worker storage. The separate D1 fixture tests the native stream API.
+    const files = AssetStorage.layerFromStorage({
+      bucketId: "worker-files",
+      transferPath: "/transfer",
+    }).pipe(Layer.provide(layerR2(env.BUCKET)));
+    const layer = Assets.layerWithStorage(AssetStorage).pipe(
+      Layer.provideMerge(files),
       Layer.provideMerge(database),
     );
     return Effect.runPromise(
@@ -82,8 +83,8 @@ export default {
           ...actor,
           payload,
         });
-        const upload = yield* handleAssetTransfer(
-          storage,
+        const storage = yield* AssetStorage;
+        const upload = yield* storage.handleTransfer(
           new Request(new URL(uploadUrl, request.url), {
             method: "PUT",
             body: "hello",

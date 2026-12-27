@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "object-storage",
+  "type": "registry:lib",
+  "meta": {
+    "createdAt": "2026-12-27",
+    "updatedAt": "2026-12-27",
+    "title": { "en": "Object storage", "fr": "Stockage d’objets" },
+    "description": {
+      "en": "Use private buckets through an Effect service with Alchemy, native R2, S3 or in-memory storage.",
+      "fr": "Accédez aux compartiments privés depuis un service Effect avec Alchemy, R2 natif, S3 ou un stockage en mémoire."
+    },
+    "section": "services",
+    "order": 72,
+    "install": { "packages": ["@krak-stack/registry", "effect@^4.2.0"] }
+  }
+}

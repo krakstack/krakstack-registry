@@ -1,4 +1,8 @@
 import { PgClient } from "@effect/sql-pg";
+import { ObjectStorage } from "@krak-stack/registry/object-storage";
+import { layerS3 } from "@krak-stack/registry/object-storage/s3";
+import { collectFileBytes } from "../../lib/file-content/index.js";
+import { sqlNames } from "../testing";
 import { describe, expect, it } from "@effect/vitest";
 import { ClamAV, ClamAVError } from "../clamav";
 import {
@@ -22,12 +26,8 @@ import { ClamAVAssetScanner } from "./scanning/clamav/index.js";
 
 const database = PgClient.layerConfig({
   url: Config.Redacted("TEST_DATABASE_URL"),
-  transformQueryNames: Config.succeed((name) =>
-    name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-  ),
-  transformResultNames: Config.succeed((name) =>
-    name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()),
-  ),
+  transformQueryNames: Config.succeed(sqlNames.transformQueryNames),
+  transformResultNames: Config.succeed(sqlNames.transformResultNames),
   transformJson: Config.succeed(false),
 });
 
@@ -193,6 +193,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
           const sql = yield* SqlClient.SqlClient;
           const organizationId = crypto.randomUUID();
           const createdBy = "test-actor";
+          yield* ObjectStorage.use((store) =>
+            Effect.gen(function* () {
+              const key = `exports/${organizationId}`;
+              yield* store.put(key, bytes);
+              expect(yield* store.exists(key)).toBe(true);
+              const body = yield* store.get(key);
+              if (!body) return yield* Effect.die("Missing S3 test object");
+              expect(yield* collectFileBytes(body)).toEqual(bytes);
+              yield* store.remove(key);
+              expect(yield* store.exists(key)).toBe(false);
+            }),
+          ).pipe(
+            Effect.provide(
+              layerS3({ bucket: "assets" }).pipe(Layer.provide(s3Layer)),
+            ),
+          );
           expect(yield* assets.stats({ organizationId })).toEqual({
             assetCount: 0,
             storageUsedBytes: 0,

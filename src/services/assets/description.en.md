@@ -19,7 +19,11 @@ Pass scanners and a processor to the same layer. Both are optional.
 
 Provide an Effect `SqlClient` with snake-case query names and camel-case result names. Use `@effect/sql-pg`, `@effect/sql-mysql2`, `@effect/sql-sqlite-bun`, `@effect/sql-sqlite-node` or `@effect/sql-d1`. Set `transformJson: false` on PostgreSQL. PostgreSQL supports English and French full-text search. MySQL and SQLite match literal text in passages and headings using the database’s `lower()` function.
 
-`Assets.layerWith` uses S3. For native R2, pass `makeR2Storage({ bucket: env.BUCKET, transferPath: "/asset-transfer" })` to `Assets.layerWithStorage`. Route GET and PUT requests on that path to `handleAssetTransfer(options, request)` with the same bucket, path and database. Keep the bucket private and redact transfer URLs from logs. The URLs expire after 15 minutes.
+`Assets.layerWith` uses S3 and requires `@distilled.cloud/s3@1.0.0-rc.24`. For bound buckets, import from `@krak-stack/registry/assets/bound`. Provide `AssetStorage.layer(bucket, { bucketId: "uploads", transferPath: "/asset-transfer" })` to `Assets.layerWithStorage(AssetStorage)`. Route GET and PUT to `AssetStorage.use(files => files.handleTransfer(request))` outside SQL transactions. Use a stable unique `bucketId` per bucket. This works with Alchemy’s `ReadWriteBucket` without S3 credentials. The layer buffers uploads for verification. For raw R2 streams, use `makeR2Binding({ bucket: env.FILES, bucketId: "uploads", transferPath: "/asset-transfer" })` and its `storage` and `handleTransfer` members.
+
+To share a bucket with other services, provide `ObjectStorage.layerBucket(bucket)` from `@krak-stack/registry/object-storage` to `AssetStorage.layerFromStorage({ bucketId: "uploads", transferPath: "/asset-transfer" })`. Use `ObjectStorage.layerMemory` for isolated tests.
+
+Keep the bucket private and redact transfer URLs from logs. URLs expire after 15 minutes. Start a new upload after a failed PUT.
 
 For SQLite drivers with atomic batches and no interactive transactions, pass `{ sqliteTransactions: "atomic-batch" }` as the layer options. See the [Worker example](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#native-object-storage) for D1 and R2.
 

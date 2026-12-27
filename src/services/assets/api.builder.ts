@@ -8,7 +8,7 @@ import {
 } from "effect/http-api";
 import type { AssetsAuthorization } from "./access.js";
 import { AssetsApi } from "./api.group.js";
-import type { Assets } from "./index.js";
+import type { Assets } from "./bound.js";
 import {
   AssetNotFound,
   AssetTextChunkInvalid,

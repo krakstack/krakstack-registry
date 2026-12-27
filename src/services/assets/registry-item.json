@@ -19,8 +19,7 @@
       "packages": [
         "@krak-stack/registry",
         "effect@^4.2.0",
-        "@effect/sql-pg@^4.2.0",
-        "@distilled.cloud/s3@1.0.0-rc.24"
+        "@effect/sql-pg@^4.2.0"
       ]
     }
   }

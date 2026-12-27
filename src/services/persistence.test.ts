@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { TestClock } from "effect/testing";
 import { Reactivity } from "effect/reactivity";
 import { SqlClient } from "effect/sql";
+import { SqlCapabilities } from "@krak-stack/registry/sql";
 import { migrateEvents } from "@krak-stack/registry/events/migrations";
 import { EventsReporting } from "@krak-stack/registry/events/reporting";
 import { Webhooks, WebhooksReceiver } from "@krak-stack/registry/webhooks";
@@ -22,6 +23,10 @@ for (const dialect of ["mssql", "clickhouse"] as const) {
   it.effect(`Events and Webhooks reject ${dialect} before SQL`, () =>
     Effect.gen(function* () {
       const sql = yield* unsupportedClient(dialect);
+      expect(yield* Effect.flip(SqlCapabilities.make(sql))).toMatchObject({
+        _tag: "UnsupportedSqlDialect",
+        dialect,
+      });
       yield* Effect.gen(function* () {
         expect((yield* Effect.flip(migrateEvents))._tag).toBe(
           "EventsConfigurationError",

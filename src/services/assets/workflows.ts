@@ -6,7 +6,7 @@ import {
   AssetUploadScanStatus,
 } from "./api.schema.js";
 
-import { Assets } from "./index.js";
+import { Assets } from "./bound.js";
 import {
   CleanupAssetUploadV1,
   FinalizeAssetUploadV1,

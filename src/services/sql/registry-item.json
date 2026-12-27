@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "sql",
+  "type": "registry:lib",
+  "meta": {
+    "createdAt": "2026-12-27",
+    "updatedAt": "2026-12-27",
+    "title": { "en": "SQL adapters", "fr": "Adaptateurs SQL" },
+    "description": {
+      "en": "Share dialect handling and replayable migrations across PostgreSQL, MySQL and SQLite.",
+      "fr": "Partagez la gestion des dialectes et les migrations rejouables entre PostgreSQL, MySQL et SQLite."
+    },
+    "section": "services",
+    "order": 73,
+    "install": { "packages": ["@krak-stack/registry", "effect@^4.2.0"] }
+  }
+}

@@ -88,6 +88,9 @@ Follow the [multi-platform component style guide](docs/multi-platform-component-
 
 ### Runtime Portability
 
+- Use `ObjectStorage` from `@krak-stack/registry/object-storage` for private object I/O. Supply `ObjectStorage.layerBucket` for bound Effect clients, `layerS3` from `/object-storage/s3`, `layerR2` from `/object-storage/r2`, or `ObjectStorage.layerMemory` in tests. Keep credentials, runtime bindings and optional provider dependencies in the host.
+- Use `ObjectStorage.layerBinding` for an Effect that acquires a bucket, including Alchemy. Use `@krak-stack/registry/assets/bound` for Assets without the S3 peer.
+- Use `ObjectTransfers` from `@krak-stack/registry/object-transfers` when a private store needs expiring HTTP URLs. Give each bucket a stable unique `bucketId`, transfer table and route. Run PUT handlers outside SQL transactions. Authorize access and choose object keys in the owning service before issuing URLs. Preserve provider-native streaming when supported.
 - Every service must run on Bun, Node.js, and workerd. Select runtime adapters at the composition root using Effect layers. Prefer capabilities (for example, atomic SQL batches) over checks for a vendor, driver name, or global. Keep runtime-specific imports out of shared entry points.
 - When a runtime choice is necessary, define the supported runtimes as a closed union and use `Match.exhaustive` or `satisfies Record<Runtime, ...>` for adapter and test selection. Reject unknown runtimes explicitly. Do not assume a non-Bun process is Node.js.
 
@@ -127,6 +130,8 @@ Service methods should accept object inputs, scope by the current user or tenant
 
 ## Database
 
+- Start with `SqlCapabilities.make(sql)` from `@krak-stack/registry/sql` for dialect validation, codecs, timestamps, insert-once semantics and atomic writes. Pass the same client used for the statements. Keep domain queries and tenant predicates in the service. Extend shared helpers when the same dialect behavior applies across services.
+- Use `runSqlMigrations` from `@krak-stack/registry/sql-migrations` for ordered replayable DDL on MySQL or batch-only SQLite. Keep migration statements and ledger names service-owned. Retain existing Effect Migrator histories and use a new migration ID for changes.
 - Every SQL-backed service must support PostgreSQL, MySQL, and SQLite on each runtime. Services without persistence need no SQL dependency. Prefer portable SQL and one ordered migration history. Keep published migrations intact. Isolate dialect-specific fragments, result codecs, locking, and transaction requirements.
 - Preserve tenant isolation, uniqueness, atomicity, and replay guarantees on every backend. A typed rejection is a compatibility gap and does not count as support. Document any additional infrastructure required to satisfy the service contract.
 - Use `sql.onDialect(...)` for exhaustive dispatch across Effect's `pg`, `mysql`, `sqlite`, `mssql`, and `clickhouse` dialects. `onDialectOrElse` is lint-blocked except in the frozen Events migration module. Keep new migrations outside that module. Reject unsupported dialects with a typed error before running SQL, including when automatic migrations are disabled.
@@ -174,6 +179,7 @@ Use Effect durable workflows for operations that must survive interruption, retr
 
 ## Testing
 
+- Registry service tests share `src/services/test-databases.ts` (`databases` or `transformedDatabases`) and the packaged contract in `src/services/persistence-contract.ts`. Reuse these fixtures when adding services. Run `bun run services:test:matrix` with both test URLs for the required runtime/database matrix.
 - Test meaningful behavior and regression risks: business rules, authorization, tenant isolation, persistence, state transitions, validation, and error handling. Include focused regression tests for bug fixes when practical.
 - Do not add or run tests solely for copy, translations, documentation, styling, layout, or static markup unless explicitly requested. Test UI changes only when meaningful behavior changes.
 - Reuse existing coverage and prefer the smallest test at the lowest effective layer; do not duplicate cases across unit, integration, and end-to-end tests.

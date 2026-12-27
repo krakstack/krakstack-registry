@@ -91,8 +91,8 @@ formats before rollout.
 - The application owns route registration, authentication, trusted scope,
   permission policies, UI, database configuration,
   workflow-engine configuration, and references from its own domain entities.
-- Apps running the server install their Effect SQL driver and the Distilled Cloud
-  S3 peer. Only Xberg-backed processing needs the Xberg peer. Assets re-exports
+- Install the host's Effect SQL driver. Only the S3 adapter needs
+  `@distilled.cloud/s3@1.0.0-rc.24`. Only Xberg-backed processing needs the Xberg peer. Assets re-exports
   the S3 service tags for layer composition.
 - Retrieval uses one chunk table. PostgreSQL uses English/French full-text indexes.
   MySQL and SQLite search literal substrings in headings and content, with case
@@ -115,16 +115,85 @@ result names to camel case, and leave JSON keys unchanged (`transformJson: false
 
 ### Native object storage
 
-Use `Assets.layerWithStorage` for an `AssetObjectStore` implementation. The native
-R2 adapter uses the same SQL client as Assets. Keep the bucket private. Mount the
+For a bucket shared by multiple application services, provide `ObjectStorage`
+once and connect Assets with `AssetStorage.layerFromStorage`:
+
+```ts
+import { ObjectStorage } from "@krak-stack/registry/object-storage";
+import { Assets, AssetStorage } from "@krak-stack/registry/assets/bound";
+import { Layer } from "effect";
+
+const services = Assets.layerWithStorage(AssetStorage).pipe(
+  Layer.provideMerge(AssetStorage.layerFromStorage({ bucketId: "uploads", transferPath: "/files" })),
+  Layer.provideMerge(ObjectStorage.layerBucket(bucket)),
+  Layer.provide(database),
+);
+```
+
+`ObjectStorage` exposes `get`, `put`, `exists` and `remove`. `get` returns an
+Effect byte stream or `null`. It needs no SQL client. For S3, import `layerS3`
+from `@krak-stack/registry/object-storage/s3`; for a raw binding, import
+`layerR2` from `@krak-stack/registry/object-storage/r2`. Use
+`ObjectStorage.layerMemory` for isolated tests. The default `Assets.layer`
+continues to issue S3 presigned URLs.
+
+Another service can provide `ObjectTransfers.layer({ bucketId: "reports", table: "report_transfers",
+transferPath: "/reports/files" })` from `@krak-stack/registry/object-transfers`
+with the same `SqlClient` and `ObjectStorage`. It creates its own transfer table
+and migration ledger. Choose a distinct, stable table and route for each bucket.
+Authorize the caller and choose a scoped key before issuing a URL. Use a fresh
+key for every PUT: a new token grants permission to write its entire key.
+For batch-only SQLite also set `sqliteTransactions: "atomic-batch"`.
+
+For a private bucket with Effect operations, provide `AssetStorage.layer`.
+It accepts `get`, `head`, `put` and `delete`. `get` returns `null` or an
+object with an Effect byte stream in `body`. The host supplies the binding
+and any runtime context it requires. Assets does not need credentials or
+presigning support for this setup.
+
+For example, inside an Alchemy Effect Worker with `Workerd.R2.ReadWriteBucketBinding`
+provided, acquire the client once and compose the layers:
+
+```ts
+import * as Workerd from "@alchemy.run/workerd";
+import { Assets, AssetStorage } from "@krak-stack/registry/assets/bound";
+import { Layer } from "effect";
+
+const bucket = yield* Workerd.R2.ReadWriteBucket(Uploads);
+const storage = AssetStorage.layer(bucket, { bucketId: "uploads", transferPath: "/asset-transfer" });
+const services = Assets.layerWithStorage(AssetStorage).pipe(
+  Layer.provideMerge(storage),
+  Layer.provide(database),
+);
+const transfer = (request: Request) =>
+  AssetStorage.use(files => files.handleTransfer(request));
+```
+
+Here `Uploads` is the bucket declared in the stack and `database` is your
+SQL layer. Provide `services` to the API and transfer route in the Worker
+runtime. See [Alchemy's workerd bucket guide](https://alchemy.run/workerd/r2).
+For a different provider, adapt its operations in the host. For providers
+that already generate transfer URLs, supply an `AssetObjectStore` directly
+through `Assets.layerWithStorage`.
+
+The Effect bucket layer buffers the upload to verify its size and SHA-256
+before calling `put`. Set upload limits to fit the runtime. For a raw Worker
+binding such as `env.FILES`, `makeR2Binding` streams the PUT directly to the
+bucket and delegates checksum verification to it.
+
+Both adapters use the same SQL client as Assets. Keep the bucket private. Mount the
 transfer handler at one same-origin path, outside the authenticated Assets API.
 The API authorizes each transfer before issuing a random, method-specific bearer
 URL. Redact query strings from logs. PUT requires the exact content type, length
-and SHA-256 checksum. Tokens expire after 15 minutes.
+and SHA-256 checksum. Tokens expire after 15 minutes. Once a PUT passes header
+validation, its token is consumed. Start a new upload if the transfer fails.
+Use a stable unique `bucketId` for each private bucket. Changing it or the route
+invalidates issued links. Run the handler outside SQL transactions; PUT returns
+409 inside a transaction because rollback cannot undo a bucket write.
 
 ```ts
 import { D1Client } from "@effect/sql-d1";
-import { Assets, handleAssetTransfer, makeR2Storage } from "@krak-stack/registry/assets";
+import { Assets, makeR2Binding } from "@krak-stack/registry/assets/bound";
 import { Effect, Layer } from "effect";
 
 const database = D1Client.layer({
@@ -132,14 +201,14 @@ const database = D1Client.layer({
   transformQueryNames: name => name.replace(/[A-Z]/g, c => `_${c.toLowerCase()}`),
   transformResultNames: name => name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()),
 });
-const storage = { bucket: env.BUCKET, transferPath: "/asset-transfer" };
-const assets = Assets.layerWithStorage(makeR2Storage(storage), {
+const files = makeR2Binding({ bucket: env.FILES, bucketId: "uploads", transferPath: "/asset-transfer" });
+const assets = Assets.layerWithStorage(files.storage, {
   sqliteTransactions: "atomic-batch",
 }).pipe(Layer.provide(database));
 
 // In the Worker router, pass the original Request so R2 knows the stream length.
 const transfer = (request: Request) =>
-  Effect.runPromise(handleAssetTransfer(storage, request).pipe(Effect.provide(database)));
+  Effect.runPromise(files.handleTransfer(request).pipe(Effect.provide(database)));
 ```
 
 Provide `assets` to your API and workflows. The HTTP completion endpoint still
@@ -155,8 +224,8 @@ Enable foreign keys on SQLite. MySQL uses case-sensitive identifiers, with up to
 ### AWS or an S3-compatible endpoint
 
 Set `S3_BUCKET`, or use `Assets.layerWith({ bucket: "uploads" })`. The app
-owns credential loading. `S3Credentials` and `S3Endpoint` are re-exports of
-Distilled's original service tags, so existing Distilled layers still work.
+owns credential loading. `S3Credentials` and `S3Endpoint` use the same Effect
+service keys as Distilled, so existing Distilled layers still work.
 The following example reads Infrastructure's `S3_*` variables for static keys:
 
 ```ts

@@ -1,29 +1,30 @@
 import { D1Client } from "@effect/sql-d1";
 import {
   Assets,
-  makeR2Storage,
-  handleAssetTransfer,
+  makeR2Binding,
   type AssetR2Bucket,
-} from "@krak-stack/registry/assets";
+} from "@krak-stack/registry/assets/bound";
 import { Effect, Layer } from "effect";
+import { sqlNames } from "../testing";
 
 interface Bindings {
   DB: D1Client.D1ClientConfig["db"];
-  BUCKET: AssetR2Bucket;
+  FILES: AssetR2Bucket;
 }
 
 // Exercise real request streams, native bindings, and the published package entry point.
 export default {
   fetch(request: Request, env: Bindings) {
-    const storage = { bucket: env.BUCKET, transferPath: "/transfer" };
+    const files = makeR2Binding({
+      bucketId: "worker-files",
+      bucket: env.FILES,
+      transferPath: "/transfer",
+    });
     const client = D1Client.layer({
       db: env.DB,
-      transformQueryNames: (name) =>
-        name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-      transformResultNames: (name) =>
-        name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()),
+      ...sqlNames,
     });
-    const layer = Assets.layerWithStorage(makeR2Storage(storage), {
+    const layer = Assets.layerWithStorage(files.storage, {
       sqliteTransactions: "atomic-batch",
     }).pipe(Layer.provideMerge(client));
     const actor = { organizationId: "test", createdBy: "worker" };
@@ -37,8 +38,8 @@ export default {
     return Effect.runPromise(
       Effect.gen(function* () {
         const url = new URL(request.url);
-        if (url.pathname === storage.transferPath)
-          return yield* handleAssetTransfer(storage, request);
+        if (url.pathname === files.transferPath)
+          return yield* files.handleTransfer(request);
         const assets = yield* Assets;
         if (url.pathname === "/begin") {
           const { uploadUrl, uploadToken } = yield* assets.beginUpload({

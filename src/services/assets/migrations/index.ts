@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
+import { runSqlMigrations } from "../../sql/migrations.js";
 
 import initialMigration from "./0001_assets.js";
 import chunksMigration from "./0002_chunks.js";
@@ -65,24 +66,16 @@ export const migrateAssetsWith = Effect.fn("Assets.migrate")(function* (
   const dialect = yield* assetSql(sql, options);
   // MySQL DDL implicitly commits. Record the migration last and keep DDL replayable.
   if (dialect.batchOnly || dialect.name === "mysql") {
-    yield* sql`CREATE TABLE IF NOT EXISTS asset_migrations (
-      migration_id INTEGER PRIMARY KEY, name VARCHAR(255) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
-    )`;
-    const completed: Array<readonly [number, string]> = [];
-    for (const { id, name, statements } of migrations) {
-      if (
-        (yield* sql`SELECT 1 FROM asset_migrations WHERE migration_id = ${id}`)
-          .length
-      )
-        continue;
-      yield* sql.batch([
-        ...statements(sql, dialect),
-        sql`INSERT INTO asset_migrations (migration_id,name) VALUES (${id},${name})
-          ${dialect.name === "mysql" ? sql`ON DUPLICATE KEY UPDATE name = name` : sql`ON CONFLICT DO NOTHING`}`,
-      ]);
-      completed.push([id, name]);
-    }
-    return completed;
+    return yield* runSqlMigrations(
+      sql,
+      dialect,
+      "asset_migrations",
+      migrations.map(({ id, name, statements }) => ({
+        id,
+        name,
+        statements: statements(sql, dialect),
+      })),
+    );
   }
   if (dialect.name === "sqlite")
     return yield* runMigrations({

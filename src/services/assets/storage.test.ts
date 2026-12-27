@@ -1,14 +1,12 @@
-import { MysqlClient } from "@effect/sql-mysql2";
-import { PgClient } from "@effect/sql-pg";
 import { describe, expect, it } from "@effect/vitest";
-import { Config, Effect, Layer } from "effect";
-import { host, SqliteClient } from "../test-databases";
+import { Effect, Layer, Stream } from "effect";
+import { host, transformedDatabases } from "../test-databases";
 import { TestClock } from "effect/testing";
 import { WorkflowEngine } from "effect/workflow";
 import { SqlClient } from "effect/sql";
-import type { SqlError } from "effect/sql/SqlError";
 import {
   AssetProcessing,
+  AssetStorage,
   Assets,
   handleAssetTransfer,
   makeR2Storage,
@@ -16,55 +14,6 @@ import {
 } from "./index.js";
 import { migrateAssets } from "./migrations/index.js";
 import { ProcessAssetDocumentV2 } from "./workflow.js";
-import type { AssetDialect } from "./sql.js";
-
-const names = {
-  transformQueryNames: (name: string) =>
-    name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-  transformResultNames: (name: string) =>
-    name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()),
-};
-const transforms = {
-  transformQueryNames: Config.succeed(names.transformQueryNames),
-  transformResultNames: Config.succeed(names.transformResultNames),
-};
-const sqlite: Layer.Layer<SqlClient.SqlClient, SqlError> = SqliteClient.layer({
-  ...names,
-  filename: ":memory:",
-});
-const databases = {
-  sqlite: {
-    name: "SQLite",
-    enabled: true,
-    layer: Layer.effectDiscard(
-      SqlClient.SqlClient.use((sql) => sql`PRAGMA foreign_keys = ON`),
-    ).pipe(Layer.provideMerge(sqlite)),
-  },
-  mysql: {
-    name: "MySQL",
-    enabled: Boolean(process.env.TEST_MYSQL_URL),
-    layer: MysqlClient.layerConfig({
-      ...transforms,
-      url: Config.Redacted("TEST_MYSQL_URL"),
-    }),
-  },
-  pg: {
-    name: "PostgreSQL",
-    enabled: Boolean(process.env.TEST_DATABASE_URL),
-    layer: PgClient.layerConfig({
-      ...transforms,
-      url: Config.Redacted("TEST_DATABASE_URL"),
-      transformJson: Config.succeed(false),
-    }),
-  },
-} satisfies Record<
-  AssetDialect["name"],
-  {
-    name: string;
-    enabled: boolean;
-    layer: Layer.Layer<SqlClient.SqlClient, unknown>;
-  }
->;
 
 const payload = {
   name: "Hello.txt",
@@ -117,14 +66,75 @@ const put = (url: string, size = 5) =>
   });
 const get = (url: string) => new Request(new URL(url, "https://example.com"));
 
-for (const { name, layer, enabled } of Object.values(databases)) {
-  const database: Layer.Layer<
-    SqlClient.SqlClient,
-    Layer.Error<typeof layer>
-  > = layer;
+for (const { name, layer: database, enabled } of transformedDatabases) {
   describe.skipIf(!enabled)(
     `Assets on ${host} with ${name} and native object storage`,
     () => {
+      it.effect(
+        "uses a bound Effect bucket without credentials or presigning",
+        () => {
+          const objects = new Map<string, Uint8Array>();
+          let writes = 0;
+          const files = AssetStorage.layer(
+            {
+              get: (key) =>
+                Effect.sync(() => {
+                  const bytes = objects.get(key);
+                  return bytes ? { body: Stream.succeed(bytes) } : null;
+                }),
+              head: (key) => Effect.sync(() => objects.get(key) ?? null),
+              put: (key, bytes) =>
+                Effect.sync(() => {
+                  writes++;
+                  objects.set(key, bytes);
+                }),
+              delete: (key) => Effect.sync(() => objects.delete(key)),
+            },
+            { transferPath: "/files", bucketId: "test-files" },
+          );
+          const services = Assets.layerWithStorage(AssetStorage).pipe(
+            Layer.provideMerge(files),
+            Layer.provideMerge(database),
+          );
+          return Effect.gen(function* () {
+            const assets = yield* Assets;
+            const storage = yield* AssetStorage;
+            const bad = yield* assets.beginUpload({
+              ...actor,
+              payload: { ...payload, checksum: "0".repeat(64) },
+            });
+            expect(
+              (yield* storage.handleTransfer(put(bad.uploadUrl))).status,
+            ).toBe(400);
+            expect(writes).toBe(0);
+            const upload = yield* assets.beginUpload({ ...actor, payload });
+            const transfer = () =>
+              storage.handleTransfer(put(upload.uploadUrl));
+            const replies = yield* Effect.all([transfer(), transfer()], {
+              concurrency: 2,
+            });
+            expect(
+              replies.map((response) => response.status).sort((a, b) => a - b),
+            ).toEqual([204, 404]);
+            expect(writes).toBe(1);
+            const assetId = upload.uploadToken;
+            const key = { ...actor, uploadToken: assetId };
+            expect(
+              (yield* assets.validateAndPublishUpload(
+                key,
+                { assetId, payload },
+                "bound",
+              )).status,
+            ).toBe("published");
+            yield* assets.deleteStagedUpload(key);
+            const { url } = yield* assets.download({ ...actor, assetId });
+            const response = yield* storage.handleTransfer(get(url));
+            expect(yield* Effect.promise(() => response.text())).toBe("hello");
+            yield* assets.remove({ ...actor, assetId });
+            expect(objects.size).toBe(0);
+          }).pipe(Effect.ensuring(cleanup), Effect.provide(services));
+        },
+      );
       it.effect(
         "scopes transfers and receipts, rejects stale replacements and preserves a deleted receipt",
         () => {

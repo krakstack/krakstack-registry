@@ -28,6 +28,163 @@ import { OtlpResource } from "effect/observability";
 import { BrowserCrypto } from "@effect/platform-browser";
 import { Otlp } from "./opentelemetry";
 import { OtlpEvents } from "./opentelemetry/events";
+import { ObjectStorage } from "@krak-stack/registry/object-storage";
+import { ObjectTransfers } from "@krak-stack/registry/object-transfers";
+import { SqlCapabilities } from "@krak-stack/registry/sql";
+import { runSqlMigrations } from "@krak-stack/registry/sql-migrations";
+
+// A standalone storage consumer has no Assets tables or provider credentials.
+const storageContract = Effect.gen(function* () {
+  const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+  const db = yield* SqlCapabilities.make(sql);
+  const table = `files_${crypto.randomUUID().slice(-12)}`;
+  const ledger = `${table}_migrations`;
+  const probe = sql(`${table}_probe`);
+  yield* Effect.addFinalizer(() =>
+    Effect.gen(function* () {
+      yield* sql`DROP TABLE IF EXISTS ${probe}`;
+      yield* sql`DROP TABLE IF EXISTS ${sql(table)}`;
+      yield* sql`DROP TABLE IF EXISTS ${sql(ledger)}`;
+    }).pipe(Effect.orDie),
+  );
+  const options = { table, transferPath: "/files", bucketId: "reports" };
+  const store = yield* ObjectStorage;
+  const bound = yield* ObjectStorage.pipe(
+    Effect.provide(
+      ObjectStorage.layerBinding(
+        Effect.succeed({
+          get: (key) =>
+            store.get(key).pipe(Effect.map((body) => (body ? { body } : null))),
+          head: (key) =>
+            store.exists(key).pipe(Effect.map((found) => (found ? {} : null))),
+          put: (key, bytes) => store.put(key, bytes),
+          delete: (key) => store.remove(key),
+        }),
+      ),
+    ),
+  );
+  const transfers = yield* ObjectTransfers.make(options);
+  const replay = yield* runSqlMigrations(sql, db, ledger, [
+    {
+      id: 1,
+      name: "object_transfers",
+      statements: [sql`DELETE FROM ${sql(table)}`],
+    },
+  ]);
+  if (replay.length) return yield* Effect.fail("Repeated transfer migration");
+  const renamed = yield* Effect.flip(
+    runSqlMigrations(sql, db, ledger, [
+      { id: 1, name: "renamed", statements: [] },
+    ]),
+  );
+  if (renamed._tag !== "MigrationError") return yield* renamed;
+  // MySQL can commit the first DDL even though the next statement fails.
+  // A retry must still run the migration and record success exactly once.
+  const migration = { id: 2, name: "test_retry" };
+  const create = sql`CREATE TABLE IF NOT EXISTS ${probe} (id INTEGER PRIMARY KEY)`;
+  const failed = yield* Effect.flip(
+    runSqlMigrations(sql, db, ledger, [
+      {
+        ...migration,
+        statements: [
+          create,
+          sql`INSERT INTO ${probe} (missing_column) VALUES (1)`,
+        ],
+      },
+    ]),
+  );
+  if (failed._tag !== "SqlError") return yield* failed;
+  const retried = yield* runSqlMigrations(sql, db, ledger, [
+    {
+      ...migration,
+      statements: [create, sql`INSERT INTO ${probe} (id) VALUES (1)`],
+    },
+  ]);
+  if (retried.length !== 1)
+    return yield* Effect.fail("Failed migration recorded as complete");
+  const fourth = {
+    id: 4,
+    name: "fourth",
+    statements: [sql`INSERT INTO ${probe} (id) VALUES (4)`],
+  };
+  const racers = yield* Effect.all(
+    [
+      runSqlMigrations(sql, db, ledger, [fourth]),
+      runSqlMigrations(sql, db, ledger, [fourth]),
+    ],
+    { concurrency: 2 },
+  );
+  if (racers.flat().length !== 1)
+    return yield* Effect.fail("Concurrent migration applied twice");
+  const late = yield* Effect.flip(
+    runSqlMigrations(sql, db, ledger, [
+      {
+        id: 3,
+        name: "late",
+        statements: [sql`INSERT INTO ${probe} (id) VALUES (3)`],
+      },
+      fourth,
+    ]),
+  );
+  if (late._tag !== "MigrationError" || late.kind !== "BadState")
+    return yield* Effect.fail("Out-of-order migration accepted");
+  const key = "original.txt";
+  const data = new TextEncoder().encode("hello");
+  yield* bound.put(key, data);
+  data.fill(0);
+  const file = {
+    objectKey: key,
+    mimeType: "text/plain",
+    byteSize: 5,
+    checksum:
+      "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+  };
+  const url = yield* transfers.url("GET", file);
+  const request = new Request(new URL(url, "https://storage.example"));
+  const response = yield* transfers.handleTransfer(request);
+  if ((yield* Effect.promise(() => response.text())) !== "hello")
+    return yield* Effect.fail("Unexpected object contents");
+  const other = yield* ObjectTransfers.make({
+    ...options,
+    bucketId: "private",
+  });
+  const moved = yield* ObjectTransfers.make({
+    ...options,
+    transferPath: "/other",
+  });
+  if (
+    (yield* other.handleTransfer(request)).status !== 404 ||
+    (yield* moved.handleTransfer(
+      new Request(request.url.replace("/files?", "/other?")),
+    )).status !== 404
+  )
+    return yield* Effect.fail("Transfer escaped the issuing bucket or route");
+  yield* store.remove(key);
+  if ((yield* transfers.handleTransfer(request)).status !== 404)
+    return yield* Effect.fail("Deleted object still visible");
+  const upload = yield* transfers.url("PUT", file);
+  const put = () =>
+    new Request(new URL(upload, "https://storage.example"), {
+      method: "PUT",
+      body: "hello",
+      headers: { "content-type": "text/plain", "content-length": "5" },
+    });
+  const nested = yield* sql
+    .withTransaction(
+      transfers
+        .handleTransfer(put())
+        .pipe(Effect.flatMap((result) => Effect.fail(result.status))),
+    )
+    .pipe(Effect.flip);
+  if (nested !== 409 || (yield* store.exists(key)))
+    return yield* Effect.fail("Non-transactional write escaped rollback");
+  if (
+    (yield* other.handleTransfer(put())).status !== 404 ||
+    (yield* transfers.handleTransfer(put())).status !== 204 ||
+    (yield* transfers.handleTransfer(put())).status !== 404
+  )
+    return yield* Effect.fail("Expected exactly one authorized upload");
+}).pipe(Effect.provide(ObjectStorage.layerMemory));
 
 // Shared by the two local hosts and the bundled workerd fixture.
 export const persistenceContract = Effect.gen(function* () {
@@ -41,6 +198,7 @@ export const persistenceContract = Effect.gen(function* () {
     mssql: () => Effect.die("Unsupported test database"),
     clickhouse: () => Effect.die("Unsupported test database"),
   });
+  yield* storageContract;
   yield* migrateWebhooks;
   yield* migrateWebhookReceiver;
   yield* migrateEvents;

@@ -15,13 +15,14 @@ it.skipIf(Boolean(process.versions.bun))(
       format: "esm",
       bundle: true,
       conditions: ["workerd"],
+      alias: { "@distilled.cloud/s3": "absent-optional-s3-peer" },
       minify: true,
     });
     const worker = new Miniflare({
       modules: true,
       script: bundle.outputFiles[0]!.text,
       d1Databases: ["DB"],
-      r2Buckets: ["BUCKET"],
+      r2Buckets: ["FILES"],
       compatibilityDate: "2026-07-01",
     });
     try {

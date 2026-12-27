@@ -71,7 +71,7 @@ import {
   type EventSubscriber,
 } from "./schema";
 import { migrateEvents } from "./migrations";
-import { eventsDialect, EventsConfigurationError } from "./sql";
+import { eventsDialect, eventsSql, EventsConfigurationError } from "./sql";
 export { EventsConfigurationError } from "./sql";
 import { hasAnalyticsConsent } from "../opentelemetry/consent";
 
@@ -269,7 +269,8 @@ export class Events extends Context.Service<Events>()(
         const storage = Option.isSome(client)
           ? yield* Effect.gen(function* () {
               const sql = client.value.withoutTransforms();
-              const dialect = yield* eventsDialect(sql);
+              const db = yield* eventsSql(sql);
+              const dialect = db.name;
               const latestSession = SqlSchema.findOneOption({
                 Request: VisitorEventsRequest,
                 Result: VisitorEventSession,
@@ -304,18 +305,15 @@ export class Events extends Context.Service<Events>()(
                 Request: StoredEventRequest,
                 Result: StoredEventId,
                 execute: (event) =>
-                  dialect === "mysql"
-                    ? sql`INSERT INTO events ${sql.insert({ service_name: configuration.serviceName, ...event })}`.pipe(
-                        Effect.as([{ event_id: event.event_id }]),
-                        Effect.catchIf(
-                          (error) => error.reason._tag === "UniqueViolation",
-                          () => Effect.succeed([]),
-                        ),
-                      )
-                    : sql`
-            INSERT INTO events ${sql.insert({ service_name: configuration.serviceName, ...event })}
-            ON CONFLICT (service_name, source, event_id) DO NOTHING RETURNING event_id
-          `,
+                  db
+                    .insertOnce(
+                      sql`INSERT INTO events ${sql.insert({ service_name: configuration.serviceName, ...event })}`,
+                    )
+                    .pipe(
+                      Effect.map((inserted) =>
+                        inserted ? [{ event_id: event.event_id }] : [],
+                      ),
+                    ),
               });
               const persist = Effect.fnUntraced(function* (input: {
                 readonly record: EventLogRecord;
