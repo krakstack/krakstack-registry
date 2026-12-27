@@ -12,6 +12,6 @@
     },
     "section": "services",
     "order": 73,
-    "install": { "packages": ["@krak-stack/registry", "effect@^4.2.0"] }
+    "install": { "packages": ["@krak-stack/registry", "effect@^4.2.1"] }
   }
 }

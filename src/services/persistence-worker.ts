@@ -6,7 +6,7 @@ import {
   AssetStorage,
   type AssetR2Bucket,
 } from "@krak-stack/registry/assets/bound";
-import { layerR2 } from "@krak-stack/registry/object-storage/r2";
+import { layerR2 } from "@krak-stack/registry/file-storage/r2";
 import { type Config, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";

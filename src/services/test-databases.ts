@@ -1,10 +1,12 @@
-import { Config, Effect, Layer, Schema } from "effect";
+import { Config, Effect, Layer } from "effect";
 import { MysqlClient } from "@effect/sql-mysql2";
 import { PgClient } from "@effect/sql-pg";
 import { SqlClient, Statement } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import type { SqlDialect } from "./sql/index.js";
 import { sqlNames } from "./testing";
+import { host } from "./test-host";
+export { host };
 
 export const unsupportedClient = (dialect: "mssql" | "clickhouse") =>
   SqlClient.make({
@@ -20,17 +22,11 @@ export const unsupportedClient = (dialect: "mssql" | "clickhouse") =>
     spanAttributes: [],
   });
 
-const Host = Schema.Literals(["bun", "node"]).annotate({
-  identifier: "ServiceTestHost",
-});
-export const host = Schema.decodeUnknownSync(Host)(
-  process.versions.bun ? "bun" : process.release.name,
-);
 const { SqliteClient } = await (
   {
     bun: () => import("@effect/sql-sqlite-bun"),
     node: () => import("@effect/sql-sqlite-node"),
-  } satisfies Record<typeof Host.Type, () => Promise<unknown>>
+  } satisfies Record<typeof host, () => Promise<unknown>>
 )[host]();
 type Database = Layer.Layer<SqlClient.SqlClient, SqlError | Config.ConfigError>;
 const makeMemoryDatabase = (names?: typeof sqlNames): Database => {

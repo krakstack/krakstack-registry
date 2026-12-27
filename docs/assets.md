@@ -115,31 +115,33 @@ result names to camel case, and leave JSON keys unchanged (`transformJson: false
 
 ### Native object storage
 
-For a bucket shared by multiple application services, provide `ObjectStorage`
+For storage shared by multiple application services, provide `FileStorage`
 once and connect Assets with `AssetStorage.layerFromStorage`:
 
 ```ts
-import { ObjectStorage } from "@krak-stack/registry/object-storage";
+import { FileStorage } from "@krak-stack/registry/file-storage";
 import { Assets, AssetStorage } from "@krak-stack/registry/assets/bound";
 import { Layer } from "effect";
 
 const services = Assets.layerWithStorage(AssetStorage).pipe(
   Layer.provideMerge(AssetStorage.layerFromStorage({ bucketId: "uploads", transferPath: "/files" })),
-  Layer.provideMerge(ObjectStorage.layerBucket(bucket)),
+  Layer.provideMerge(FileStorage.layerBucket(bucket)),
   Layer.provide(database),
 );
 ```
 
-`ObjectStorage` exposes `get`, `put`, `exists` and `remove`. `get` returns an
+`FileStorage` exposes `get`, `put`, `exists` and `remove`. `get` returns an
 Effect byte stream or `null`. It needs no SQL client. For S3, import `layerS3`
-from `@krak-stack/registry/object-storage/s3`; for a raw binding, import
-`layerR2` from `@krak-stack/registry/object-storage/r2`. Use
-`ObjectStorage.layerMemory` for isolated tests. The default `Assets.layer`
+from `@krak-stack/registry/file-storage/s3`; for a raw binding, import
+`layerR2` from `@krak-stack/registry/file-storage/r2`. For disk storage, provide
+`FileStorage.layerFileSystem({ directory: "./private/files" })` with Effect's
+`FileSystem` and `Path` services. Use a private persistent directory and assign
+it a unique `bucketId`. Use `FileStorage.layerMemory` for isolated tests. The default `Assets.layer`
 continues to issue S3 presigned URLs.
 
-Another service can provide `ObjectTransfers.layer({ bucketId: "reports", table: "report_transfers",
-transferPath: "/reports/files" })` from `@krak-stack/registry/object-transfers`
-with the same `SqlClient` and `ObjectStorage`. It creates its own transfer table
+Another service can provide `FileTransfers.layer({ bucketId: "reports", table: "report_transfers",
+transferPath: "/reports/files" })` from `@krak-stack/registry/file-transfers`
+with the same `SqlClient` and `FileStorage`. It creates its own transfer table
 and migration ledger. Choose a distinct, stable table and route for each bucket.
 Authorize the caller and choose a scoped key before issuing a URL. Use a fresh
 key for every PUT: a new token grants permission to write its entire key.

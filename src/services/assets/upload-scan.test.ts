@@ -1,6 +1,6 @@
 import { PgClient } from "@effect/sql-pg";
-import { ObjectStorage } from "@krak-stack/registry/object-storage";
-import { layerS3 } from "@krak-stack/registry/object-storage/s3";
+import { FileStorage } from "@krak-stack/registry/file-storage";
+import { layerS3 } from "@krak-stack/registry/file-storage/s3";
 import { collectFileBytes } from "../../lib/file-content/index.js";
 import { sqlNames } from "../testing";
 import { describe, expect, it } from "@effect/vitest";
@@ -30,6 +30,70 @@ const database = PgClient.layerConfig({
   transformResultNames: Config.succeed(sqlNames.transformResultNames),
   transformJson: Config.succeed(false),
 });
+
+// Match R2.layerS3(): credentials and endpoint, without a Region layer.
+const s3Layer = Layer.mergeAll(
+  Layer.succeed(
+    S3Credentials,
+    Effect.succeed({
+      accessKeyId: Redacted.make("test-access-key"),
+      secretAccessKey: Redacted.make("test-secret-key"),
+      sessionToken: Redacted.make("test-token"),
+      region: "auto",
+    }),
+  ),
+  Layer.succeed(S3Endpoint, Effect.succeed("https://storage.example.test")),
+  FetchHttpClient.layer,
+);
+
+it.effect(
+  "distinguishes missing S3 objects from bucket and access errors",
+  () => {
+    const fetchS3 = Object.assign(
+      async (...[input, init]: Parameters<typeof fetch>) => {
+        const path = new URL(new Request(input, init).url).pathname;
+        switch (path) {
+          case "/assets/empty":
+            return new Response(null, { status: 404 });
+          case "/assets/empty-stream":
+            return new Response("", { status: 404 });
+          case "/assets/missing-key":
+            return new Response("<Error><Code>NoSuchKey</Code></Error>", {
+              status: 404,
+            });
+          case "/assets/missing-bucket":
+            return new Response("<Error><Code>NoSuchBucket</Code></Error>", {
+              status: 404,
+            });
+          case "/assets/malformed":
+            return new Response("<html>proxy failure</html>", { status: 404 });
+          default:
+            return new Response(null, { status: 403 });
+        }
+      },
+      { preconnect: () => {} },
+    );
+    return Effect.gen(function* () {
+      const store = yield* FileStorage;
+      for (const key of ["empty", "empty-stream", "missing-key"])
+        expect(yield* store.get(key)).toBeNull();
+      expect(yield* Effect.flip(store.get("denied"))).toMatchObject({
+        _tag: "FileStorageError",
+      });
+      expect(yield* Effect.flip(store.get("malformed"))).toMatchObject({
+        cause: { _tag: "ParseError" },
+      });
+      expect(yield* Effect.flip(store.get("missing-bucket"))).toMatchObject({
+        cause: { _tag: "NoSuchBucket" },
+      });
+    }).pipe(
+      Effect.provide(
+        layerS3({ bucket: "assets" }).pipe(Layer.provide(s3Layer)),
+      ),
+      Effect.provideService(FetchHttpClient.Fetch, fetchS3),
+    );
+  },
+);
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
   it.effect(
@@ -115,23 +179,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
             );
           }),
       });
-      // Match R2.layerS3(): credentials and endpoint, without a Region layer.
-      const s3Layer = Layer.mergeAll(
-        Layer.succeed(
-          S3Credentials,
-          Effect.succeed({
-            accessKeyId: Redacted.make("test-access-key"),
-            secretAccessKey: Redacted.make("test-secret-key"),
-            sessionToken: Redacted.make("test-token"),
-            region: "auto",
-          }),
-        ),
-        Layer.succeed(
-          S3Endpoint,
-          Effect.succeed("https://storage.example.test"),
-        ),
-        FetchHttpClient.layer,
-      );
       const dependencies = Layer.mergeAll(database, scanner, s3Layer);
       const verifySnapshot = Layer.succeed(AssetScanner, {
         scan: (input) =>
@@ -193,7 +240,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
           const sql = yield* SqlClient.SqlClient;
           const organizationId = crypto.randomUUID();
           const createdBy = "test-actor";
-          yield* ObjectStorage.use((store) =>
+          yield* FileStorage.use((store) =>
             Effect.gen(function* () {
               const key = `exports/${organizationId}`;
               yield* store.put(key, bytes);

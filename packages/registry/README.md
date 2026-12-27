@@ -14,6 +14,26 @@ The bare package import exposes only `registryVersion`. To measure browser bundl
 size, bundle the subpaths your app imports; the root entry does not load components
 or services.
 
+## File storage and SQL
+
+Use [FileStorage](https://krakstack.net/docs/file-storage) independently of
+Assets and SQL. Import `FileStorage` from `@krak-stack/registry/file-storage`.
+For local files, provide Effect's `FileSystem` and `Path` to
+`FileStorage.layerFileSystem({ directory: "./private/files" })`.
+Use `layerBinding` for an Effect that acquires a bucket, `layerBucket` for an
+existing Effect client, or `layerMemory` for tests. Native R2 and S3 adapters
+are available at `/file-storage/r2` and `/file-storage/s3`.
+
+Add `/file-transfers` for expiring URLs. Provide a stable unique `bucketId`
+and handle PUT requests outside SQL transactions. The [SQL guide](https://krakstack.net/docs/sql)
+covers `/sql` and `/sql-migrations`, including atomic SQLite batches and MySQL locks.
+
+En français : utilisez `FileStorage` sans Assets ni SQL. Pour le stockage local,
+fournissez `FileSystem` et `Path` à `FileStorage.layerFileSystem({ directory: "./private/files" })`. `layerBinding` acquiert
+un compartiment via Effect, `layerBucket` accepte un client existant et `layerMemory`
+sert aux tests. Pour les URL temporaires, ajoutez `/file-transfers`, choisissez
+un `bucketId` stable et unique et traitez les requêtes PUT hors transaction SQL.
+
 ## Assets
 
 See the [Assets guide](https://krakstack.net/docs/assets). Replace
@@ -22,7 +42,9 @@ the same subpaths. For example, the typed client is at
 `@krak-stack/registry/assets/client`, and the table is at
 `@krak-stack/registry/assets/asset-table/react` or `/html`.
 
-Apps running the Assets server install the optional PostgreSQL and S3 peers:
+Choose an Effect driver for PostgreSQL, MySQL or SQLite. For a bound bucket,
+import `Assets` and `AssetStorage` from `@krak-stack/registry/assets/bound`.
+For the default PostgreSQL and S3 setup, install:
 
 ```sh
 bun add @effect/sql-pg@^4.2.0 @distilled.cloud/s3@1.0.0-rc.24
@@ -34,7 +56,9 @@ and `processor` to enable indexing. `XbergProcessing.layer` requires
 Browser clients and UI components do not need these server peers.
 
 En français : remplacez `@krak-stack/assets` par `@krak-stack/registry/assets`
-dans vos imports. Le serveur Assets nécessite PostgreSQL et S3. Utilisez
+dans vos imports. Choisissez un pilote Effect pour PostgreSQL, MySQL ou SQLite.
+Pour un compartiment lié, importez `Assets` et `AssetStorage` depuis
+`@krak-stack/registry/assets/bound` sans installer le SDK S3. Utilisez
 `Assets.layer` pour le stockage sans indexation. Installez Xberg uniquement
 si vous utilisez le traitement Xberg. Le client navigateur et les composants
 n’ont pas besoin de ces dépendances serveur.

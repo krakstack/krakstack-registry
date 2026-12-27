@@ -46,9 +46,9 @@ export const AssetSchema = Schema.Struct({
 
 export {
   TransferSize as AssetUploadSizeSchema,
-  ObjectTransfer as AssetTransfer,
-  ObjectStorageError as AssetStorageError,
-} from "../object-storage/schema.js";
+  FileTransfer as AssetTransfer,
+  FileStorageError as AssetStorageError,
+} from "../file-storage/schema.js";
 
 export const AssetUploadPayloadSchema = Schema.Struct({
   name: Schema.NonEmptyString,

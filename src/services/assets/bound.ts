@@ -1,5 +1,5 @@
 import { Digest, SecureRandom } from "effect/crypto";
-import { readExactBytes } from "../object-storage/transfers.js";
+import { readExactBytes } from "../file-storage/transfers.js";
 import {
   Array,
   Context,

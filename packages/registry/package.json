@@ -33,21 +33,21 @@
       "types": "./dist/services/sql/migrations.d.ts",
       "import": "./dist/services/sql/migrations.js"
     },
-    "./object-storage": {
-      "types": "./dist/services/object-storage/index.d.ts",
-      "import": "./dist/services/object-storage/index.js"
+    "./file-storage": {
+      "types": "./dist/services/file-storage/index.d.ts",
+      "import": "./dist/services/file-storage/index.js"
     },
-    "./object-storage/s3": {
-      "types": "./dist/services/object-storage/s3.d.ts",
-      "import": "./dist/services/object-storage/s3.js"
+    "./file-storage/s3": {
+      "types": "./dist/services/file-storage/s3.d.ts",
+      "import": "./dist/services/file-storage/s3.js"
     },
-    "./object-storage/r2": {
-      "types": "./dist/services/object-storage/r2.d.ts",
-      "import": "./dist/services/object-storage/r2.js"
+    "./file-storage/r2": {
+      "types": "./dist/services/file-storage/r2.d.ts",
+      "import": "./dist/services/file-storage/r2.js"
     },
-    "./object-transfers": {
-      "types": "./dist/services/object-storage/transfers.d.ts",
-      "import": "./dist/services/object-storage/transfers.js"
+    "./file-transfers": {
+      "types": "./dist/services/file-storage/transfers.d.ts",
+      "import": "./dist/services/file-storage/transfers.js"
     },
     "./assets": {
       "types": "./dist/services/assets/index.d.ts",

@@ -1,6 +1,6 @@
-import { makeR2Binding as bind, type R2Options } from "../object-storage/r2.js";
-import type { TransferRequest } from "../object-storage/transfers.js";
-export type { R2Bucket as AssetR2Bucket } from "../object-storage/r2.js";
+import { makeR2Binding as bind, type R2Options } from "../file-storage/r2.js";
+import type { TransferRequest } from "../file-storage/transfers.js";
+export type { R2Bucket as AssetR2Bucket } from "../file-storage/r2.js";
 export type AssetR2Options<Body = ReadableStream<Uint8Array>> = Omit<
   R2Options<Body>,
   "bucketId"

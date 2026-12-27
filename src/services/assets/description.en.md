@@ -21,7 +21,7 @@ Provide an Effect `SqlClient` with snake-case query names and camel-case result 
 
 `Assets.layerWith` uses S3 and requires `@distilled.cloud/s3@1.0.0-rc.24`. For bound buckets, import from `@krak-stack/registry/assets/bound`. Provide `AssetStorage.layer(bucket, { bucketId: "uploads", transferPath: "/asset-transfer" })` to `Assets.layerWithStorage(AssetStorage)`. Route GET and PUT to `AssetStorage.use(files => files.handleTransfer(request))` outside SQL transactions. Use a stable unique `bucketId` per bucket. This works with Alchemy’s `ReadWriteBucket` without S3 credentials. The layer buffers uploads for verification. For raw R2 streams, use `makeR2Binding({ bucket: env.FILES, bucketId: "uploads", transferPath: "/asset-transfer" })` and its `storage` and `handleTransfer` members.
 
-To share a bucket with other services, provide `ObjectStorage.layerBucket(bucket)` from `@krak-stack/registry/object-storage` to `AssetStorage.layerFromStorage({ bucketId: "uploads", transferPath: "/asset-transfer" })`. Use `ObjectStorage.layerMemory` for isolated tests.
+To share storage with other services, provide `FileStorage.layerBucket(bucket)` or `FileStorage.layerFileSystem({ directory: "./private/files" })` from `@krak-stack/registry/file-storage` to `AssetStorage.layerFromStorage({ bucketId: "uploads", transferPath: "/asset-transfer" })`. Use `FileStorage.layerMemory` for isolated tests.
 
 Keep the bucket private and redact transfer URLs from logs. URLs expire after 15 minutes. Start a new upload after a failed PUT.
 

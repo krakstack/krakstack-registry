@@ -2,16 +2,16 @@ import { Clock, Context, Effect, Layer, Option, Schema, Stream } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 import { SqlClient, SqlSchema } from "effect/sql";
 import {
-  ObjectStorageError,
-  ObjectTransfer,
+  FileStorageError,
+  FileTransfer,
   TransferPath,
   TransferToken,
   BucketId,
 } from "./schema.js";
-import { ObjectStorage, storageFailure, type ObjectStore } from "./index.js";
+import { FileStorage, storageFailure, storageOperations } from "./index.js";
 import { SqlCapabilities } from "../sql/index.js";
 import { runSqlMigrations } from "../sql/migrations.js";
-export { ObjectTransfer };
+export { FileTransfer };
 
 export interface TransferRequest<Body = ReadableStream<Uint8Array>> {
   readonly url: string;
@@ -20,7 +20,7 @@ export interface TransferRequest<Body = ReadableStream<Uint8Array>> {
   readonly body: Body | null;
 }
 
-type Operation<A> = Effect.Effect<A, ObjectStorageError>;
+type Operation<A> = Effect.Effect<A, FileStorageError>;
 
 export interface TransferOptions {
   readonly transferPath: string;
@@ -72,9 +72,9 @@ export const readExactBytes = <E>(
 /** Pair the server-side storage operations and transfer route with the same private bucket. */
 export const makeTransferBinding = <Body>(
   options: TransferOptions & {
-    readonly bucket: ObjectStore & {
+    readonly bucket: FileStorage["Service"] & {
       upload(
-        transfer: typeof ObjectTransfer.Type,
+        transfer: typeof FileTransfer.Type,
         body: Body,
       ): Operation<204 | 400 | 412>;
     };
@@ -86,10 +86,10 @@ export const makeTransferBinding = <Body>(
     yield* Schema.decodeEffect(BucketId)(options.bucketId);
     const db = (yield* SqlClient.SqlClient).withoutTransforms();
     return {
-      url: Effect.fn("ObjectTransfers.url")(function* (
+      url: Effect.fn("FileTransfers.url")(function* (
         token: string,
         method: "GET" | "PUT",
-        transfer: typeof ObjectTransfer.Type,
+        transfer: typeof FileTransfer.Type,
       ) {
         const now = yield* Clock.currentTimeMillis;
         const key = yield* tokenKey(options, method, token);
@@ -98,20 +98,11 @@ export const makeTransferBinding = <Body>(
         VALUES (${key}, ${method}, ${transfer.objectKey}, ${transfer.mimeType}, ${transfer.byteSize}, ${transfer.checksum.toLowerCase()}, ${now + 900_000})`;
         return `${transferPath}?token=${token}`;
       }),
-      read: Effect.fn("ObjectTransfers.read")(function* (key: string) {
-        const body = yield* bucket.get(key);
-        if (!body)
-          return yield* new ObjectStorageError({ message: "Object not found" });
-        return body;
-      }),
-      exists: (key: string) => bucket.exists(key),
-      remove: (key: string) => bucket.remove(key),
-      write: (key: string, bytes: Uint8Array, contentType: string) =>
-        bucket.put(key, bytes, contentType),
+      ...storageOperations(bucket),
     };
   });
 
-  const handleTransfer = Effect.fn("ObjectTransfers.handle")(function* (
+  const handleTransfer = Effect.fn("FileTransfers.handle")(function* (
     request: TransferRequest<Body>,
   ) {
     const db = (yield* SqlClient.SqlClient).withoutTransforms();
@@ -140,7 +131,7 @@ export const makeTransferBinding = <Body>(
     const key = yield* tokenKey(options, method, token.value);
     const found = yield* SqlSchema.findOneOption({
       Request: Schema.Void,
-      Result: ObjectTransfer,
+      Result: FileTransfer,
       execute:
         () => db`SELECT object_key AS "objectKey", mime_type AS "mimeType", byte_size AS "byteSize", checksum FROM ${db(table)}
       WHERE token = ${key} AND method = ${method} AND expires_at > ${now}`,
@@ -184,8 +175,8 @@ export const makeTransferBinding = <Body>(
   return { storage, transferPath, handleTransfer };
 };
 
-export const bindTransfers = Effect.fn("ObjectTransfers.bind")(function* (
-  store: ObjectStore,
+export const bindTransfers = Effect.fn("FileTransfers.bind")(function* (
+  store: FileStorage["Service"],
   options: TransferOptions,
 ) {
   const binding = makeTransferBinding<ReadableStream<Uint8Array>>({
@@ -196,7 +187,7 @@ export const bindTransfers = Effect.fn("ObjectTransfers.bind")(function* (
       remove: (key) => store.remove(key),
       put: (key, bytes, type) => store.put(key, bytes, type),
       upload: Effect.fnUntraced(function* (
-        { objectKey, byteSize, checksum, mimeType }: typeof ObjectTransfer.Type,
+        { objectKey, byteSize, checksum, mimeType }: typeof FileTransfer.Type,
         body: ReadableStream<Uint8Array>,
       ) {
         const source = Stream.fromReadableStream({
@@ -249,14 +240,14 @@ export const transferStatements = (
   ];
 };
 
-const makeTransfers = Effect.fn("ObjectTransfers.make")(function* (
+const makeTransfers = Effect.fn("FileTransfers.make")(function* (
   options: TransferOptions & {
     readonly sqliteTransactions?: "interactive" | "atomic-batch";
   },
 ) {
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
   const db = yield* SqlCapabilities.make(sql, options);
-  const store = yield* ObjectStorage;
+  const store = yield* FileStorage;
   const binding = yield* bindTransfers(store, options);
   yield* runSqlMigrations(sql, db, `${options.table}_migrations`, [
     {
@@ -270,20 +261,20 @@ const makeTransfers = Effect.fn("ObjectTransfers.make")(function* (
   );
   return {
     handleTransfer: binding.handleTransfer,
-    url: Effect.fn("ObjectTransfers.issue")(function* (
+    url: Effect.fn("FileTransfers.issue")(function* (
       method: "GET" | "PUT",
-      transfer: typeof ObjectTransfer.Type,
+      transfer: typeof FileTransfer.Type,
     ) {
       return yield* binding.url(
         yield* random.uuidV4(),
         method,
-        yield* Schema.decodeEffect(ObjectTransfer)(transfer),
+        yield* Schema.decodeEffect(FileTransfer)(transfer),
       );
     }),
   };
 });
-export class ObjectTransfers extends Context.Service<ObjectTransfers>()(
-  "krakstack/ObjectTransfers",
+export class FileTransfers extends Context.Service<FileTransfers>()(
+  "krakstack/FileTransfers",
   { make: makeTransfers },
 ) {
   static readonly layer = (options: Parameters<typeof makeTransfers>[0]) =>

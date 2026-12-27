@@ -21,7 +21,7 @@ Fournissez un `SqlClient` Effect qui convertit les noms des requêtes en snake c
 
 `Assets.layerWith` utilise S3 et nécessite `@distilled.cloud/s3@1.0.0-rc.24`. Pour les compartiments liés, importez depuis `@krak-stack/registry/assets/bound`. Fournissez `AssetStorage.layer(bucket, { bucketId: "uploads", transferPath: "/asset-transfer" })` à `Assets.layerWithStorage(AssetStorage)`. Acheminez les requêtes GET et PUT vers `AssetStorage.use(files => files.handleTransfer(request))` hors transaction SQL. Attribuez un `bucketId` stable et unique à chaque compartiment. Cette configuration accepte `ReadWriteBucket` d’Alchemy sans identifiants S3. La couche charge les fichiers en mémoire pour les vérifier. Pour les flux R2 natifs, utilisez `makeR2Binding({ bucket: env.FILES, bucketId: "uploads", transferPath: "/asset-transfer" })` et ses membres `storage` et `handleTransfer`.
 
-Pour partager le compartiment avec d’autres services, fournissez `ObjectStorage.layerBucket(bucket)` de `@krak-stack/registry/object-storage` à `AssetStorage.layerFromStorage({ bucketId: "uploads", transferPath: "/asset-transfer" })`. Utilisez `ObjectStorage.layerMemory` pour les tests isolés.
+Pour partager le stockage avec d’autres services, fournissez `FileStorage.layerBucket(bucket)` ou `FileStorage.layerFileSystem({ directory: "./private/files" })` de `@krak-stack/registry/file-storage` à `AssetStorage.layerFromStorage({ bucketId: "uploads", transferPath: "/asset-transfer" })`. Utilisez `FileStorage.layerMemory` pour les tests isolés.
 
 Gardez le compartiment privé et masquez les URL de transfert dans les journaux. Elles expirent après 15 minutes. Recommencez le téléversement si la requête PUT échoue.
 

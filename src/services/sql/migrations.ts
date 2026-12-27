@@ -33,11 +33,11 @@ export const runSqlMigrations = Effect.fn("SqlMigrations.run")(function* (
       });
     previous = id;
   }
-  const lookup = SqlSchema.findOneOption({
-    Request: Schema.Int,
+  const history = SqlSchema.findAll({
+    Request: Schema.Void,
     Result: MigrationRecord,
-    execute: (id) => sql`SELECT migration_id AS id,name FROM ${table}
-      WHERE migration_id >= ${id} ORDER BY migration_id LIMIT 1`,
+    execute: () =>
+      sql`SELECT migration_id AS id,name FROM ${table} ORDER BY migration_id`,
   });
   const run = Effect.gen(function* () {
     if (db.name === "pg")
@@ -48,36 +48,34 @@ export const runSqlMigrations = Effect.fn("SqlMigrations.run")(function* (
     if (db.name === "sqlite" && !db.batchOnly)
       yield* sql`UPDATE ${table} SET name=name WHERE 1=0`;
     const completed: Array<readonly [number, string]> = [];
-    const pending: SqlMigration[] = [];
-    // Validate the entire plan before any new DDL, including on MySQL.
-    for (const { id, name, statements } of migrations) {
-      const applied = yield* lookup(id).pipe(
-        Effect.catchTag("SchemaError", (cause) =>
-          Effect.fail(
-            new Migrator.MigrationError({
-              kind: "BadState",
-              message: `Invalid migration record in ${ledger}`,
-              cause,
-            }),
-          ),
+    // One ledger snapshot under the migration lock, even for a long history.
+    const rows = yield* history().pipe(
+      Effect.catchTag("SchemaError", (cause) =>
+        Effect.fail(
+          new Migrator.MigrationError({
+            kind: "BadState",
+            message: `Invalid migration record in ${ledger}`,
+            cause,
+          }),
         ),
-      );
-      if (Option.isSome(applied)) {
-        if (applied.value.id !== id)
+      ),
+    );
+    const applied = new Map(rows.map(({ id, name }) => [id, name]));
+    const latest = rows.at(-1)?.id ?? 0;
+    // IDs are strictly increasing, so all existing steps precede new DDL.
+    for (const { id, name, statements } of migrations) {
+      if (id <= latest) {
+        const original = applied.get(id);
+        if (original !== name)
           return yield* new Migrator.MigrationError({
             kind: "BadState",
-            message: `Cannot apply migration ${id} in ${ledger} after ${applied.value.id}`,
-          });
-        if (applied.value.name !== name)
-          return yield* new Migrator.MigrationError({
-            kind: "BadState",
-            message: `Migration ${id} in ${ledger} was previously named ${applied.value.name}`,
+            message:
+              original === undefined
+                ? `Cannot apply migration ${id} in ${ledger} after ${latest}`
+                : `Migration ${id} in ${ledger} was previously named ${original}`,
           });
         continue;
       }
-      pending.push({ id, name, statements });
-    }
-    for (const { id, name, statements } of pending) {
       // Batch-only drivers cannot hold a lock across the preflight reads.
       // A changed ledger must abort the atomic batch, including its DDL.
       const record = db.batchOnly

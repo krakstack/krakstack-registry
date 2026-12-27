@@ -28,8 +28,8 @@ import { OtlpResource } from "effect/observability";
 import { BrowserCrypto } from "@effect/platform-browser";
 import { Otlp } from "./opentelemetry";
 import { OtlpEvents } from "./opentelemetry/events";
-import { ObjectStorage } from "@krak-stack/registry/object-storage";
-import { ObjectTransfers } from "@krak-stack/registry/object-transfers";
+import { FileStorage } from "@krak-stack/registry/file-storage";
+import { FileTransfers } from "@krak-stack/registry/file-transfers";
 import { SqlCapabilities } from "@krak-stack/registry/sql";
 import { runSqlMigrations } from "@krak-stack/registry/sql-migrations";
 
@@ -48,10 +48,10 @@ const storageContract = Effect.gen(function* () {
     }).pipe(Effect.orDie),
   );
   const options = { table, transferPath: "/files", bucketId: "reports" };
-  const store = yield* ObjectStorage;
-  const bound = yield* ObjectStorage.pipe(
+  const store = yield* FileStorage;
+  const bound = yield* FileStorage.pipe(
     Effect.provide(
-      ObjectStorage.layerBinding(
+      FileStorage.layerBinding(
         Effect.succeed({
           get: (key) =>
             store.get(key).pipe(Effect.map((body) => (body ? { body } : null))),
@@ -63,7 +63,7 @@ const storageContract = Effect.gen(function* () {
       ),
     ),
   );
-  const transfers = yield* ObjectTransfers.make(options);
+  const transfers = yield* FileTransfers.make(options);
   const replay = yield* runSqlMigrations(sql, db, ledger, [
     {
       id: 1,
@@ -144,11 +144,11 @@ const storageContract = Effect.gen(function* () {
   const response = yield* transfers.handleTransfer(request);
   if ((yield* Effect.promise(() => response.text())) !== "hello")
     return yield* Effect.fail("Unexpected object contents");
-  const other = yield* ObjectTransfers.make({
+  const other = yield* FileTransfers.make({
     ...options,
     bucketId: "private",
   });
-  const moved = yield* ObjectTransfers.make({
+  const moved = yield* FileTransfers.make({
     ...options,
     transferPath: "/other",
   });
@@ -184,7 +184,7 @@ const storageContract = Effect.gen(function* () {
     (yield* transfers.handleTransfer(put())).status !== 404
   )
     return yield* Effect.fail("Expected exactly one authorized upload");
-}).pipe(Effect.provide(ObjectStorage.layerMemory));
+}).pipe(Effect.provide(FileStorage.layerMemory));
 
 // Shared by the two local hosts and the bundled workerd fixture.
 export const persistenceContract = Effect.gen(function* () {

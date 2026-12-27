@@ -18,8 +18,7 @@
     "install": {
       "packages": [
         "@krak-stack/registry",
-        "effect@^4.2.0",
-        "@effect/sql-pg@^4.2.0"
+        "effect@^4.2.1"
       ]
     }
   }

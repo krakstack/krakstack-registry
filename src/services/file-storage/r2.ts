@@ -1,6 +1,5 @@
 import { Effect, Layer, Schema, Stream } from "effect";
-import { ObjectStorage, type ObjectStore } from "./index.js";
-import { ObjectStorageError } from "./schema.js";
+import { FileStorage, FileStorageError } from "./index.js";
 import { makeTransferBinding } from "./transfers.js";
 
 // Keep the host's stream type for PUT. Worker streams have extra reader
@@ -27,14 +26,14 @@ export interface R2Options<Body = ReadableStream<Uint8Array>> {
 }
 
 const failure = (cause: unknown) =>
-  new ObjectStorageError({ message: "R2 operation failed", cause });
+  new FileStorageError({ message: "R2 operation failed", cause });
 const r2 = <A>(run: () => Promise<A>) =>
   Effect.tryPromise({ try: run, catch: failure });
 const stream = Schema.decodeUnknownEffect(
   Schema.instanceOf(ReadableStream<Uint8Array>),
 );
 
-const makeStore = <Body>(bucket: R2Bucket<Body>): ObjectStore => ({
+const makeStore = <Body>(bucket: R2Bucket<Body>): FileStorage["Service"] => ({
   get: (key) =>
     r2(() => bucket.get(key)).pipe(
       Effect.flatMap((object) =>
@@ -61,7 +60,7 @@ const makeStore = <Body>(bucket: R2Bucket<Body>): ObjectStore => ({
 });
 
 export const layerR2 = <Body>(bucket: R2Bucket<Body>) =>
-  Layer.succeed(ObjectStorage, makeStore(bucket));
+  Layer.succeed(FileStorage, makeStore(bucket));
 
 export const makeR2Binding = <Body>({
   bucket,
