@@ -5,7 +5,7 @@
   "title": "Lint & Format Config",
   "description": "Production-ready Bun formatter and Oxlint configuration for KrakStack projects, with Tailwind class sorting and React/TypeScript correctness checks.",
   "meta": {
-    "updatedAt": "2026-12-19",
+    "updatedAt": "2026-12-27",
     "title": {
       "en": "Lint & Format Config",
       "fr": "Configuration du lint et du formatage"

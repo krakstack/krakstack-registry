@@ -11,6 +11,7 @@ import { Digest, Mac, SecureRandom } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { webhookReceiverMigrationsLayer } from "./migrations";
+import { webhookSql } from "./sql";
 
 export class WebhookVerificationError extends Schema.TaggedError<
   WebhookVerificationError,
@@ -46,6 +47,7 @@ export class WebhooksReceiver extends Context.Service<WebhooksReceiver>()(
   {
     make: Effect.gen(function* () {
       const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+      const db = yield* webhookSql(sql);
       const mac = yield* Mac.Mac.pipe(
         Effect.provide(
           Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
@@ -124,10 +126,9 @@ export class WebhooksReceiver extends Context.Service<WebhooksReceiver>()(
             // A unique insert serializes concurrent deliveries. Failure rolls back the
             // receipt along with the handler's database changes, allowing a retry.
             const inserted =
-              yield* sql`INSERT INTO webhook_receipts (receiver, event_id, body_hash)
-        VALUES (${request.receiver}, ${request.eventId}, ${request.bodyHash})
-        ON CONFLICT DO NOTHING RETURNING event_id`;
-            if (!inserted.length) {
+              yield* db.insertOnce(sql`INSERT INTO webhook_receipts (receiver, event_id, body_hash)
+        VALUES (${request.receiver}, ${request.eventId}, ${request.bodyHash})`);
+            if (!inserted) {
               const receipt = yield* SqlSchema.findOne({
                 Request: ReceiptRequest,
                 Result: Receipt,
@@ -135,7 +136,7 @@ export class WebhooksReceiver extends Context.Service<WebhooksReceiver>()(
                   receiver,
                   eventId,
                 }) => sql`SELECT body_hash AS "bodyHash" FROM webhook_receipts
-            WHERE receiver = ${receiver} AND event_id = ${eventId}`,
+            WHERE receiver = ${receiver} AND event_id = ${eventId} ${db.dialect === "mysql" ? sql`FOR SHARE` : sql``}`,
               })(request);
               if (receipt.bodyHash !== request.bodyHash)
                 return yield* new WebhookReceiptConflict({});
@@ -149,7 +150,7 @@ export class WebhooksReceiver extends Context.Service<WebhooksReceiver>()(
       return {
         receive,
         cleanup: () =>
-          sql`DELETE FROM webhook_receipts WHERE completed_at <= now() - interval '30 days'`.pipe(
+          sql`DELETE FROM webhook_receipts WHERE completed_at <= ${db.time(-30 * 86400000)}`.pipe(
             Effect.asVoid,
           ),
       };

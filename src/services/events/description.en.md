@@ -12,7 +12,9 @@ Provide `Otlp.layer` to Events. Configure a server-only `APP_SECRET` of at least
 
 On the browser, compose `BrowserEvents.layer()` from `@krak-stack/registry/events/browser` with `BrowserOtlp.layer()`. Browser analytics waits for consent by default. Mount the [Tracking Notice](/docs/tracking-notice) in a persistent footer so readers can change their choice. Declining or withdrawing consent stops optional analytics, not essential diagnostics or audit records. Cookieless analytics can still derive a pseudonymous daily visitor identifier; it is not necessarily anonymous.
 
-Without SQL, events are sent to the collector on a best-effort basis. Provide PostgreSQL or SQLite `SqlClient` to keep event history in your application. `Events.layer` runs migrations; use `Events.baseLayer` when the host runs them separately. Scope audit and analytics queries to a verified organization and the configured service. Audit records require verified actor annotations and a typed target. Use a stable event ID for retries. See [OpenTelemetry](/docs/service-opentelemetry) for exporter and Web Vitals setup.
+Without SQL, events are sent to the collector on a best-effort basis. For history and reporting, provide a PostgreSQL, MySQL 8.4 or SQLite `SqlClient` with interactive transactions. `Events.layer` runs migrations; use `Events.baseLayer` when the host runs them separately. MySQL uses InnoDB and a bounded table of visitor locks. In workerd, enable `nodejs_compat` for the network drivers and set `disableEval=true` in the MySQL connection URL. Use persistent storage for production; the SQLite WASM tests use an in-memory database.
+
+Scope audit and analytics queries to a verified organization and the configured service. Audit records require verified actor annotations and a typed target. Use a stable event ID for retries. See [OpenTelemetry](/docs/service-opentelemetry) for exporter and Web Vitals setup.
 
 ## Components
 

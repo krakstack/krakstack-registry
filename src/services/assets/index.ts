@@ -17,7 +17,7 @@ import {
   Semaphore,
   Stream,
 } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient, SqlSchema, type SqlError } from "effect/sql";
 import {
   boundFileBytes,
   collectFileBytes,
@@ -33,6 +33,7 @@ export {
 
 import {
   AssetInUse,
+  AssetStorageError,
   AssetExtractionFailed,
   AssetNotFound,
   AssetUploadInvalid,
@@ -49,11 +50,15 @@ import {
   type AssetUploadCompletionPayload,
   type AssetUploadPayload,
   AssetRowSchema,
-  AssetOrganizationRequestSchema,
+  type AssetTransfer,
+  TextAssetRow,
+  TextAssetProcessing,
+  MysqlForeignKeyViolation,
   AssetRequestSchema,
   AssetProcessingSchema,
   AssetProcessingIdSchema,
   PostgresForeignKeyViolationSchema,
+  SQLiteForeignKeyViolation,
   AssetIndexedTextSchema,
 } from "./api.schema.js";
 import {
@@ -64,10 +69,18 @@ import {
 import { FinalizeAssetUploadV1, ProcessAssetDocumentV2 } from "./workflow.js";
 import { makeRetrieval } from "./retrieval.js";
 import { limitTextBytes } from "./text.js";
-import { migrateAssets } from "./migrations/index.js";
+import { migrateAssetsWith } from "./migrations/index.js";
 import { makeAssetsApiLayer, makeAssetsHandlers } from "./api.builder.js";
 import { makeAssetCatalog } from "./catalog.js";
 import { isAssetUploadAllowed } from "./schema.js";
+import { assetSql, type AssetSqlOptions } from "./sql.js";
+export { UnsupportedAssetDialect } from "./sql.js";
+export {
+  makeR2Storage,
+  handleAssetTransfer,
+  type AssetR2Options,
+  type AssetR2Bucket,
+} from "./r2.js";
 
 export { Credentials as S3Credentials, Endpoint as S3Endpoint };
 export { AssetProcessing, type AssetProcessor } from "./processing/index.js";
@@ -77,7 +90,7 @@ export {
   AssetScanVerdict,
 } from "./scanning/index.js";
 
-export interface AssetStorageOptions {
+export interface AssetStorageOptions extends AssetSqlOptions {
   /** S3 bucket override; defaults to S3_BUCKET. */
   readonly bucket?: string;
   /** Optional FileInput-style restriction on the built-in upload types. */
@@ -97,8 +110,6 @@ export type AssetsOptions<
   readonly processor?:
     Layer.Layer<AssetProcessing, ProcessError, ProcessServices> | false;
 };
-
-const migrationsLayer = Layer.effectDiscard(migrateAssets);
 
 const stagingKey = ({
   organizationId,
@@ -135,24 +146,11 @@ const sha256 = (bytes: Uint8Array) =>
     Effect.provide(Digest.layerWebCrypto),
   );
 
-const make = (
-  options: AssetStorageOptions,
-  processor: AssetProcessor | undefined,
-  scanner?: AssetScanner["Service"],
-) =>
+const makeS3Storage = (options: AssetStorageOptions) =>
   Effect.gen(function* () {
-    const random = yield* SecureRandom.SecureRandom.pipe(
-      Effect.provide(SecureRandom.layerWebCrypto),
-    );
-    const limits = processor
-      ? yield* Schema.decodeEffect(AssetProcessingLimitsSchema)(
-          processor.limits,
-        )
-      : undefined;
-    const sql = yield* SqlClient.SqlClient;
     const bucket = yield* options.bucket === undefined
       ? Config.NonEmptyString("S3_BUCKET")
-      : Schema.decodeUnknownEffect(Schema.NonEmptyString)(options.bucket);
+      : Schema.decodeEffect(Schema.NonEmptyString)(options.bucket);
     const s3Context = yield* Effect.context<
       Credentials | HttpClient.HttpClient
     >();
@@ -172,20 +170,102 @@ const make = (
       ),
     );
     const object = (key: string) => ({ Bucket: bucket, Key: key });
-    const readObject = (key: string) =>
-      S3.getObject(object(key)).pipe(
-        s3,
-        Effect.map(({ Body }) => Body ?? Stream.empty),
-      );
-    const readObjectBytes = (key: string) =>
-      readObject(key).pipe(Effect.flatMap(collectFileBytes));
+    return {
+      read: (key: string) =>
+        S3.getObject(object(key)).pipe(
+          s3,
+          Effect.map(({ Body }) => Body ?? Stream.empty),
+        ),
+      remove: (key: string) => S3.deleteObject(object(key)).pipe(s3),
+      exists: (key: string) =>
+        S3.headObject(object(key)).pipe(
+          s3,
+          Effect.as(true),
+          Effect.catchTag("NotFound", () => Effect.succeed(false)),
+        ),
+      write: (key: string, bytes: Uint8Array, contentType: string) =>
+        S3.putObject({
+          ...object(key),
+          Body: bytes,
+          ContentLength: bytes.byteLength,
+          ContentType: contentType,
+        }).pipe(s3),
+      url: (
+        _token: string,
+        method: "GET" | "PUT",
+        transfer: { objectKey: string; mimeType: string },
+      ) =>
+        presignS3Url({
+          bucket,
+          key: transfer.objectKey,
+          method,
+          expiresIn: 900,
+          ...(method === "PUT" ? { contentType: transfer.mimeType } : {}),
+        }).pipe(s3),
+    };
+  });
+
+export { AssetStorageError };
+type S3Store = Effect.Success<ReturnType<typeof makeS3Storage>>;
+type StoreError =
+  | Effect.Error<ReturnType<S3Store[keyof S3Store]>>
+  | AssetStorageError
+  | SqlError.SqlError;
+export interface AssetObjectStore {
+  read(
+    key: string,
+  ): Effect.Effect<Stream.Stream<Uint8Array, Error>, StoreError>;
+  write(
+    key: string,
+    bytes: Uint8Array,
+    contentType: string,
+  ): Effect.Effect<unknown, StoreError>;
+  remove(key: string): Effect.Effect<unknown, StoreError>;
+  exists(key: string): Effect.Effect<boolean, StoreError>;
+  url(
+    token: string,
+    method: "GET" | "PUT",
+    transfer: typeof AssetTransfer.Type,
+  ): Effect.Effect<string, StoreError>;
+}
+
+const make = (
+  options: Omit<AssetStorageOptions, "bucket">,
+  storage: AssetObjectStore,
+  processor: AssetProcessor | undefined,
+  scanner?: AssetScanner["Service"],
+) =>
+  Effect.gen(function* () {
+    const random = yield* SecureRandom.SecureRandom.pipe(
+      Effect.provide(SecureRandom.layerWebCrypto),
+    );
+    const limits = processor
+      ? yield* Schema.decodeEffect(AssetProcessingLimitsSchema)(
+          processor.limits,
+        )
+      : undefined;
+    const sql = yield* SqlClient.SqlClient;
+    const dialect = yield* assetSql(sql, options);
+    const {
+      batchOnly,
+      batch,
+      expiryClock: databaseNow,
+      rowFormat,
+      returning,
+    } = dialect;
+    const assetRow = rowFormat === "native" ? AssetRowSchema : TextAssetRow;
+    const processingRow =
+      rowFormat === "native" ? AssetProcessingSchema : TextAssetProcessing;
+    const now = () =>
+      rowFormat === "native" ? new Date() : new Date().toISOString();
+    const readObject = (key: string) => storage.read(key);
     const semaphore = yield* Semaphore.make(limits?.concurrency ?? 1);
 
     const { list, query, stats, rename, readAsset, lockAsset } =
-      makeAssetCatalog(sql);
+      makeAssetCatalog(sql, dialect);
     const readProcessing = SqlSchema.findOneOption({
       Request: AssetProcessingIdSchema,
-      Result: AssetProcessingSchema,
+      Result: processingRow,
       execute: ({ processingId }) =>
         sql`SELECT * FROM asset_processings WHERE id = ${processingId}`,
     });
@@ -194,7 +274,7 @@ const make = (
       processingId: string,
       failure: string,
     ) {
-      yield* sql`UPDATE asset_processings SET status = 'failed', failure = ${failure}, completed_at = ${new Date()} WHERE id = ${processingId} AND status IN ('pending', 'running')`;
+      yield* sql`UPDATE asset_processings SET status = 'failed', failure = ${failure}, completed_at = ${now()} WHERE id = ${processingId} AND status IN ('pending', 'running')`;
     });
 
     const startProcessing = Effect.fn("Assets.startProcessing")(function* (
@@ -204,13 +284,24 @@ const make = (
       const candidateId = yield* random.uuidV7();
       const processing = yield* SqlSchema.findOne({
         Request: AssetRowSchema,
-        Result: AssetProcessingSchema,
-        execute: (asset) => sql`
+        Result: processingRow,
+        execute: (asset) => {
+          const insert = sql`
           INSERT INTO asset_processings (id, asset_id, checksum, mime_type, processor_version)
            VALUES (${candidateId}, ${asset.id}, ${asset.checksum}, ${asset.mimeType}, ${limits.processorVersion})
+          `;
+          if (dialect.name === "mysql")
+            return sql.withTransaction(
+              sql`${insert} ON DUPLICATE KEY UPDATE status = status`.pipe(
+                Effect.andThen(sql`SELECT * FROM asset_processings WHERE asset_id = ${asset.id} AND checksum = ${asset.checksum}
+              AND mime_type = ${asset.mimeType} AND processor_version = ${limits.processorVersion}`),
+              ),
+            );
+          return sql`${insert}
           ON CONFLICT (asset_id, checksum, mime_type, processor_version)
           DO UPDATE SET status = asset_processings.status RETURNING *
-        `,
+        `;
+        },
       })(asset);
       if (processing.status !== "pending") return;
 
@@ -257,13 +348,10 @@ const make = (
         : `organizations/${organizationId}/uploads/${uploadToken}`;
       return {
         uploadToken,
-        uploadUrl: yield* presignS3Url({
-          bucket,
-          key: objectKey,
-          method: "PUT",
-          contentType: payload.mimeType,
-          expiresIn: 900,
-        }).pipe(s3),
+        uploadUrl: yield* storage.url(yield* random.uuidV4(), "PUT", {
+          ...payload,
+          objectKey,
+        }),
         contentType: payload.mimeType,
       };
     });
@@ -287,15 +375,15 @@ const make = (
         payload,
         stage: true,
       });
-      yield* sql.withTransaction(
-        Effect.gen(function* () {
-          yield* sql`DELETE FROM asset_upload_intents WHERE expires_at <= now()`;
-          yield* sql`INSERT INTO asset_upload_intents
-            (upload_token, organization_id, actor_id, payload, malware_required)
-          VALUES (${upload.uploadToken}, ${organizationId}, ${createdBy}, ${JSON.stringify(payload)}::jsonb,
-            ${Boolean(scanner)})`;
-        }),
-      );
+      const json = yield* Schema.encodeEffect(
+        Schema.fromJsonString(AssetUploadPayloadSchema),
+      )(payload);
+      yield* batch([
+        sql`DELETE FROM asset_upload_intents WHERE expires_at <= ${databaseNow}`,
+        sql`INSERT INTO asset_upload_intents (upload_token, organization_id, actor_id, payload, malware_required)
+          VALUES (${upload.uploadToken}, ${organizationId}, ${createdBy}, ${rowFormat === "native" ? sql`${json}::jsonb` : sql`${json}`},
+            ${rowFormat === "native" ? Boolean(scanner) : Number(Boolean(scanner))})`,
+      ]);
       return upload;
     });
 
@@ -310,14 +398,16 @@ const make = (
         WHERE organization_id = ${organizationId}
           AND actor_id = ${createdBy}
           AND upload_token = ${uploadToken}
-          AND expires_at > now()`;
+          AND expires_at > ${databaseNow}`;
       if (!rows[0])
         return yield* new AssetUploadInvalid({
           message: "Upload was not found or has expired",
         });
-      return yield* Schema.decodeUnknownEffect(AssetUploadPayloadSchema)(
-        rows[0].payload,
-      );
+      return yield* Schema.decodeUnknownEffect(
+        rowFormat === "text"
+          ? Schema.fromJsonString(AssetUploadPayloadSchema)
+          : AssetUploadPayloadSchema,
+      )(rows[0].payload);
     });
 
     const completeUpload = Effect.fn("Assets.completeUpload")(function* ({
@@ -334,20 +424,27 @@ const make = (
           message: "This project requires scanned upload finalization",
         });
       yield* validateUpload(payload, options.uploadAccept);
-      yield* Schema.decodeUnknownEffect(AssetUploadCompletionPayloadSchema)(
-        payload,
-      );
+      yield* Schema.decodeEffect(AssetUploadCompletionPayloadSchema)(payload);
       const objectKey = `organizations/${organizationId}/uploads/${payload.uploadToken}`;
-      const bytes = yield* readObjectBytes(objectKey);
+      // A retry can name an object already published by another completion.
+      // Only remove a direct upload after a committed replacement or deletion.
+      const bytes = yield* collectFileBytes(
+        boundFileBytes(
+          yield* readObject(objectKey),
+          payload.byteSize,
+          () =>
+            new AssetUploadInvalid({
+              message: "Uploaded file exceeds the declared size",
+            }),
+        ),
+      );
       if (bytes.byteLength !== payload.byteSize) {
-        yield* S3.deleteObject(object(objectKey)).pipe(s3, Effect.ignore);
         return yield* new AssetUploadInvalid({
           message: `Uploaded file size mismatch: expected ${payload.byteSize} bytes, stored ${bytes.byteLength} bytes`,
         });
       }
       const checksum = yield* sha256(bytes);
       if (checksum !== payload.checksum.toLowerCase()) {
-        yield* S3.deleteObject(object(objectKey)).pipe(s3, Effect.ignore);
         return yield* new AssetUploadInvalid({
           message: `Uploaded file checksum mismatch: expected ${payload.checksum.toLowerCase()}, stored ${checksum}`,
         });
@@ -359,39 +456,48 @@ const make = (
         mimeType: payload.mimeType,
         byteSize: payload.byteSize,
         checksum: payload.checksum.toLowerCase(),
-        updatedAt: new Date(),
+        updatedAt: now(),
       };
       const replacementAssetId = payload.assetId;
-      const completion = replacementAssetId
-        ? yield* sql.withTransaction(
-            Effect.gen(function* () {
-              const existing = yield* lockAsset({
+      const save = Effect.gen(function* () {
+        const previous = replacementAssetId
+          ? Option.getOrUndefined(
+              yield* lockAsset({
                 organizationId,
                 assetId: replacementAssetId,
-              });
-              if (Option.isNone(existing)) return undefined;
-              const completed = yield* SqlSchema.findOne({
-                Request: AssetRequestSchema,
-                Result: AssetRowSchema,
-                execute: ({ organizationId, assetId }) =>
-                  sql`UPDATE assets SET ${sql.update(values)} WHERE id = ${assetId} AND organization_id = ${organizationId} RETURNING *`,
-              })({ organizationId, assetId: replacementAssetId });
-              return { completed, previousObjectKey: existing.value.objectKey };
-            }),
-          )
-        : yield* SqlSchema.findOne({
-            Request: AssetOrganizationRequestSchema,
-            Result: AssetRowSchema,
-            execute: ({ organizationId }) =>
-              sql`INSERT INTO assets ${sql.insert({ ...values, organizationId, createdBy })} RETURNING *`,
-          })({ organizationId }).pipe(
-            Effect.map((completed) => ({
-              completed,
-              previousObjectKey: undefined,
-            })),
-          );
+              }),
+            )
+          : undefined;
+        if (replacementAssetId && !previous) return undefined;
+        const id = replacementAssetId ?? (yield* random.uuidV4());
+        const completed = yield* SqlSchema.findOneOption({
+          Request: Schema.Void,
+          Result: assetRow,
+          execute: () => {
+            const statement = previous
+              ? sql`UPDATE assets SET ${sql.update(values)} WHERE organization_id = ${organizationId} AND id = ${id}
+              AND object_key = ${previous.objectKey}`
+              : sql`INSERT INTO assets ${sql.insert({ ...values, id, organizationId, createdBy })}`;
+            return !returning
+              ? statement.pipe(
+                  Effect.andThen(
+                    sql`SELECT * FROM assets WHERE id = ${id} AND organization_id = ${organizationId} AND object_key = ${objectKey}`,
+                  ),
+                )
+              : sql`${statement} RETURNING *`;
+          },
+        })();
+        return Option.isSome(completed)
+          ? {
+              completed: completed.value,
+              previousObjectKey: previous?.objectKey,
+            }
+          : undefined;
+      });
+      const completion = yield* !returning || (replacementAssetId && !batchOnly)
+        ? sql.withTransaction(save)
+        : save;
       if (!completion) {
-        yield* S3.deleteObject(object(objectKey)).pipe(s3, Effect.ignore);
         return payload.assetId
           ? yield* new AssetNotFound({ assetId: payload.assetId })
           : yield* Effect.die("Asset completion returned no row");
@@ -400,10 +506,7 @@ const make = (
         completion.previousObjectKey &&
         completion.previousObjectKey !== objectKey
       ) {
-        yield* S3.deleteObject(object(completion.previousObjectKey)).pipe(
-          s3,
-          Effect.ignore,
-        );
+        yield* storage.remove(completion.previousObjectKey).pipe(Effect.ignore);
       }
       yield* startProcessing(completion.completed);
       return completion.completed;
@@ -428,7 +531,8 @@ const make = (
     const readFinalization = SqlSchema.findOneOption({
       Request: AssetUploadScanKey,
       Result: Schema.Struct({
-        malwareRequired: Schema.Boolean,
+        malwareRequired:
+          rowFormat === "native" ? Schema.Boolean : Schema.BooleanFromBit,
         phase: AssetUploadPhase,
       }).annotate({ identifier: "AssetUploadFinalizationState" }),
       execute: ({ organizationId, createdBy, uploadToken }) =>
@@ -440,7 +544,7 @@ const make = (
     const getUploadScan = Effect.fn("Assets.getUploadScan")(function* (
       input: ScanKey,
     ) {
-      const key = yield* Schema.decodeUnknownEffect(AssetUploadScanKey)(input);
+      const key = yield* Schema.decodeEffect(AssetUploadScanKey)(input);
       const finalization = Option.getOrUndefined(yield* readFinalization(key));
       const id = yield* FinalizeAssetUploadV1.executionId(key);
       const receipt = yield* readUploadPublication(key);
@@ -471,28 +575,23 @@ const make = (
       createdBy: string;
       payload: AssetUploadCompletionPayload;
     }) {
-      const { uploadToken, ...file } = yield* Schema.decodeUnknownEffect(
+      const { uploadToken, ...file } = yield* Schema.decodeEffect(
         AssetUploadCompletionPayloadSchema,
       )(payload);
       yield* validateUpload(file, options.uploadAccept);
-      const key = yield* Schema.decodeUnknownEffect(AssetUploadScanKey)({
+      const key = yield* Schema.decodeEffect(AssetUploadScanKey)({
         organizationId,
         createdBy,
         uploadToken,
       });
+      const status = yield* getUploadScan(key);
+      if (status.status !== "pending") return status;
       const finalization = Option.getOrUndefined(yield* readFinalization(key));
       if (!scanner && finalization?.malwareRequired !== false)
         return yield* new AssetUploadInvalid({
           message: "Scanned uploads are not configured",
         });
-      const status = yield* getUploadScan(key);
-      if (status.status !== "pending") return status;
-
-      const exists = yield* S3.headObject(object(stagingKey(key))).pipe(
-        s3,
-        Effect.as(true),
-        Effect.catchTag("NotFound", () => Effect.succeed(false)),
-      );
+      const exists = yield* storage.exists(stagingKey(key));
       if (!exists) {
         // Cleanup can delete the object between the status read and the HEAD.
         const latest = yield* getUploadScan(key);
@@ -526,10 +625,9 @@ const make = (
         yield* validateUpload(payload, options.uploadAccept);
         const bytes = new Uint8Array(payload.byteSize);
         let offset = 0;
-        yield* S3.getObject(object(stagingKey(key))).pipe(
-          s3,
-          Effect.flatMap(({ Body }) =>
-            (Body ?? Stream.empty).pipe(
+        yield* readObject(stagingKey(key)).pipe(
+          Effect.flatMap((body) =>
+            body.pipe(
               Stream.runForEachWhile((chunk) =>
                 Effect.sync(() => {
                   const start = offset;
@@ -555,13 +653,6 @@ const make = (
       "Assets.validateAndPublishUpload",
     )(
       function* (key: ScanKey, request: Finalization, executionId: string) {
-        const finalization = Option.getOrUndefined(
-          yield* readFinalization(key),
-        );
-        if (!scanner && finalization?.malwareRequired !== false)
-          return yield* Effect.fail(
-            "An asset scanner is required but not configured",
-          );
         const { organizationId, createdBy, uploadToken } = key;
         const { payload, assetId, previousObjectKey } = request;
         const objectKey = scannedKey(organizationId, executionId);
@@ -572,9 +663,17 @@ const make = (
           receipt.executionId === executionId
             ? uploadStatus(uploadToken, "published", receipt.assetId)
             : invalid;
-        yield* validateUpload(payload, options.uploadAccept);
+        // The durable receipt outlives the temporary intent and scanner config.
         const receipt = yield* readUploadPublication(key);
         if (Option.isSome(receipt)) return receiptStatus(receipt.value);
+        const finalization = Option.getOrUndefined(
+          yield* readFinalization(key),
+        );
+        if (!scanner && finalization?.malwareRequired !== false)
+          return yield* Effect.fail(
+            "An asset scanner is required but not configured",
+          );
+        yield* validateUpload(payload, options.uploadAccept);
         const current = Option.getOrUndefined(yield* readAsset(scope));
         const canPublish = (currentKey: string | undefined) =>
           payload.assetId
@@ -608,18 +707,50 @@ const make = (
           name: payload.name,
           mimeType: payload.mimeType,
           byteSize: payload.byteSize,
-          updatedAt: new Date(),
+          updatedAt: now(),
         };
+        const write = storage
+          .write(objectKey, bytes, payload.mimeType)
+          .pipe(Effect.timeout("60 seconds"));
+        if (dialect.lock === "writer") {
+          yield* write;
+          // The receipt follows only a successful compare-and-swap in the same batch.
+          const unused = sql`NOT EXISTS (SELECT 1 FROM asset_upload_publications
+            WHERE organization_id = ${organizationId} AND upload_token = ${uploadToken})`;
+          yield* batch([
+            payload.assetId
+              ? sql`UPDATE assets SET ${sql.update(values)} WHERE organization_id = ${organizationId}
+                  AND id = ${assetId} AND object_key = ${previousObjectKey ?? null} AND ${unused}`
+              : sql`INSERT INTO assets (id,organization_id,created_by,object_key,checksum,name,mime_type,byte_size,updated_at)
+                  SELECT ${assetId},${organizationId},${createdBy},${objectKey},${checksum},${payload.name},
+                    ${payload.mimeType},${payload.byteSize},${values.updatedAt} WHERE ${unused}
+                  ON CONFLICT(id) DO NOTHING`,
+            sql`INSERT INTO asset_upload_publications (organization_id,upload_token,execution_id,asset_id)
+              SELECT ${organizationId},${uploadToken},${executionId},${assetId} WHERE changes() = 1`,
+          ]);
+          const committed = yield* readUploadPublication(key);
+          if (
+            Option.isSome(committed) &&
+            committed.value.executionId === executionId
+          )
+            return published;
+          yield* storage.remove(objectKey).pipe(Effect.ignore);
+          return invalid;
+        }
         const result = yield* sql.withTransaction(
           Effect.gen(function* () {
             // Serialize publication for this token, even across actors or targets.
-            yield* sql`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(
-              [
-                "asset-upload-publication",
-                organizationId,
-                uploadToken.toLowerCase(),
-              ],
-            )}, 0))`;
+            if (dialect.lock === "row")
+              yield* sql`SELECT upload_token FROM asset_upload_intents
+              WHERE organization_id = ${organizationId} AND upload_token = ${uploadToken} FOR UPDATE`;
+            else
+              yield* sql`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(
+                [
+                  "asset-upload-publication",
+                  organizationId,
+                  uploadToken.toLowerCase(),
+                ],
+              )}, 0))`;
             const committed = yield* readUploadPublication(key);
             if (Option.isSome(committed)) return receiptStatus(committed.value);
             const locked = Option.getOrUndefined(yield* lockAsset(scope));
@@ -628,22 +759,20 @@ const make = (
               yield* sql`UPDATE assets SET ${sql.update(values)}
                       WHERE organization_id = ${organizationId} AND id = ${assetId}`;
             } else {
-              const inserted = yield* sql<{
-                id: string;
-              }>`INSERT INTO assets ${sql.insert({
+              const insert = sql`INSERT INTO assets ${sql.insert({
                 ...values,
                 id: assetId,
                 organizationId,
                 createdBy,
-              })} ON CONFLICT (id) DO NOTHING RETURNING id`;
-              if (!inserted.length) return invalid;
+              })}`;
+              if (!returning) yield* insert;
+              else if (
+                !(yield* sql`${insert} ON CONFLICT (id) DO NOTHING RETURNING id`)
+                  .length
+              )
+                return invalid;
             }
-            yield* S3.putObject({
-              ...object(objectKey),
-              Body: bytes,
-              ContentLength: bytes.byteLength,
-              ContentType: payload.mimeType,
-            }).pipe(s3, Effect.timeout("60 seconds"));
+            yield* write;
             yield* sql`INSERT INTO asset_upload_publications ${sql.insert({
               organizationId,
               uploadToken,
@@ -660,10 +789,7 @@ const make = (
 
     const deleteStagedUpload = Effect.fn("Assets.deleteStagedUpload")(
       (key: ScanKey) =>
-        S3.deleteObject(object(stagingKey(key))).pipe(
-          s3,
-          Effect.timeout("30 seconds"),
-        ),
+        storage.remove(stagingKey(key)).pipe(Effect.timeout("30 seconds")),
     );
 
     const processScannedUpload = Effect.fn("Assets.processScannedUpload")(
@@ -684,11 +810,9 @@ const make = (
             request.previousObjectKey &&
             request.previousObjectKey !== asset.value.objectKey
           )
-            yield* S3.deleteObject(object(request.previousObjectKey)).pipe(
-              s3,
-              Effect.timeout("30 seconds"),
-              Effect.ignore,
-            );
+            yield* storage
+              .remove(request.previousObjectKey)
+              .pipe(Effect.timeout("30 seconds"), Effect.ignore);
           yield* startProcessing(asset.value);
         }
       },
@@ -705,12 +829,7 @@ const make = (
       if (Option.isNone(found)) return yield* new AssetNotFound({ assetId });
       const asset = found.value;
       return {
-        url: yield* presignS3Url({
-          bucket,
-          key: asset.objectKey,
-          method: "GET",
-          expiresIn: 900,
-        }).pipe(s3),
+        url: yield* storage.url(yield* random.uuidV4(), "GET", asset),
       };
     });
 
@@ -749,7 +868,7 @@ const make = (
       const asset = found.value;
       const foundProcessing = yield* SqlSchema.findOneOption({
         Request: AssetRowSchema,
-        Result: AssetProcessingSchema,
+        Result: processingRow,
         execute: (asset) =>
           sql`SELECT * FROM asset_processings WHERE asset_id = ${asset.id} AND checksum = ${asset.checksum} AND mime_type = ${asset.mimeType} AND processor_version = ${limits.processorVersion} LIMIT 1`,
       })(asset);
@@ -772,6 +891,7 @@ const make = (
     });
 
     const retrieval = yield* makeRetrieval({
+      batchOnly,
       processorVersion: limits?.processorVersion ?? null,
       supports: processor?.supports,
       startProcessing,
@@ -786,7 +906,7 @@ const make = (
           return yield* Effect.fail("Asset processing not found");
         const asset = yield* SqlSchema.findOneOption({
           Request: AssetProcessingSchema,
-          Result: AssetRowSchema,
+          Result: assetRow,
           execute: ({ assetId }) =>
             sql`SELECT * FROM assets WHERE id = ${assetId}`,
         })(processing.value);
@@ -802,9 +922,19 @@ const make = (
         }
         const running = yield* SqlSchema.findOneOption({
           Request: AssetProcessingIdSchema,
-          Result: AssetProcessingSchema,
-          execute: ({ processingId }) =>
-            sql`UPDATE asset_processings SET status = 'running', started_at = ${new Date()}, failure = NULL WHERE id = ${processingId} AND status = 'pending' RETURNING *`,
+          Result: processingRow,
+          execute: ({ processingId }) => {
+            const update = sql`UPDATE asset_processings SET status = 'running', started_at = ${now()}, failure = NULL WHERE id = ${processingId} AND status = 'pending'`;
+            return !returning
+              ? sql.withTransaction(
+                  update.pipe(
+                    Effect.andThen(
+                      sql`SELECT * FROM asset_processings WHERE id = ${processingId} AND status = 'running'`,
+                    ),
+                  ),
+                )
+              : sql`${update} RETURNING *`;
+          },
         })({ processingId });
         if (Option.isNone(running) && row.processing.status !== "running") {
           return yield* Effect.fail(
@@ -875,7 +1005,7 @@ const make = (
         return yield* Effect.fail("Asset processing not found");
       const asset = yield* SqlSchema.findOneOption({
         Request: AssetProcessingSchema,
-        Result: AssetRowSchema,
+        Result: assetRow,
         execute: ({ assetId }) =>
           sql`SELECT * FROM assets WHERE id = ${assetId}`,
       })(found.value);
@@ -895,6 +1025,40 @@ const make = (
         processing.checksum !== processing.processing.checksum
       ) {
         return yield* Effect.fail("Asset changed while processing");
+      }
+      if (dialect.lock === "writer") {
+        if (processing.processing.processorVersion !== limits?.processorVersion)
+          return yield* Effect.fail("Asset changed while processing");
+        const validated = yield* Schema.decodeEffect(AssetIndexedTextSchema)(
+          extracted,
+        );
+        const chunks = yield* Effect.forEach(
+          validated.chunks,
+          Effect.fnUntraced(function* (chunk) {
+            return { ...chunk, id: yield* random.uuidV4() };
+          }),
+        );
+        const active = sql`EXISTS (SELECT 1 FROM asset_processings p JOIN assets a ON a.id = p.asset_id
+          WHERE p.id = ${processingId} AND p.status = 'running' AND p.checksum = a.checksum AND p.mime_type = a.mime_type)`;
+        const statements = Array.chunksOf(chunks, 20).map(
+          (group) =>
+            sql`INSERT INTO asset_chunks (id, processing_id, ordinal, content, heading_path, byte_start, byte_end, first_page, last_page)
+            SELECT value->>'id', ${processingId}, value->>'ordinal', value->>'content', value->>'headingPath',
+              value->>'byteStart', value->>'byteEnd', value->>'firstPage', value->>'lastPage'
+            FROM json_each(${JSON.stringify(group)}) WHERE ${active}`,
+        );
+        const results = yield* batch([
+          ...statements,
+          sql`UPDATE asset_processings SET status='completed', content=${validated.content},
+            content_byte_size=${validated.contentByteSize}, truncated=0, failure=NULL, completed_at=${now()}
+            WHERE id=${processingId} AND ${active} RETURNING id`,
+        ]);
+        if (!results.at(-1)?.length) {
+          const latest = yield* readProcessing({ processingId });
+          if (Option.getOrUndefined(latest)?.status !== "completed")
+            return yield* Effect.fail("Asset changed while processing");
+        }
+        return;
       }
       yield* sql.withTransaction(
         Effect.gen(function* () {
@@ -920,14 +1084,17 @@ const make = (
             offset < validated.chunks.length;
             offset += 100
           ) {
-            const chunks = validated.chunks
-              .slice(offset, offset + 100)
-              .map((chunk) => ({ ...chunk, processingId }));
+            const chunks = yield* Effect.forEach(
+              validated.chunks.slice(offset, offset + 100),
+              Effect.fnUntraced(function* (chunk) {
+                return { ...chunk, processingId, id: yield* random.uuidV4() };
+              }),
+            );
             if (Array.isArrayNonEmpty(chunks)) {
               yield* sql`INSERT INTO asset_chunks ${sql.insert(chunks)}`;
             }
           }
-          yield* sql`UPDATE asset_processings SET status = 'completed', content = ${validated.content}, content_byte_size = ${validated.contentByteSize}, truncated = false, failure = NULL, completed_at = ${new Date()} WHERE id = ${processingId} AND status = 'running'`;
+          yield* sql`UPDATE asset_processings SET status = 'completed', content = ${validated.content}, content_byte_size = ${validated.contentByteSize}, truncated = false, failure = NULL, completed_at = ${now()} WHERE id = ${processingId} AND status = 'running'`;
         }),
       );
     });
@@ -939,24 +1106,37 @@ const make = (
       organizationId: string;
       assetId: string;
     }) {
-      const asset = yield* sql.withTransaction(
-        Effect.gen(function* () {
-          const asset = yield* lockAsset({ organizationId, assetId });
-          if (Option.isNone(asset))
-            return yield* new AssetNotFound({ assetId });
-          yield* sql`DELETE FROM assets WHERE id = ${assetId} AND organization_id = ${organizationId}`.pipe(
-            Effect.mapError((error) =>
-              error.reason._tag === "ConstraintError" &&
-              Schema.is(PostgresForeignKeyViolationSchema)(error.reason.cause)
-                ? new AssetInUse({ assetId })
-                : error,
-            ),
+      const removed = yield* SqlSchema.findOneOption({
+        Request: AssetRequestSchema,
+        Result: assetRow,
+        execute: ({ organizationId, assetId }) => {
+          const statement = sql`DELETE FROM assets WHERE id = ${assetId} AND organization_id = ${organizationId}`;
+          const remove = !returning
+            ? sql.withTransaction(
+                sql`SELECT * FROM assets WHERE id = ${assetId} AND organization_id = ${organizationId} FOR UPDATE`.pipe(
+                  Effect.tap(() => statement),
+                ),
+              )
+            : sql`${statement} RETURNING *`;
+          return remove.pipe(
+            Effect.mapError((error) => {
+              const referenced =
+                dialect.name === "mysql"
+                  ? Schema.is(MysqlForeignKeyViolation)(error.reason.cause)
+                  : dialect.name === "sqlite"
+                    ? Schema.is(SQLiteForeignKeyViolation)(error.reason.cause)
+                    : error.reason._tag === "ConstraintError" &&
+                      Schema.is(PostgresForeignKeyViolationSchema)(
+                        error.reason.cause,
+                      );
+              return referenced ? new AssetInUse({ assetId }) : error;
+            }),
           );
-          return asset.value;
-        }),
-      );
-      yield* S3.deleteObject(object(asset.objectKey)).pipe(s3);
-      return asset;
+        },
+      })({ organizationId, assetId });
+      if (Option.isNone(removed)) return yield* new AssetNotFound({ assetId });
+      yield* storage.remove(removed.value.objectKey);
+      return removed.value;
     });
 
     return {
@@ -1005,22 +1185,24 @@ export class Assets extends Context.Service<
   static readonly apiHandlers = (access: AssetsAuthorization = AssetsAccess) =>
     makeAssetsHandlers(this, access);
 
-  static readonly layerWithoutMigrations = <
+  static readonly layerWithStorage = <
+    E,
+    R,
     ScanError = never,
     ScanServices = never,
     ProcessError = never,
     ProcessServices = never,
   >(
-    options: AssetsOptions<
-      ScanError,
-      ScanServices,
-      ProcessError,
-      ProcessServices
-    > = {},
+    storage: Effect.Effect<AssetObjectStore, E, R>,
+    options: Omit<
+      AssetsOptions<ScanError, ScanServices, ProcessError, ProcessServices>,
+      "bucket"
+    > & { readonly migrate?: boolean } = {},
   ) =>
     Layer.effect(
       this,
       Effect.gen(function* () {
+        if (options.migrate !== false) yield* migrateAssetsWith(options);
         const scanners = yield* Effect.forEach(
           options.scanners ?? [],
           (layer) =>
@@ -1033,6 +1215,7 @@ export class Assets extends Context.Service<
           : undefined;
         return yield* make(
           options,
+          yield* storage,
           processor,
           Array.isArrayNonEmpty(scanners)
             ? combineAssetScanners(scanners)
@@ -1040,6 +1223,19 @@ export class Assets extends Context.Service<
         );
       }),
     );
+
+  static readonly layerWithoutMigrations = <
+    SE = never,
+    SR = never,
+    PE = never,
+    PR = never,
+  >(
+    options: AssetsOptions<SE, SR, PE, PR> = {},
+  ) =>
+    this.layerWithStorage(makeS3Storage(options), {
+      ...options,
+      migrate: false,
+    });
 
   static readonly layerWith = <
     ScanError = never,
@@ -1053,8 +1249,7 @@ export class Assets extends Context.Service<
       ProcessError,
       ProcessServices
     >,
-  ) =>
-    this.layerWithoutMigrations(options).pipe(Layer.provide(migrationsLayer));
+  ) => this.layerWithStorage(makeS3Storage(options), options);
 
   static readonly layer = this.layerWith({});
 }

@@ -1,4 +1,5 @@
-import { DateTime, Option, Schema } from "effect";
+import { DateTime, Option, Schema, SchemaGetter } from "effect";
+import { AttributeValue } from "./schema";
 import { FilterSchema } from "@/components/filter/schema";
 import {
   PaginatedResponse,
@@ -12,6 +13,37 @@ export const EventProperty = Schema.NullOr(
   Schema.Union([Scalar, Schema.Array(Scalar)]),
 ).annotate({ identifier: "AnalyticsEventProperty" });
 const properties = Schema.Record(Schema.String, EventProperty);
+const scalar = (
+  value: Exclude<typeof AttributeValue.Type, { readonly arrayValue: unknown }>,
+) =>
+  "intValue" in value
+    ? Number(value.intValue)
+    : "doubleValue" in value
+      ? value.doubleValue
+      : "boolValue" in value
+        ? value.boolValue
+        : value.stringValue;
+const reportProperties = Schema.fromJsonString(
+  Schema.Array(Schema.Struct({ key: Schema.String, value: AttributeValue })),
+)
+  .pipe(
+    Schema.decodeTo(properties, {
+      decode: SchemaGetter.transform((attributes) =>
+        Object.fromEntries(
+          attributes
+            .filter(({ key }) => /^app\.(?!(actor|auth|event)\.)/.test(key))
+            .map(({ key, value }) => [
+              key.slice(4),
+              "arrayValue" in value
+                ? value.arrayValue.values.map(scalar)
+                : scalar(value),
+            ]),
+        ),
+      ),
+      encode: SchemaGetter.forbiddenEncoding,
+    }),
+  )
+  .annotate({ identifier: "ReportProperties" });
 
 export const EventRecord = Schema.Struct({
   id: Schema.String,
@@ -58,6 +90,28 @@ export const SessionActivity = Schema.Struct({
   properties,
   createdAt: Schema.Date,
 }).annotate({ identifier: "AnalyticsSessionActivity" });
+export const TextEventRecord = Schema.Struct({
+  ...EventRecord.fields,
+  createdAt: Schema.DateFromMillis,
+  properties: reportProperties,
+}).annotate({ identifier: "TextEventRecord" });
+export const TextSessionActivity = Schema.Struct({
+  ...SessionActivity.fields,
+  createdAt: Schema.DateFromMillis,
+  properties: reportProperties,
+}).annotate({ identifier: "TextSessionActivity" });
+const millis = {
+  firstAt: Schema.DateFromMillis,
+  lastAt: Schema.DateFromMillis,
+};
+export const TextSessionSummary = Schema.Struct({
+  ...SessionSummary.fields,
+  ...millis,
+}).annotate({ identifier: "TextSessionSummary" });
+export const TextSessionRecord = Schema.Struct({
+  ...SessionRecord.fields,
+  ...millis,
+}).annotate({ identifier: "TextSessionRecord" });
 export const SessionView = Schema.Struct({
   session: SessionRecord,
   activity: Schema.Array(SessionActivity),

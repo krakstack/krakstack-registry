@@ -65,10 +65,15 @@ unknown workflow reports `pending` with no asset ID. `rejected`,
 terminal failure. Finalization checks that the staged object exists before
 queueing. The worker verifies its actual size and checksum before scanning.
 The workflow engine handles retries; there is no scan
-dispatcher. A receipt stored with the asset in PostgreSQL makes `published`
+dispatcher. A receipt stored with the asset in SQL makes `published`
 visible before extraction and prevents replay from recreating a deleted asset.
 The receipt records a past publication, not current download availability.
 Do not route uploads through a legacy runtime as a fallback.
+
+For direct uploads, a failed completion leaves the object intact because a
+previous attempt may have published it. Reconcile abandoned direct uploads
+against the catalog before deleting them. Never expire the whole `uploads/`
+prefix: it can contain live files.
 
 The workflow deletes the staged object after finalization reaches a terminal
 result. Apply a lifecycle expiration rule only to `scan-staging/` in private
@@ -86,10 +91,13 @@ formats before rollout.
 - The application owns route registration, authentication, trusted scope,
   permission policies, UI, database configuration,
   workflow-engine configuration, and references from its own domain entities.
-- Apps running the server install the optional PostgreSQL and Distilled Cloud
-  S3 peers. Only Xberg-backed processing needs the Xberg peer. Assets re-exports
+- Apps running the server install their Effect SQL driver and the Distilled Cloud
+  S3 peer. Only Xberg-backed processing needs the Xberg peer. Assets re-exports
   the S3 service tags for layer composition.
-- Retrieval uses one chunk table with English/French PostgreSQL full-text indexes.
+- Retrieval uses one chunk table. PostgreSQL uses English/French full-text indexes.
+  MySQL and SQLite search literal substrings in headings and content, with case
+  folding limited to the database's `lower()` function. Results use section and
+  ordinal order with a constant score.
   No vector database, embedding provider, or separate job system is required.
 
 ## Service wiring
@@ -103,7 +111,46 @@ document processing or submit or poll an upload scan use the host's Effect
 `WorkflowEngine`. Assets registers workflows on that engine; it does not create
 its own.
 The SQL client must transform camel-case query names to snake case, snake-case
-result names to camel case, and leave JSON keys unchanged (`transformJson: false`).
+result names to camel case, and leave JSON keys unchanged (`transformJson: false` on PostgreSQL).
+
+### Native object storage
+
+Use `Assets.layerWithStorage` for an `AssetObjectStore` implementation. The native
+R2 adapter uses the same SQL client as Assets. Keep the bucket private. Mount the
+transfer handler at one same-origin path, outside the authenticated Assets API.
+The API authorizes each transfer before issuing a random, method-specific bearer
+URL. Redact query strings from logs. PUT requires the exact content type, length
+and SHA-256 checksum. Tokens expire after 15 minutes.
+
+```ts
+import { D1Client } from "@effect/sql-d1";
+import { Assets, handleAssetTransfer, makeR2Storage } from "@krak-stack/registry/assets";
+import { Effect, Layer } from "effect";
+
+const database = D1Client.layer({
+  db: env.DB,
+  transformQueryNames: name => name.replace(/[A-Z]/g, c => `_${c.toLowerCase()}`),
+  transformResultNames: name => name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()),
+});
+const storage = { bucket: env.BUCKET, transferPath: "/asset-transfer" };
+const assets = Assets.layerWithStorage(makeR2Storage(storage), {
+  sqliteTransactions: "atomic-batch",
+}).pipe(Layer.provide(database));
+
+// In the Worker router, pass the original Request so R2 knows the stream length.
+const transfer = (request: Request) =>
+  Effect.runPromise(handleAssetTransfer(storage, request).pipe(Effect.provide(database)));
+```
+
+Provide `assets` to your API and workflows. The HTTP completion endpoint still
+needs a host-provided `WorkflowEngine`. Set processor limits to fit the runtime's
+memory and SQL row limits. Verification buffers the entire upload, and the
+processing row holds the full extracted text.
+
+For interactive transactions, omit `sqliteTransactions`. Choose `@effect/sql-pg`,
+`@effect/sql-mysql2` (MySQL 8.4), `@effect/sql-sqlite-bun` or `@effect/sql-sqlite-node`.
+Enable foreign keys on SQLite. MySQL uses case-sensitive identifiers, with up to
+255 characters for organization IDs and 700 for object keys.
 
 ### AWS or an S3-compatible endpoint
 
@@ -308,8 +355,8 @@ Publication invalidates `AssetList` only after the scan publishes the asset.
 `Assets.layer` and `Assets.layerWith(...)` automatically apply pending migrations
 before constructing the service. A migration failure fails layer initialization;
 dependent handlers and workflows cannot start against an unmigrated schema.
-The runner uses its own `public.asset_migrations` ledger and a transaction-scoped
-advisory lock, making repeated and concurrent startup safe. It requires only the
+The runner uses its own `asset_migrations` ledger. PostgreSQL serializes startup
+with a transaction-scoped advisory lock. It requires only the
 configured SQL client; no filesystem, process-spawner, or Bun services are needed.
 
 For deployments with a separate migration step or a restricted application role,
@@ -335,8 +382,30 @@ Migration modules are compiled JavaScript; there are no SQL files to locate at
 runtime. The initial migration creates the asset tables, and subsequent migrations
 add the searchable chunk storage and indexes.
 
-Add future asset migrations under `src/migrations/` and register them in
-`src/migrations.ts` with increasing IDs. Do not edit applied migrations.
+PostgreSQL retains migrations 1–7. Version 8 establishes the MySQL and SQLite
+baseline and adds the transfer table on every engine. Add migrations under
+`src/services/assets/migrations/` and register them in `index.ts` with increasing
+IDs. Keep statements replayable because MySQL DDL commits implicitly. SQLite
+drivers without interactive transactions must guarantee atomic `sql.batch`.
+For a separate migration step on D1, run `migrateAssetsWith({ sqliteTransactions:
+"atomic-batch" })` and pass `migrate: false` to `layerWithStorage` at runtime.
+
+Run `bun run assets:test` with Node 24 and Bun installed. It exercises both
+SQLite adapters and launches a local workerd through Miniflare with D1 and R2.
+Set `TEST_DATABASE_URL` and `TEST_MYSQL_URL` to dedicated PostgreSQL and MySQL
+test databases to run the same storage contract on both runtimes. Set
+both URLs and use `bun run assets:test:matrix` to fail on missing databases.
+The PostgreSQL scan tests use a local S3 stub.
+
+For the registry-wide contract, run `bun run services:test:matrix` with both
+test URLs. The command builds the package, exercises PostgreSQL, MySQL and
+SQLite on Bun and Node.js, and launches the same three databases from workerd.
+The workerd fixture uses `nodejs_compat`, MySQL’s `disableEval=true`, and a
+precompiled in-memory SQLite WASM module. The webhook contract restarts a
+single runner with SQL-backed message storage and checks delivery replay.
+The D1/R2 test runs separately.
+Events and Webhooks require interactive transactions; only Assets can use
+batch-only D1. Use `bun run services:test` for a local run that reports skips.
 
 ## Processing
 

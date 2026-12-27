@@ -6,7 +6,7 @@
   "description": "Publish signed outbound webhooks with service-owned SQL migrations and durable Effect workflows.",
   "meta": {
     "createdAt": "2026-12-14",
-    "updatedAt": "2026-12-17",
+    "updatedAt": "2026-12-27",
     "title": {
       "en": "Webhooks",
       "fr": "Webhooks"

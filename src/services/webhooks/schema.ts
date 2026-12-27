@@ -118,6 +118,27 @@ export const WebhookDelivery = Schema.Struct({
   createdAt: Schema.Date,
   updatedAt: Schema.Date,
 }).annotate({ identifier: "WebhookDelivery" });
+export const TextWebhook = Schema.Struct({
+  ...Webhook.fields,
+  enabled: Schema.BooleanFromBit,
+  headers: Schema.NullOr(Schema.fromJsonString(Webhook.fields.headers)),
+  events: Schema.NullOr(Schema.fromJsonString(Webhook.fields.events)),
+  createdAt: Schema.DateFromString,
+  updatedAt: Schema.DateFromString,
+}).annotate({ identifier: "TextWebhook" });
+export const TextWebhookDelivery = Schema.Struct({
+  ...WebhookDelivery.fields,
+  data: Schema.fromJsonString(Schema.Json),
+  createdAt: Schema.DateFromString,
+  updatedAt: Schema.DateFromString,
+  completedAt: Schema.NullOr(Schema.DateFromString),
+  retryAt: Schema.DateFromString,
+}).annotate({ identifier: "TextWebhookDelivery" });
+export const WebhookBucketCount = Schema.Struct({
+  ...WebhookDeliveryCounts.fields,
+  period: Schema.String,
+  event: Schema.String,
+}).annotate({ identifier: "WebhookBucketCount" });
 export const WebhookDeliverySortId = Schema.Literals([
   "id",
   "event",

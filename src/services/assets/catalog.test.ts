@@ -3,6 +3,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Config, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { makeAssetCatalog } from "./catalog.js";
+import { assetDialect } from "./sql.js";
 import { migrateAssets } from "./migrations/index.js";
 import migrateExtractionIdentity from "./migrations/0007_asset_extraction_identity.js";
 import { makeRetrieval } from "./retrieval.js";
@@ -82,7 +83,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Asset catalog", () => {
     Effect.gen(function* () {
       yield* migrateAssets;
       const sql = yield* SqlClient.SqlClient;
-      const catalog = makeAssetCatalog(sql);
+      const catalog = makeAssetCatalog(sql, yield* assetDialect(sql));
       const retrieval = yield* makeRetrieval({
         processorVersion: 1,
         startProcessing: () =>
@@ -153,14 +154,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Asset catalog", () => {
       });
       const storageOnly = yield* makeRetrieval({
         processorVersion: null,
-        startProcessing: () => Effect.die("Storage-only Assets must not enqueue indexing"),
+        startProcessing: () =>
+          Effect.die("Storage-only Assets must not enqueue indexing"),
       });
       expect(yield* storageOnly.getOverview(scope)).toMatchObject({
         status: "disabled",
         processingId: null,
         totalChunks: 0,
       });
-      expect(yield* Effect.flip(storageOnly.searchChunks(search))).toMatchObject({
+      expect(
+        yield* Effect.flip(storageOnly.searchChunks(search)),
+      ).toMatchObject({
         _tag: "AssetTextChunkInvalid",
         message: "Asset indexing is disabled",
       });

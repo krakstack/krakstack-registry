@@ -248,7 +248,7 @@ const PrimitiveValue = Schema.Union([
   Schema.Struct({ doubleValue: Schema.Finite }),
   Schema.Struct({ boolValue: Schema.Boolean }),
 ]);
-const AttributeValue = Schema.Union([
+export const AttributeValue = Schema.Union([
   PrimitiveValue,
   Schema.Struct({
     arrayValue: Schema.Struct({

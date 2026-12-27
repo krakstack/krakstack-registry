@@ -25,6 +25,12 @@ export const PostgresForeignKeyViolationSchema = Schema.Struct({
   code: Schema.Literals(["23001", "23503"]),
 }).annotate({ identifier: "PostgresForeignKeyViolation" });
 
+export const SQLiteForeignKeyViolation = Schema.Struct({
+  message: Schema.String.check(
+    Schema.isPattern(/FOREIGN KEY constraint failed/i),
+  ),
+}).annotate({ identifier: "SQLiteForeignKeyViolation" });
+
 export const AssetSchema = Schema.Struct({
   id: AssetListItemSchema.fields.id,
   organizationId: Schema.String,
@@ -322,15 +328,18 @@ export const AssetScopedReadChunkIdsSchema = Schema.Struct({
 }).annotate({ identifier: "AssetScopedReadChunkIds" });
 
 export const AssetDetailsSchema = AssetOverviewResponseSchema.mapFields(
-  (fields) => ({ ...Struct.omit(fields, ["processingId"]), url: Schema.String }),
+  (fields) => ({
+    ...Struct.omit(fields, ["processingId"]),
+    url: Schema.String,
+  }),
 ).annotate({ identifier: "AssetDetails" });
 
 const AssetChunkMatchesSchema = AssetSearchResponseSchema.mapFields(
   (fields) => ({
     ...Struct.omit(fields, ["processingId"]),
     hits: Schema.Array(
-      AssetSearchHitSchema.mapFields(
-        (hit) => Struct.omit(hit, ["processingId"]),
+      AssetSearchHitSchema.mapFields((hit) =>
+        Struct.omit(hit, ["processingId"]),
       ).annotate({ identifier: "AssetChunkMatch" }),
     ),
   }),
@@ -340,8 +349,8 @@ const AssetChunkContentsSchema = AssetReadChunksResponseSchema.mapFields(
   (fields) => ({
     ...Struct.omit(fields, ["processingId"]),
     chunks: Schema.Array(
-      AssetChunkSchema.mapFields(
-        (chunk) => Struct.omit(chunk, ["processingId"]),
+      AssetChunkSchema.mapFields((chunk) =>
+        Struct.omit(chunk, ["processingId"]),
       ).annotate({ identifier: "AssetChunkContent" }),
     ),
   }),
@@ -464,3 +473,37 @@ export const AssetProcessingSchema = Schema.Struct({
 export const AssetProcessingIdSchema = Schema.Struct({
   processingId: Schema.String.check(Schema.isUUID()),
 }).annotate({ identifier: "AssetProcessingId" });
+
+export const TextAssetRow = Schema.Struct({
+  ...AssetRowSchema.fields,
+  createdAt: Schema.DateFromString,
+  updatedAt: Schema.DateFromString,
+  metadata: Schema.fromJsonString(AssetSchema.fields.metadata),
+}).annotate({ identifier: "TextAssetRow" });
+
+export const TextAssetProcessing = Schema.Struct({
+  ...AssetProcessingSchema.fields,
+  createdAt: Schema.DateFromString,
+  startedAt: Schema.NullOr(Schema.DateFromString),
+  completedAt: Schema.NullOr(Schema.DateFromString),
+  truncated: Schema.NullOr(Schema.BooleanFromBit),
+}).annotate({ identifier: "TextAssetProcessing" });
+
+export const MysqlForeignKeyViolation = Schema.Struct({
+  code: Schema.Literal("ER_ROW_IS_REFERENCED_2"),
+}).annotate({ identifier: "MysqlForeignKeyViolation" });
+
+export const AssetTransfer = Schema.Struct({
+  objectKey: Schema.NonEmptyString,
+  mimeType: Schema.NonEmptyString,
+  byteSize: AssetUploadSizeSchema,
+  checksum: Schema.String.check(Schema.isPattern(/^[a-f\d]{64}$/i)),
+}).annotate({ identifier: "AssetTransfer" });
+
+export class AssetStorageError extends Schema.TaggedError<
+  AssetStorageError,
+  { readonly brand: unique symbol }
+>()("AssetStorageError", {
+  message: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {}

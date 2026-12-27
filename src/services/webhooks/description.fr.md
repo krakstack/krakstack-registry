@@ -30,9 +30,11 @@ const webhooks = Webhooks.layer.pipe(
 
 
 
-Fournissez le moteur de workflows SQL et le pool PostgreSQL existants de votre application. `Webhooks.layer` exécute ses migrations, enregistre son workflow et récupère automatiquement les livraisons en attente. Aucun service d'exécution, couche de workers ou indicateur de démarrage supplémentaire n'est nécessaire.
+Fournissez le moteur de workflows et un `SqlClient` PostgreSQL, MySQL 8.4 ou SQLite avec transactions interactives. Activez les clés étrangères SQLite. `Webhooks.layer` exécute les migrations, enregistre le workflow et recherche les livraisons en attente toutes les cinq secondes.
 
-Si votre application ne dispose pas déjà des adaptateurs, installez `@effect/sql-pg@^4.2.0` et l’adaptateur DNS de votre environnement : `@effect/platform-bun@^4.2.0` pour Bun ou `@effect/platform-node@^4.2.0` pour Node.
+Choisissez `@effect/sql-pg`, `@effect/sql-mysql2`, `@effect/sql-sqlite-bun` ou `@effect/sql-sqlite-node`. Dans workerd, activez `nodejs_compat` pour les pilotes réseau et ajoutez `disableEval=true` à l’URL MySQL. Les bases limitées aux lots atomiques comme D1 ne permettent pas la transaction du récepteur.
+
+Pour les requêtes de courte durée, publiez avec `Webhooks.publisherLayer`. Enregistrez `Webhooks.workflowLayer` avec un moteur durable, la même base et le client HTTP protégé de `@krak-stack/registry/webhooks/http-client`. Fournissez un résolveur DNS et planifiez `Webhooks.dispatchPending` pour soumettre les livraisons arrivées à échéance. L’application gère la planification et doit laisser chaque exécution se terminer.
 
 `Webhooks.layer` inclut un client Effect basé sur fetch qui vérifie toutes les réponses DNS avant chaque requête, refuse les destinations privées, bloque les requêtes en cas d'erreur DNS et désactive les redirections. Aucun câblage de client HTTP n'est nécessaire. Fournissez le service Effect `Dns` de la plateforme : `BunDns.layer` sur Bun, comme ci-dessus, ou `NodeDns.layer` de `@effect/platform-node` sur Node. Le registre utilise `effect/net/Dns` plutôt que des imports Node directs. Le point d'entrée `webhooks/http-client` exporte `isPublicWebhookDestination` pour la gestion des endpoints, qui requiert aussi `Dns`. Les vérifications d'URL utilisables dans le navigateur sont exportées depuis `webhooks/url`.
 

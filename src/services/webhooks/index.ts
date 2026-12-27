@@ -1,4 +1,4 @@
-import { PgClient } from "@effect/sql-pg";
+import { webhookSql } from "./sql";
 import {
   Cause,
   Context,
@@ -21,8 +21,7 @@ export { WebhookAllowLoopback } from "./url";
 import { layer as webhookHttpClientLayer } from "./http-client";
 import {
   PublishWebhook,
-  Webhook,
-  WebhookDelivery,
+  WebhookBucketCount,
   WebhookError,
   WebhookPayload,
   webhookPayloadSchema,
@@ -44,6 +43,8 @@ export {
 } from "./receiver";
 
 const maxDeliveryAttempts = 8;
+const json = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
+const sameJson = Schema.toEquivalence(Schema.Json);
 const retrySchedule = Schedule.min([
   Schedule.exponential("5 seconds", 4),
   Schedule.spaced("10 hours"),
@@ -53,10 +54,11 @@ const processDelivery = Effect.fn("Webhooks.processDelivery")(function* (
   input: typeof WebhookRequest.Type,
 ) {
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+  const db = yield* webhookSql(sql);
   const client = yield* HttpClient.HttpClient;
   const row = yield* SqlSchema.findOneOption({
     Request: WebhookRequest,
-    Result: WebhookDelivery,
+    Result: db.delivery,
     execute: ({
       id,
       organizationId,
@@ -65,12 +67,13 @@ const processDelivery = Effect.fn("Webhooks.processDelivery")(function* (
   })(input);
   if (Option.isNone(row) || row.value.status !== "pending") return null;
   const delivery = row.value;
+  const scopedDelivery = sql`id = ${input.id} AND webhook_id IN (SELECT id FROM webhooks WHERE organization_id=${input.organizationId})`;
   const now = yield* DateTime.now;
   const remaining = delivery.retryAt.getTime() - DateTime.toEpochMillis(now);
   if (remaining > 0) return remaining;
   const found = yield* SqlSchema.findOneOption({
     Request: WebhookRequest,
-    Result: Webhook,
+    Result: db.endpoint,
     execute: ({ organizationId, id }) =>
       sql`SELECT ${sql.literal(webhookColumns)} FROM webhooks WHERE organization_id = ${organizationId} AND id = ${id}`,
   })({ organizationId: input.organizationId, id: delivery.webhookId });
@@ -80,7 +83,7 @@ const processDelivery = Effect.fn("Webhooks.processDelivery")(function* (
     const error = !endpoint.enabled
       ? "Webhook endpoint is disabled"
       : (delivery.error ?? "Delivery attempt limit reached");
-    yield* sql`UPDATE webhook_deliveries SET status = 'failed', error = ${error}, completed_at = now(), updated_at = now() WHERE id = ${input.id}`;
+    yield* sql`UPDATE webhook_deliveries SET status = 'failed', error = ${error}, completed_at = ${db.now}, updated_at = ${db.now} WHERE ${scopedDelivery}`;
     return null;
   }
   const body = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Json))({
@@ -142,11 +145,11 @@ const processDelivery = Effect.fn("Webhooks.processDelivery")(function* (
         )
     : "Webhook destination is not public";
   if (error === null) {
-    yield* sql`UPDATE webhook_deliveries SET status = 'success', error = NULL, completed_at = now(), updated_at = now() WHERE id = ${input.id}`;
+    yield* sql`UPDATE webhook_deliveries SET status = 'success', error = NULL, completed_at = ${db.now}, updated_at = ${db.now} WHERE ${scopedDelivery}`;
     return null;
   }
   if (delivery.retries + 1 >= maxDeliveryAttempts) {
-    yield* sql`UPDATE webhook_deliveries SET status = 'failed', error = ${error}, retries = retries + 1, completed_at = now(), updated_at = now() WHERE id = ${input.id}`;
+    yield* sql`UPDATE webhook_deliveries SET status = 'failed', error = ${error}, retries = retries + 1, completed_at = ${db.now}, updated_at = ${db.now} WHERE ${scopedDelivery}`;
     return null;
   }
   // Replay the schedule to the persisted attempt, without sleeping. The workflow
@@ -160,7 +163,7 @@ const processDelivery = Effect.fn("Webhooks.processDelivery")(function* (
     duration = delay;
   }
   const delay = Duration.toMillis(duration);
-  yield* sql`UPDATE webhook_deliveries SET retries = retries + 1, error = ${error}, retry_at = now() + ${delay} * interval '1 millisecond', updated_at = now() WHERE id = ${input.id}`;
+  yield* sql`UPDATE webhook_deliveries SET retries = retries + 1, error = ${error}, retry_at = ${db.time(delay)}, updated_at = ${db.now} WHERE ${scopedDelivery}`;
   return delay;
 });
 
@@ -203,6 +206,7 @@ const workflowLayer = DeliverWebhookV1.toLayer((input) =>
 
 const dispatchPending = Effect.gen(function* () {
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+  const db = yield* webhookSql(sql);
   const pending = yield* SqlSchema.findAll({
     Request: Schema.Void,
     Result: Schema.Struct({
@@ -211,7 +215,7 @@ const dispatchPending = Effect.gen(function* () {
     }).annotate({ identifier: "PendingWebhookDelivery" }),
     execute:
       () => sql`SELECT d.id, w.organization_id AS "organizationId" FROM webhook_deliveries d JOIN webhooks w ON w.id = d.webhook_id
-      WHERE d.status = 'pending' AND d.retry_at <= now() ORDER BY d.retry_at LIMIT 100`,
+      WHERE d.status = 'pending' AND d.retry_at <= ${db.now} ORDER BY d.retry_at LIMIT 100`,
   })();
   yield* Effect.forEach(
     pending,
@@ -240,7 +244,7 @@ export class Webhooks extends Context.Service<Webhooks>()(
   {
     make: Effect.gen(function* () {
       const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-      const pg = yield* PgClient.PgClient;
+      const db = yield* webhookSql(sql);
       const configuredPayload = webhookPayloadSchema(
         yield* WebhookAllowLoopback,
       );
@@ -249,19 +253,19 @@ export class Webhooks extends Context.Service<Webhooks>()(
       );
       const list = SqlSchema.findAll({
         Request: WebhookScope,
-        Result: Webhook,
+        Result: db.endpoint,
         execute: ({ organizationId }) =>
           sql`SELECT ${sql.literal(webhookColumns)} FROM webhooks WHERE organization_id = ${organizationId} ORDER BY created_at, id`,
       });
       const find = SqlSchema.findOneOption({
         Request: WebhookRequest,
-        Result: Webhook,
+        Result: db.endpoint,
         execute: ({ organizationId, id }) =>
           sql`SELECT ${sql.literal(webhookColumns)} FROM webhooks WHERE organization_id = ${organizationId} AND id = ${id}`,
       });
       const deliveries = SqlSchema.findAll({
         Request: WebhookRequest,
-        Result: WebhookDelivery,
+        Result: db.delivery,
         execute: ({ organizationId, id }) =>
           sql`SELECT ${sql.literal(deliveryColumns)} FROM webhook_deliveries d JOIN webhooks w ON w.id = d.webhook_id WHERE w.organization_id = ${organizationId} AND w.id = ${id} ORDER BY d.created_at DESC LIMIT 100`,
       });
@@ -297,9 +301,15 @@ export class Webhooks extends Context.Service<Webhooks>()(
               const column = columns[id];
               if (filter.kind === "values")
                 return sql`AND ${sql.or(filter.values.map((value) => sql`${column} = ${value}`))}`;
-              if (filter.kind === "date")
-                return sql`${filter.from ? sql`AND ${column} >= ${filter.from}::timestamp` : sql``}
-            ${filter.to ? sql`AND ${column} < ${filter.to}::timestamp + interval '1 day'` : sql``}`;
+              if (filter.kind === "date") {
+                const next = filter.to
+                  ? new Date(Date.parse(filter.to) + 86400000)
+                      .toISOString()
+                      .slice(0, 10)
+                  : undefined;
+                return sql`${filter.from ? sql`AND ${column} >= ${filter.from}` : sql``}
+            ${next ? sql`AND ${column} < ${next}` : sql``}`;
+              }
               if (filter.kind === "text") {
                 const value = filter.value.toLowerCase();
                 if (filter.operator === "equals")
@@ -322,13 +332,13 @@ export class Webhooks extends Context.Service<Webhooks>()(
           .replace(/[\\%_]/g, "\\$&");
         const predicate = sql`w.id = ${request.id} AND w.organization_id = ${request.organizationId}
           ${sql.join(" ", false)(predicates)}
-          ${search ? sql`AND LOWER(d.id || ' ' || d.event || ' ' || ${status} || ' ' || COALESCE(d.error, '') || ' ' || d.data::text) LIKE ${`%${search}%`} ESCAPE ${"\\"}` : sql``}`;
+          ${search ? sql`AND LOWER(concat_ws(' ',d.id,d.event,${status},COALESCE(d.error,''),d.data)) LIKE ${`%${search}%`} ESCAPE ${"\\"}` : sql``}`;
         const sorts = yield* Effect.forEach(request.sort ?? [], (part) =>
           Effect.gen(function* () {
             const id = yield* Schema.decodeUnknownEffect(WebhookDeliverySortId)(
               part.id,
             );
-            return sql`${columns[id]} ${sql.literal(part.direction === "desc" ? "DESC" : "ASC")} NULLS LAST`;
+            return sql`(${columns[id]} IS NULL), ${columns[id]} ${sql.literal(part.direction === "desc" ? "DESC" : "ASC")}`;
           }),
         );
         const count = yield* SqlSchema.findOne({
@@ -337,11 +347,11 @@ export class Webhooks extends Context.Service<Webhooks>()(
             identifier: "WebhookDeliveryCount",
           }),
           execute: () =>
-            sql`SELECT count(*)::int AS total FROM webhook_deliveries d JOIN webhooks w ON w.id = d.webhook_id WHERE ${predicate}`,
+            sql`SELECT ${db.dialect === "pg" ? sql`count(*)::int` : sql`count(*)`} AS total FROM webhook_deliveries d JOIN webhooks w ON w.id = d.webhook_id WHERE ${predicate}`,
         })();
         const data = yield* SqlSchema.findAll({
           Request: Schema.Void,
-          Result: WebhookDelivery,
+          Result: db.delivery,
           execute:
             () => sql`SELECT ${sql.literal(deliveryColumns)} FROM webhook_deliveries d JOIN webhooks w ON w.id = d.webhook_id
             WHERE ${predicate} ORDER BY ${sql.join(", ", false)(sorts.length ? [...sorts, sql`d.id DESC`] : [sql`d.created_at DESC`, sql`d.id DESC`])}
@@ -364,6 +374,56 @@ export class Webhooks extends Context.Service<Webhooks>()(
           input,
         );
         if (Option.isNone(yield* find(request))) return undefined;
+        if (db.dialect !== "pg") {
+          const width = request.interval === "hour" ? 13 : 10;
+          const startWidth = request.interval === "hour" ? 10 : 7;
+          const counts = sql`count(*) AS total, count(CASE WHEN d.status='success' THEN 1 END) AS success,
+            count(CASE WHEN ${status}='failed' THEN 1 END) AS failed`;
+          const scoped = sql`FROM webhook_deliveries d JOIN webhooks w ON w.id=d.webhook_id
+            WHERE w.id=${request.id} AND w.organization_id=${request.organizationId}`;
+          const totals = yield* SqlSchema.findOne({
+            Request: Schema.Void,
+            Result: WebhookDeliveryCounts,
+            execute: () => sql`SELECT ${counts} ${scoped}`,
+          })();
+          const { currentTime } = yield* SqlSchema.findOne({
+            Request: Schema.Void,
+            Result: Schema.Struct({
+              currentTime: Schema.DateFromString,
+            }).annotate({ identifier: "WebhookDatabaseClock" }),
+            execute: () => sql`SELECT ${db.now} AS currentTime`,
+          })();
+          const rows = yield* SqlSchema.findAll({
+            Request: Schema.Void,
+            Result: WebhookBucketCount,
+            execute:
+              () => sql`SELECT substr(d.created_at,1,${width}) AS period,d.event,${counts} ${scoped}
+              AND d.created_at >= ${currentTime.toISOString().slice(0, startWidth)}
+              GROUP BY period,d.event ORDER BY period,d.event`,
+          })();
+          const start = new Date(currentTime);
+          start.setUTCHours(0, 0, 0, 0);
+          if (request.interval === "day") start.setUTCDate(1);
+          const buckets = [];
+          for (
+            let t = start.getTime();
+            t <= currentTime.getTime();
+            t += width === 13 ? 3600000 : 86400000
+          ) {
+            const bucket = new Date(t);
+            const group = rows.filter(
+              (r) => r.period === bucket.toISOString().slice(0, width),
+            );
+            buckets.push({
+              bucket,
+              total: group.reduce((n, r) => n + r.total, 0),
+              success: group.reduce((n, r) => n + r.success, 0),
+              failed: group.reduce((n, r) => n + r.failed, 0),
+              events: group.map(({ event, total }) => ({ event, total })),
+            });
+          }
+          return { ...totals, buckets };
+        }
         const totals = yield* SqlSchema.findOne({
           Request: WebhookRequest,
           Result: WebhookDeliveryCounts,
@@ -417,8 +477,8 @@ export class Webhooks extends Context.Service<Webhooks>()(
         const id = yield* random.uuidV7();
         const secret = Hex.encode(yield* random.randomBytes(32));
         yield* sql`INSERT INTO webhooks (id, organization_id, name, url, description, enabled, events, headers, secret)
-        VALUES (${id}, ${organizationId}, ${payload.name ?? payload.url}, ${payload.url}, ${payload.description}, ${payload.enabled},
-        ${payload.events === null ? null : pg.json(payload.events)}, ${payload.customHeaders === null ? null : pg.json(payload.customHeaders)}, ${secret})`;
+        VALUES (${id}, ${organizationId}, ${payload.name ?? payload.url}, ${payload.url}, ${payload.description}, ${db.dialect === "pg" ? payload.enabled : Number(payload.enabled)},
+        ${payload.events === null ? null : json(payload.events)}, ${payload.customHeaders === null ? null : json(payload.customHeaders)}, ${secret})`;
         return { id };
       });
       const update = Effect.fn("Webhooks.update")(function* (
@@ -429,20 +489,26 @@ export class Webhooks extends Context.Service<Webhooks>()(
         const payload = yield* Schema.decodeEffect(configuredPayload)(
           input.payload,
         );
-        return yield* SqlSchema.findOneOption({
-          Request: Schema.Void,
-          Result: Webhook,
-          execute:
-            () => sql`UPDATE webhooks SET name = COALESCE(${payload.name ?? null}, name), url = ${payload.url}, description = ${payload.description}, enabled = ${payload.enabled},
-          events = ${payload.events === null ? null : pg.json(payload.events)}, headers = ${payload.customHeaders === null ? null : pg.json(payload.customHeaders)}, updated_at = now()
-          WHERE organization_id = ${organizationId} AND id = ${id} RETURNING ${sql.literal(webhookColumns)}`,
-        })().pipe(Effect.map(Option.getOrNull));
-      });
+        yield* sql`UPDATE webhooks SET name = COALESCE(${payload.name ?? null}, name), url = ${payload.url}, description = ${payload.description}, enabled = ${db.dialect === "pg" ? payload.enabled : Number(payload.enabled)},
+          events = ${payload.events === null ? null : json(payload.events)}, headers = ${payload.customHeaders === null ? null : json(payload.customHeaders)}, updated_at = ${db.now}
+          WHERE organization_id = ${organizationId} AND id = ${id}`;
+        return Option.getOrNull(yield* find({ organizationId, id }));
+      }, sql.withTransaction);
       const remove = Effect.fn("Webhooks.delete")(function* (
         input: typeof WebhookRequest.Type,
       ) {
         const { organizationId, id } =
           yield* Schema.decodeEffect(WebhookRequest)(input);
+        if (db.dialect === "mysql")
+          return yield* sql.withTransaction(
+            Effect.gen(function* () {
+              const rows =
+                yield* sql`SELECT id FROM webhooks WHERE organization_id=${organizationId} AND id=${id} FOR UPDATE`;
+              if (!rows.length) return null;
+              yield* sql`DELETE FROM webhooks WHERE organization_id=${organizationId} AND id=${id}`;
+              return { success: true };
+            }),
+          );
         const rows =
           yield* sql`DELETE FROM webhooks WHERE organization_id = ${organizationId} AND id = ${id} RETURNING id`;
         return rows.length ? { success: true } : null;
@@ -454,13 +520,19 @@ export class Webhooks extends Context.Service<Webhooks>()(
           yield* Schema.decodeEffect(PublishWebhook)(input);
         // Lock the publication row so concurrent replays cannot fan out twice.
         const inserted =
-          yield* sql`INSERT INTO webhook_publications (organization_id, event_id, event, data)
-        VALUES (${organizationId}, ${eventId}, ${event}, ${pg.json(data)}) ON CONFLICT DO NOTHING RETURNING event_id`;
-        if (!inserted.length) {
-          const match =
-            yield* sql`SELECT event_id FROM webhook_publications WHERE organization_id = ${organizationId}
-          AND event_id = ${eventId} AND event = ${event} AND data = ${pg.json(data)}::jsonb`;
-          if (!match.length)
+          yield* db.insertOnce(sql`INSERT INTO webhook_publications (organization_id, event_id, event, data)
+        VALUES (${organizationId}, ${eventId}, ${event}, ${json(data)})`);
+        if (!inserted) {
+          const match = yield* SqlSchema.findOneOption({
+            Request: Schema.Void,
+            Result: Schema.Struct({ data: db.delivery.fields.data }).annotate({
+              identifier: "WebhookPublication",
+            }),
+            execute:
+              () => sql`SELECT data FROM webhook_publications WHERE organization_id = ${organizationId}
+          AND event_id = ${eventId} AND event = ${event} ${db.dialect === "mysql" ? sql`FOR SHARE` : sql``}`,
+          })();
+          if (Option.isNone(match) || !sameJson(match.value.data, data))
             return yield* new WebhookError({
               message: "Webhook event id was reused with different content",
             });
@@ -475,12 +547,12 @@ export class Webhooks extends Context.Service<Webhooks>()(
             continue;
           const id = yield* random.uuidV7();
           yield* sql`INSERT INTO webhook_deliveries (id, webhook_id, event_id, event, data, status, retry_at)
-          VALUES (${id}, ${endpoint.id}, ${eventId}, ${event}, ${pg.json(data)}, 'pending', now())`;
+          VALUES (${id}, ${endpoint.id}, ${eventId}, ${event}, ${json(data)}, 'pending', ${db.now})`;
         }
       }, sql.withTransaction);
       const cleanup = Effect.fn("Webhooks.cleanup")(function* () {
         // Retain publication tombstones: deleting them would permit an old event to fan out again.
-        yield* sql`DELETE FROM webhook_deliveries WHERE completed_at <= now() - interval '7 days'`;
+        yield* sql`DELETE FROM webhook_deliveries WHERE completed_at <= ${db.time(-7 * 86400000)}`;
       });
       return {
         list,
@@ -496,6 +568,12 @@ export class Webhooks extends Context.Service<Webhooks>()(
     }),
   },
 ) {
+  /** Scheduled hosts can register the workflow and run one outbox pass per invocation. */
+  static readonly workflowLayer = workflowLayer;
+  static readonly dispatchPending = dispatchPending;
+  static readonly publisherLayer = Layer.effect(this, this.make).pipe(
+    Layer.provide(webhookMigrationsLayer),
+  );
   static readonly layerWithoutMigrations = Layer.effect(this, this.make).pipe(
     Layer.provide(dispatchLayer),
   );

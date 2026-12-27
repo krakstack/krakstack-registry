@@ -30,9 +30,11 @@ const webhooks = Webhooks.layer.pipe(
 
 
 
-Supply your application's existing SQL-backed workflow engine and PostgreSQL pool. `Webhooks.layer` runs its migrations, registers its workflow, and recovers pending deliveries automatically. There is no separate runtime service, worker layer, or startup flag.
+Provide your workflow engine and a PostgreSQL, MySQL 8.4 or SQLite `SqlClient` with interactive transactions. Enable SQLite foreign keys. `Webhooks.layer` runs migrations, registers its workflow and checks for pending deliveries every five seconds.
 
-If your app does not already have the adapters, install `@effect/sql-pg@^4.2.0` and the DNS adapter for your runtime: `@effect/platform-bun@^4.2.0` for Bun or `@effect/platform-node@^4.2.0` for Node.
+Choose `@effect/sql-pg`, `@effect/sql-mysql2`, `@effect/sql-sqlite-bun` or `@effect/sql-sqlite-node`. In workerd, enable `nodejs_compat` for the network drivers and add `disableEval=true` to the MySQL URL. Batch-only databases such as D1 cannot run the receiver’s transaction.
+
+For short-lived requests, use `Webhooks.publisherLayer` to publish. Register `Webhooks.workflowLayer` with a durable engine, the same database and the protected HTTP client from `@krak-stack/registry/webhooks/http-client`. Supply a DNS resolver and schedule `Webhooks.dispatchPending` to submit due deliveries. The host owns the schedule and must allow each dispatch to finish.
 
 `Webhooks.layer` includes a fetch-based Effect client that checks all DNS answers before each request, rejects private destinations, fails closed on DNS errors, and disables redirects. No HTTP-client wiring is required. Supply the platform's Effect `Dns` service: `BunDns.layer` on Bun, as above, or `NodeDns.layer` from `@effect/platform-node` on Node. The registry uses `effect/net/Dns` rather than direct Node imports. The `webhooks/http-client` entry point exports `isPublicWebhookDestination` for endpoint management, which also requires `Dns`. Browser-safe URL checks are exported from `webhooks/url`.
 

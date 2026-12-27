@@ -1,6 +1,6 @@
 ## Description
 
-Stockez et servez des fichiers par organisation. Vous pouvez les analyser avant publication ou indexer les documents pour rechercher des passages. Les originaux sont conservés dans S3 ; PostgreSQL stocke les métadonnées et les passages indexés.
+Stockez et servez des fichiers par organisation. Vous pouvez les analyser avant publication ou indexer les documents pour rechercher des passages. Choisissez S3 ou un compartiment R2 natif indépendamment de la base de données : PostgreSQL, MySQL 8.4 ou SQLite (y compris D1).
 
 L’exemple ci-dessus utilise ClamAV et Xberg. Installez `@xberg-io/xberg@1.0.14` pour l’indexation avec Xberg. Docling nécessite une instance Docling Serve et un client HTTP Effect. Le client navigateur et les composants n’ont pas besoin des dépendances serveur.
 
@@ -14,6 +14,14 @@ Passez les analyseurs et le moteur d’indexation à la même couche. Les deux o
 | `Assets.layerWith({ scanners: [scanner] })` | Analyse les fichiers avant publication. Avec plusieurs analyseurs, chacun doit approuver le fichier. |
 | `Assets.layerWith({ processor: XbergProcessing.layer })` | Indexe les documents avec Xberg. |
 | `Assets.layerWith({ processor: DoclingProcessing.layerWith({ baseUrl }) })` | Indexe les documents avec Docling Serve. |
+
+### Choisir la base de données et le stockage
+
+Fournissez un `SqlClient` Effect qui convertit les noms des requêtes en snake case et ceux des résultats en camel case. Utilisez `@effect/sql-pg`, `@effect/sql-mysql2`, `@effect/sql-sqlite-bun`, `@effect/sql-sqlite-node` ou `@effect/sql-d1`. Pour PostgreSQL, définissez `transformJson: false`. PostgreSQL prend en charge la recherche plein texte en français et en anglais. MySQL et SQLite recherchent le texte littéral dans les passages et les titres avec la fonction `lower()` de la base de données.
+
+`Assets.layerWith` utilise S3. Pour R2 natif, passez `makeR2Storage({ bucket: env.BUCKET, transferPath: "/asset-transfer" })` à `Assets.layerWithStorage`. Acheminez les requêtes GET et PUT de ce chemin vers `handleAssetTransfer(options, request)` avec le même compartiment, le même chemin et la même base de données. Gardez le compartiment privé et masquez les URL de transfert dans les journaux. Elles expirent après 15 minutes.
+
+Pour les pilotes SQLite qui proposent des lots atomiques sans transactions interactives, passez `{ sqliteTransactions: "atomic-batch" }` dans les options de la couche. Consultez l’[exemple de Worker](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#native-object-storage) pour D1 et R2.
 
 ### Monter l’API HTTP
 
@@ -62,8 +70,8 @@ Ces droits s’appliquent au sein de l’organisation vérifiée. Le droit de li
 
 | Le package gère                                                                                    | L'application gère                                                                                      |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `assets`, `asset_processings`, `asset_chunks` et `asset_migrations`                                | Le provisionnement PostgreSQL, les secrets, les sauvegardes et la politique de rétention                |
-| Les opérations S3, la vérification des fichiers, l'extraction, l'indexation et la recherche        | La configuration S3, les dépendances natives Xberg et la configuration du moteur de workflows           |
+| Les tables des fichiers, les jetons de transfert et le journal des migrations | Le provisionnement de la base, les secrets, les sauvegardes et la politique de rétention |
+| Le stockage des objets, la vérification des fichiers, l'extraction, l'indexation et la recherche | La configuration du compartiment, les dépendances natives Xberg et la configuration du moteur de workflows |
 | Les entrées de service limitées à une organisation, les schémas Effect et une API HTTP facultative | L’authentification, les autorisations, le périmètre fiable organisation/acteur et les outils des agents |
 
 Fournissez un `CurrentActor` vérifié pour chaque requête avec `@krak-stack/registry/access`. Ne faites jamais confiance à l’identité ou à l’organisation transmises par le navigateur. `Assets.apiLayer()` utilise les droits intégrés d’`AssetsAccess` ; `AssetsAccess.fromMatrix(...)` permet d’utiliser les droits existants de votre projet. Assets ne configure pas l’authentification. Importez `AssetsAccess` depuis `@krak-stack/registry/assets/access` si vous n’avez besoin que des autorisations, et les schémas de ressources depuis `@krak-stack/registry/assets/schema`.
@@ -92,7 +100,7 @@ La couche avec analyse refuse `completeUpload`. En cas de panne, ne revenez pas 
 
 ## Migrations et suppression sécurisée
 
-`Assets.layer` et `Assets.layerWith(...)` exécutent les migrations en attente avant d’exposer le service. Le moteur de workflows suit les tentatives d'analyse. Assets inscrit la publication dans `asset_upload_publications`, dans la même transaction que l'écriture du fichier en base. Cette trace subsiste après la suppression pour qu'une reprise du workflow ne recrée pas le fichier. Un échec de migration empêche l'initialisation. Le package utilise son propre journal `public.asset_migrations` et un verrou consultatif transactionnel pour sérialiser les démarrages concurrents.
+Assets exécute les migrations en attente avant d’exposer le service. Le moteur de workflows suit les tentatives d'analyse. Assets inscrit la publication dans `asset_upload_publications`, dans la même transaction que l'écriture du fichier en base. Cette trace subsiste après la suppression pour qu'une reprise du workflow ne recrée pas le fichier. Un échec de migration empêche l'initialisation. Le package utilise son propre journal `asset_migrations`. PostgreSQL sérialise les démarrages concurrents avec un verrou consultatif transactionnel.
 
 Pour un rôle SQL d'exécution restreint, exécutez `migrateAssets` depuis `@krak-stack/registry/assets/migrations` avec un client autorisé à migrer, puis utilisez `Assets.layerWithoutMigrations(options)`.
 

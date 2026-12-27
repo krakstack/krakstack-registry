@@ -88,6 +88,9 @@ Follow the [multi-platform component style guide](docs/multi-platform-component-
 
 ### Runtime Portability
 
+- Every service must run on Bun, Node.js, and workerd. Select runtime adapters at the composition root using Effect layers. Prefer capabilities (for example, atomic SQL batches) over checks for a vendor, driver name, or global. Keep runtime-specific imports out of shared entry points.
+- When a runtime choice is necessary, define the supported runtimes as a closed union and use `Match.exhaustive` or `satisfies Record<Runtime, ...>` for adapter and test selection. Reject unknown runtimes explicitly. Do not assume a non-Bun process is Node.js.
+
 - Keep application code, shared packages, and script logic runtime-agnostic. Before reaching for a `node:*` import or a `Bun.*` API, check the project's installed Effect version for an existing module or service that meets the need. If one exists, use it instead (for example, `FileSystem` for file I/O and `Path` for path manipulation).
 - Depend on Effect's runtime-neutral interfaces and provide runtime-specific layers at the entry point. If no suitable Effect API exists and runtime-specific code is unavoidable, isolate it in a small adapter and document why it is needed.
 - Before finishing a change, review added or modified code for ad hoc runtime calls and replace them wherever Effect already provides an equivalent. Using Bun to launch a script does not require the script logic to use Bun APIs.
@@ -123,6 +126,11 @@ Keep route-level page components in `src/routes/` and compose reusable service U
 Service methods should accept object inputs, scope by the current user or tenant where applicable, and avoid exposing cross-tenant data.
 
 ## Database
+
+- Every SQL-backed service must support PostgreSQL, MySQL, and SQLite on each runtime. Services without persistence need no SQL dependency. Prefer portable SQL and one ordered migration history. Keep published migrations intact. Isolate dialect-specific fragments, result codecs, locking, and transaction requirements.
+- Preserve tenant isolation, uniqueness, atomicity, and replay guarantees on every backend. A typed rejection is a compatibility gap and does not count as support. Document any additional infrastructure required to satisfy the service contract.
+- Use `sql.onDialect(...)` for exhaustive dispatch across Effect's `pg`, `mysql`, `sqlite`, `mssql`, and `clickhouse` dialects. `onDialectOrElse` is lint-blocked except in the frozen Events migration module. Keep new migrations outside that module. Reject unsupported dialects with a typed error before running SQL, including when automatic migrations are disabled.
+- Only use `sql.batch` without `withTransaction` for atomic writes when the supplied driver guarantees an atomic batch. Account for implicit DDL commits on MySQL.
 
 - Depend directly on `SqlClient.SqlClient` in persistence services instead of wrapping it in an application database service.
 - Define reusable SQL request and result schemas in the service's `schema.ts`, then use `SqlSchema.findAll`, `findOne`, or `findOneOption` for request encoding, result decoding, and row cardinality.
@@ -172,7 +180,8 @@ Use Effect durable workflows for operations that must survive interruption, retr
 - For frontend tests, follow the testing guidance in [AGENTS.react.md](AGENTS.react.md#testing) or [AGENTS.effect-ui.md](AGENTS.effect-ui.md#testing).
 - Use Vitest with `@effect/vitest`, importing `describe`, `expect`, and `it` from it. Keep `*.test.ts` / `*.test.tsx` beside code; use `it.effect` and `Effect.provide(...)` for Effect programs.
 - Isolate mutable state with fresh test layers or explicit resets.
-- Persistence tests must use real Postgres through `TEST_DATABASE_URL`, never `DATABASE_URL`; pure logic needs no database. Run migrations first and use `SqlClient` with parameterized SQL for setup and cleanup.
+- Run a shared persistence contract with real PostgreSQL (`TEST_DATABASE_URL`), MySQL (`TEST_MYSQL_URL`), and isolated SQLite. Never use `DATABASE_URL`. Run migrations first and use `SqlClient` with parameterized SQL for setup and cleanup. Pure logic needs no database.
+- Exercise every service on Bun and Node.js with their actual adapters and run the bundled package in workerd (for example, via Miniflare) with native bindings. SQL-backed services require all nine runtime/database combinations. Cover tenant isolation, rollback or atomic batch failure, and replay where applicable. Report missing and skipped combinations explicitly; a full matrix check must fail if any required combination or fixture is missing.
 - Assert observable outcomes with accessible locators. Avoid incidental prose, CSS classes, DOM structure, and presentation snapshots unless they are explicit requirements.
 - In integration and end-to-end tests, use unique, deterministic data, isolate sessions, and clean up persistent state.
 

@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
+import { eventsDialect, migrateMysql } from "./sql";
 
 export const eventsMigrations = Migrator.fromRecord({
   "1_events_initial": Effect.gen(function* () {
@@ -34,7 +35,14 @@ export const eventsMigrations = Migrator.fromRecord({
   }),
 });
 
-export const migrateEvents = Migrator.make({})({
+const migrateOriginal = Migrator.make({})({
   loader: eventsMigrations,
   table: "events_migrations",
+});
+
+export const migrateEvents = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const dialect = yield* eventsDialect(sql);
+  if (dialect !== "mysql") return yield* migrateOriginal;
+  return yield* migrateMysql(sql);
 });

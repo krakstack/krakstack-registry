@@ -1,6 +1,6 @@
 ## Description
 
-Store and serve organization-scoped files. Add malware scanning before publication or index documents for passage search. Originals live in S3; metadata and any searchable passages live in PostgreSQL.
+Store and serve organization-scoped files. Add malware scanning before publication or index documents for passage search. Choose S3 or a native R2 bucket independently of PostgreSQL, MySQL 8.4 or SQLite (including D1).
 
 The example above uses ClamAV and Xberg. Install `@xberg-io/xberg@1.0.14` for Xberg indexing. Docling needs a running Docling Serve instance and an Effect HTTP client. Browser clients and UI components do not need the server dependencies.
 
@@ -14,6 +14,14 @@ Pass scanners and a processor to the same layer. Both are optional.
 | `Assets.layerWith({ scanners: [scanner] })` | Scan uploads before publishing them. Add more scanner layers to require every scanner to clear the upload. |
 | `Assets.layerWith({ processor: XbergProcessing.layer })` | Index documents with Xberg. |
 | `Assets.layerWith({ processor: DoclingProcessing.layerWith({ baseUrl }) })` | Index documents with Docling Serve. |
+
+### Choose a database and object store
+
+Provide an Effect `SqlClient` with snake-case query names and camel-case result names. Use `@effect/sql-pg`, `@effect/sql-mysql2`, `@effect/sql-sqlite-bun`, `@effect/sql-sqlite-node` or `@effect/sql-d1`. Set `transformJson: false` on PostgreSQL. PostgreSQL supports English and French full-text search. MySQL and SQLite match literal text in passages and headings using the database’s `lower()` function.
+
+`Assets.layerWith` uses S3. For native R2, pass `makeR2Storage({ bucket: env.BUCKET, transferPath: "/asset-transfer" })` to `Assets.layerWithStorage`. Route GET and PUT requests on that path to `handleAssetTransfer(options, request)` with the same bucket, path and database. Keep the bucket private and redact transfer URLs from logs. The URLs expire after 15 minutes.
+
+For SQLite drivers with atomic batches and no interactive transactions, pass `{ sqliteTransactions: "atomic-batch" }` as the layer options. See the [Worker example](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#native-object-storage) for D1 and R2.
 
 ### Mount the HTTP API
 
@@ -62,8 +70,8 @@ These permissions apply within the verified organization. Listing alone does not
 
 | Package owns                                                               | Application owns                                                                          |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `assets`, `asset_processings`, `asset_chunks`, and `asset_migrations`      | PostgreSQL provisioning, credentials, backups, and retention policy                       |
-| S3 operations, upload verification, extraction, indexing, and retrieval    | S3 configuration, native Xberg deployment dependencies, and workflow-engine configuration |
+| Asset tables, transfer tokens and the migration ledger | Database provisioning, credentials, backups, and retention policy |
+| Object storage operations, upload verification, extraction, indexing, and retrieval | Bucket configuration, native Xberg deployment dependencies, and workflow-engine configuration |
 | Organization-scoped service inputs, Effect schemas, and an opt-in HTTP API | Authentication, authorization, trusted organization/actor scope, and agent tool exposure  |
 
 Provide a verified, request-scoped `CurrentActor` from `@krak-stack/registry/access`. Never trust browser-provided identity or organization scope. `Assets.apiLayer()` uses the built-in `AssetsAccess` grants; `AssetsAccess.fromMatrix(...)` maps existing grants if your project uses different ones. Assets does not configure authentication. Import `AssetsAccess` from `@krak-stack/registry/assets/access` if you only need permissions, and resource schemas from `@krak-stack/registry/assets/schema`.
@@ -92,7 +100,7 @@ The scan-enabled layer rejects `completeUpload`. Do not fall back to a legacy ru
 
 ## Migrations and deletion safety
 
-`Assets.layer` and `Assets.layerWith(...)` run pending migrations before exposing the service. The workflow engine tracks scan attempts. Assets records successful publication in `asset_upload_publications` in the same transaction as the asset write. That receipt survives deletion so replay cannot recreate the file. A migration failure prevents initialization. The package uses its own `public.asset_migrations` ledger and a transaction-scoped advisory lock to serialize concurrent startup.
+Assets runs pending migrations before exposing the service. The workflow engine tracks scan attempts. Assets records successful publication in `asset_upload_publications` in the same transaction as the asset write. That receipt survives deletion so replay cannot recreate the file. A migration failure prevents initialization. The package uses its own `asset_migrations` ledger. PostgreSQL serializes startup with a transaction-scoped advisory lock.
 
 For a restricted runtime database role, run `migrateAssets` from `@krak-stack/registry/assets/migrations` with a migration-capable SQL client, then use `Assets.layerWithoutMigrations(options)`.
 

@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
-import { PgClient } from "@effect/sql-pg";
+import { databases } from "../test-databases";
 import { BrowserCrypto } from "@effect/platform-browser";
-import { Config, Context, Effect, Layer, Redacted } from "effect";
+import { Context, Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient, HttpRouter, HttpServer } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
 import { SqlClient } from "effect/sql";
@@ -44,9 +44,6 @@ const auditOnlyBound = HttpApiBuilder.group(
   (handlers) =>
     handlers.handle("listAudit", makeListAuditHandler(auditPermission)),
 );
-const database = PgClient.layerConfig({
-  url: Config.Redacted("TEST_DATABASE_URL"),
-});
 
 it.effect("keeps the sessions cache scoped without sending the scope key", () =>
   Effect.gen(function* () {
@@ -106,9 +103,8 @@ it.effect("keeps the sessions cache scoped without sending the scope key", () =>
   }),
 );
 
-it.effect.skipIf(!process.env.TEST_DATABASE_URL)(
-  "serves scoped event lists, session summaries and activity through the host API",
-  () =>
+const reportingContract =
+  (database: (typeof databases)[number]["layer"]) => () =>
     Effect.gen(function* () {
       yield* migrateEvents;
       const sql = yield* SqlClient.SqlClient;
@@ -172,7 +168,7 @@ it.effect.skipIf(!process.env.TEST_DATABASE_URL)(
         received_at, organization_id, session_id, payload_json
       ) VALUES (
         ${serviceName}, 'server', ${id}, ${eventName}, ${type}, ${occurred},
-        ${occurred}, ${org}, ${session}, ${payload}::jsonb
+        ${occurred}, ${org}, ${session}, ${payload}
       )`;
       }
       const actorContext = (
@@ -282,6 +278,14 @@ it.effect.skipIf(!process.env.TEST_DATABASE_URL)(
         data: [],
         meta: { total: 0 },
       });
+      for (const term of ["boolValue", "private"]) {
+        expect(
+          yield* json(yield* get(`events?globalFilter=${term}`)),
+        ).toMatchObject({
+          data: [],
+          meta: { total: 0 },
+        });
+      }
       expect(
         yield* json(yield* get("events/sessions?globalFilter=Montr%C3%A9al")),
       ).toMatchObject({
@@ -382,5 +386,10 @@ it.effect.skipIf(!process.env.TEST_DATABASE_URL)(
         { key: "app.actor.id", value: { stringValue: "private" } },
         { key: "app.audit.target.name", value: { stringValue: "Record 3" } },
       ]);
-    }).pipe(Effect.scoped, Effect.provide(database)),
-);
+    }).pipe(Effect.scoped, Effect.provide(database));
+
+for (const { name, enabled, layer } of databases)
+  it.effect.skipIf(!enabled)(
+    `serves scoped event lists, session summaries and activity through the host API (${name})`,
+    reportingContract(layer),
+  );

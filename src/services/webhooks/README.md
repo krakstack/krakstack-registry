@@ -1,7 +1,7 @@
 # Webhooks
 
 `@krak-stack/registry/webhooks` provides tenant-scoped outbound webhooks backed
-by PostgreSQL and Effect durable workflows. It owns its migrations, tables,
+by PostgreSQL, MySQL 8.4 or SQLite and Effect durable workflows. It owns its migrations, tables,
 publication deduplication, signing, and delivery retries. Authentication,
 authorization, HTTP endpoints, event catalogs, and audit recording belong to
 the application.
@@ -114,7 +114,7 @@ const publish = Effect.gen(function* () {
 
 `Webhooks.layer` runs migrations, registers the delivery workflow, and starts
 outbox recovery before exposing the service. Supply the same
-`PgClient` and `SqlClient` pool as the application's domain services, together
+transaction-capable `SqlClient` as the application's domain services, together
 with the shared `WorkflowEngine` and Effect's runtime `Dns` service. The protected HTTP client is built in. Calling
 `publish` inside the domain transaction commits deliveries atomically with the
 domain change. Replays with the same tenant, event ID, and content are no-ops;

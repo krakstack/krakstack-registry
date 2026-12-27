@@ -26,11 +26,24 @@
     "node": true
   },
   "rules": {
+    "eslint/no-restricted-properties": [
+      "error",
+      {
+        "property": "onDialectOrElse",
+        "message": "Use SqlClient.onDialect and explicitly handle unsupported databases."
+      }
+    ],
     "effecttsgo/any-unknown-in-error-context": "warn",
     "effecttsgo/unstable-api-usage": "off",
     "eslint/require-yield": "off"
   },
   "overrides": [
+    {
+      "files": ["src/services/events/migrations.ts"],
+      "rules": {
+        "eslint/no-restricted-properties": "off"
+      }
+    },
     {
       "files": ["src/components/virtualized-combobox/react/index.tsx"],
       "rules": {

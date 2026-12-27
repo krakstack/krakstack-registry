@@ -71,6 +71,8 @@ import {
   type EventSubscriber,
 } from "./schema";
 import { migrateEvents } from "./migrations";
+import { eventsDialect, EventsConfigurationError } from "./sql";
+export { EventsConfigurationError } from "./sql";
 import { hasAnalyticsConsent } from "../opentelemetry/consent";
 
 export const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
@@ -146,10 +148,6 @@ const Configuration = Schema.Struct({
   ),
   secret: Schema.String.check(Schema.isMinLength(32)),
 }).annotate({ identifier: "EventsConfiguration" });
-export class EventsConfigurationError extends Schema.TaggedError<
-  EventsConfigurationError,
-  { readonly brand: unique symbol }
->()("EventsConfigurationError", { message: Schema.String }) {}
 const codec = Schema.fromJsonString(OtlpLogs);
 const textAttribute = (record: EventLogRecord, key: string) => {
   const value = record.attributes.find(
@@ -271,17 +269,7 @@ export class Events extends Context.Service<Events>()(
         const storage = Option.isSome(client)
           ? yield* Effect.gen(function* () {
               const sql = client.value.withoutTransforms();
-              if (
-                !sql.onDialectOrElse({
-                  pg: () => true,
-                  sqlite: () => true,
-                  orElse: () => false,
-                })
-              ) {
-                return yield* new EventsConfigurationError({
-                  message: "Events supports PostgreSQL and SQLite",
-                });
-              }
+              const dialect = yield* eventsDialect(sql);
               const latestSession = SqlSchema.findOneOption({
                 Request: VisitorEventsRequest,
                 Result: VisitorEventSession,
@@ -289,7 +277,7 @@ export class Events extends Context.Service<Events>()(
             SELECT event_id, session_id, received_at FROM events
             WHERE service_name = ${configuration.serviceName} AND anonymous_id = ${visitorId}
               AND session_id IS NOT NULL
-            ORDER BY received_at DESC, event_id DESC LIMIT 1
+            ORDER BY received_at DESC, event_id DESC LIMIT 1 ${dialect === "mysql" ? sql`FOR UPDATE` : sql``}
           `,
               });
               const existingEvent = SqlSchema.findOne({
@@ -298,20 +286,33 @@ export class Events extends Context.Service<Events>()(
                 execute: ({ source, eventId }) => sql`
                   SELECT payload_json FROM events
                   WHERE service_name = ${configuration.serviceName} AND source = ${source} AND event_id = ${eventId}
+                  ${dialect === "mysql" ? sql`FOR SHARE` : sql``}
                 `,
               });
               const lockVisitor = (visitorId: string) =>
-                sql.onDialectOrElse({
+                ({
+                  // Bounded lock stripes also serialize a visitor's first event.
+                  mysql: () =>
+                    sql`INSERT INTO events_visitor_locks(slot) VALUES (MOD(CRC32(${visitorId}),4096)) ON DUPLICATE KEY UPDATE slot=slot`,
                   pg: () =>
                     sql`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(["analytics.visit.v1", configuration.serviceName, visitorId])}, 0))`,
                   // Acquire SQLite's writer lock before reading, including for a visitor's first event.
-                  orElse: () =>
+                  sqlite: () =>
                     sql`UPDATE events SET received_at = received_at WHERE 1 = 0`,
-                });
+                })[dialect]();
               const insertEvent = SqlSchema.findOneOption({
                 Request: StoredEventRequest,
                 Result: StoredEventId,
-                execute: (event) => sql`
+                execute: (event) =>
+                  dialect === "mysql"
+                    ? sql`INSERT INTO events ${sql.insert({ service_name: configuration.serviceName, ...event })}`.pipe(
+                        Effect.as([{ event_id: event.event_id }]),
+                        Effect.catchIf(
+                          (error) => error.reason._tag === "UniqueViolation",
+                          () => Effect.succeed([]),
+                        ),
+                      )
+                    : sql`
             INSERT INTO events ${sql.insert({ service_name: configuration.serviceName, ...event })}
             ON CONFLICT (service_name, source, event_id) DO NOTHING RETURNING event_id
           `,
@@ -370,6 +371,7 @@ export class Events extends Context.Service<Events>()(
               });
               return {
                 sql,
+                dialect,
                 persist,
                 latestSession,
                 lockVisitor,
@@ -753,17 +755,20 @@ export class Events extends Context.Service<Events>()(
             });
           const sql = storage.sql;
           const text = (key: string) =>
-            sql.onDialectOrElse({
+            ({
+              mysql:
+                () => sql`(SELECT a.val FROM JSON_TABLE(payload_json,'$.resourceLogs[*].scopeLogs[*].logRecords[*].attributes[*]'
+                COLUMNS (k VARCHAR(128) PATH '$.key', val TEXT PATH '$.value.stringValue')) a WHERE a.k=${key} LIMIT 1)`,
               pg: () =>
                 sql`jsonb_path_query_first(payload_json, ${`$.resourceLogs[*].scopeLogs[*].logRecords[*].attributes[*] ? (@.key == ${JSON.stringify(key)}).value.stringValue`}::jsonpath) #>> '{}'`,
-              orElse:
+              sqlite:
                 () => sql`(SELECT json_extract(attribute.value, '$.value.stringValue')
               FROM json_each(payload_json, '$.resourceLogs') AS resource,
                 json_each(resource.value, '$.scopeLogs') AS scope,
                 json_each(scope.value, '$.logRecords') AS record,
                 json_each(record.value, '$.attributes') AS attribute
               WHERE json_extract(attribute.value, '$.key') = ${key} LIMIT 1)`,
-            });
+            })[storage.dialect]();
           const sortColumns = {
             time: sql`occurred_at`,
             eventName: sql`event_name`,
@@ -786,8 +791,8 @@ export class Events extends Context.Service<Events>()(
             ? sql`AND event_name = ${request.eventName}`
             : sql``;
           const actorName = sql`COALESCE(NULLIF(${text("user.full_name")}, ''), NULLIF(${text("user.name")}, ''), NULLIF(${text("user.email")}, ''), ${text("app.actor.type")}, '')`;
-          const actor = sql`${actorName} || ' ' || COALESCE(${text("user.email")}, '') || ' ' || COALESCE(${text("app.actor.id")}, ${text("user.id")}, '')`;
-          const record = sql`COALESCE(${text("app.audit.target.name")}, '') || ' ' || COALESCE(${text("app.audit.target.type")}, '') || ' ' || COALESCE(${text("app.audit.target.id")}, '')`;
+          const actor = sql`concat_ws(' ', ${actorName}, COALESCE(${text("user.email")}, ''), COALESCE(${text("app.actor.id")}, ${text("user.id")}, ''))`;
+          const record = sql`concat_ws(' ', COALESCE(${text("app.audit.target.name")}, ''), COALESCE(${text("app.audit.target.type")}, ''), COALESCE(${text("app.audit.target.id")}, ''))`;
           const method = sql`CASE WHEN ${text("app.auth.method")} IN ('session', 'api_key') THEN ${text("app.auth.method")} ELSE 'unknown' END`;
           const predicates = columnFilters.map((filter) => {
             switch (filter.kind) {
@@ -847,7 +852,7 @@ export class Events extends Context.Service<Events>()(
             Request: ListEvents,
             Result: AuditCount,
             execute: () =>
-              sql`SELECT CAST(COUNT(*) AS INTEGER) AS total FROM events WHERE ${predicate}`,
+              sql`SELECT ${storage.dialect === "pg" ? sql`COUNT(*)::integer` : sql`COUNT(*)`} AS total FROM events WHERE ${predicate}`,
           })(request);
           const find = SqlSchema.findAll({
             Request: ListEvents,
@@ -1157,7 +1162,7 @@ export class Events extends Context.Service<Events>()(
 
   static readonly baseLayer = this.baseLayerWith();
 
-  /** An injected PostgreSQL/SQLite SqlClient enables persistence and the initial migration. */
+  /** An injected SqlClient enables persistence and migrations. */
   static readonly layerWith = (options: Partial<EventsOptions> = {}) =>
     this.baseLayerWith(options).pipe(
       Layer.provide(
@@ -1165,17 +1170,7 @@ export class Events extends Context.Service<Events>()(
           Effect.gen(function* () {
             const client = yield* Effect.serviceOption(SqlClient.SqlClient);
             if (Option.isNone(client)) return;
-            if (
-              !client.value.onDialectOrElse({
-                pg: () => true,
-                sqlite: () => true,
-                orElse: () => false,
-              })
-            ) {
-              return yield* new EventsConfigurationError({
-                message: "Events supports PostgreSQL and SQLite",
-              });
-            }
+            yield* eventsDialect(client.value);
             yield* migrateEvents.pipe(
               Effect.provideService(SqlClient.SqlClient, client.value),
             );

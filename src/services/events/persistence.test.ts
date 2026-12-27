@@ -1,11 +1,9 @@
-import { PgClient } from "@effect/sql-pg";
-import { SqliteClient } from "@effect/sql-sqlite-bun";
+import { databases, memoryDatabase } from "../test-databases";
 import { describe, expect, it } from "@effect/vitest";
 import { BrowserCrypto } from "@effect/platform-browser";
-import { Config, DateTime, Effect, Layer, Redacted, Schema } from "effect";
+import { DateTime, Effect, Layer, Redacted, Schema } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { SqlClient, SqlSchema } from "effect/sql";
-import type { SqlError } from "effect/sql/SqlError";
 import { TestClock } from "effect/testing";
 
 import { Events, type EventsOptions } from "./index";
@@ -34,22 +32,6 @@ const options = {
   secret: Redacted.make("test-secret-at-least-thirty-two-characters"),
   geolocation: "cloudflare",
 } satisfies EventsOptions;
-const databases: ReadonlyArray<{
-  name: string;
-  enabled: boolean;
-  layer: Layer.Layer<SqlClient.SqlClient, SqlError | Config.ConfigError>;
-}> = [
-  {
-    name: "SQLite",
-    enabled: true,
-    layer: SqliteClient.layer({ filename: ":memory:" }),
-  },
-  {
-    name: "PostgreSQL",
-    enabled: Boolean(process.env.TEST_DATABASE_URL),
-    layer: PgClient.layerConfig({ url: Config.Redacted("TEST_DATABASE_URL") }),
-  },
-];
 const attr = (key: string, value: string) => ({
   key,
   value: { stringValue: value },
@@ -1206,10 +1188,16 @@ for (const database of databases) {
         () =>
           Effect.gen(function* () {
             const { sql } = yield* fixture;
-            const tables = yield* sql.onDialectOrElse({
+            const unsupported = () =>
+              Effect.die("Unsupported Events test dialect");
+            const tables = yield* sql.onDialect({
+              mysql: () =>
+                sql`SELECT table_name AS name FROM information_schema.tables WHERE table_schema=database() AND table_name='analytics_sessions'`,
+              mssql: unsupported,
+              clickhouse: unsupported,
               pg: () =>
                 sql`SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'analytics_sessions'`,
-              orElse: () =>
+              sqlite: () =>
                 sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'analytics_sessions'`,
             });
             expect(tables).toHaveLength(0);
@@ -1752,9 +1740,7 @@ it.effect(
       expect(yield* sql`SELECT event_id FROM events`).toHaveLength(0);
     }).pipe(
       Effect.provide(
-        eventsLayer(options).pipe(
-          Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" })),
-        ),
+        eventsLayer(options).pipe(Layer.provideMerge(memoryDatabase)),
       ),
     ),
 );

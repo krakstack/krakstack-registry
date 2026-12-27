@@ -1,5 +1,6 @@
 import { Effect, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
+import { assetDialect } from "./sql.js";
 import {
   AssetChunkSchema,
   AssetNotFound,
@@ -9,6 +10,7 @@ import {
   AssetScopedReadChunkIdsSchema,
   AssetRequestSchema,
   AssetRowSchema,
+  TextAssetRow,
   AssetSearchHitSchema,
   AssetScopedSearchRequestSchema,
   AssetOverviewRequestSchema,
@@ -18,10 +20,12 @@ import {
 
 // Internal service implementation, not a separate service or auth boundary.
 export const makeRetrieval = <E, R>({
+  batchOnly = false,
   processorVersion,
   supports = () => true,
   startProcessing,
 }: {
+  batchOnly?: boolean;
   processorVersion: number | null;
   supports?: ((mimeType: string) => boolean) | undefined;
   startProcessing: (
@@ -30,23 +34,26 @@ export const makeRetrieval = <E, R>({
 }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
+    const dialect = yield* assetDialect(sql);
+    const read = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+      batchOnly ? effect : sql.withTransaction(effect);
     const readCurrent = (lock: boolean) =>
       SqlSchema.findOneOption({
         Request: AssetRequestSchema,
         Result: AssetOverviewSchema,
         execute: ({ organizationId, assetId }) => sql`
       SELECT a.id, a.name, a.mime_type, p.id AS processing_id,
-        CASE WHEN p.status = 'completed' AND p.truncated IS DISTINCT FROM false THEN 'failed'
+        CASE WHEN p.status = 'completed' AND (p.truncated IS NULL OR p.truncated <> false) THEN 'failed'
           ELSE COALESCE(p.status, 'pending') END AS status,
         COALESCE(p.content_byte_size, 0) AS total_bytes,
-        (SELECT count(*)::integer FROM asset_chunks c WHERE c.processing_id = p.id) AS total_chunks,
-        CASE WHEN p.status = 'completed' AND p.truncated IS DISTINCT FROM false
+        (SELECT ${dialect.name === "pg" ? sql`count(*)::integer` : sql`count(*)`} FROM asset_chunks c WHERE c.processing_id = p.id) AS total_chunks,
+        CASE WHEN p.status = 'completed' AND (p.truncated IS NULL OR p.truncated <> false)
           THEN 'Incomplete extraction requires reprocessing' ELSE p.failure END AS failure
       FROM assets a LEFT JOIN asset_processings p ON p.asset_id = a.id
         AND p.checksum = a.checksum AND p.mime_type = a.mime_type
         AND p.processor_version = ${processorVersion}
       WHERE a.id = ${assetId} AND a.organization_id = ${organizationId}
-      ${lock ? sql`FOR SHARE OF a` : sql``}
+      ${lock && dialect.lock !== "writer" ? sql`FOR SHARE OF a` : sql``}
     `,
       });
     const current = readCurrent(true);
@@ -74,7 +81,8 @@ export const makeRetrieval = <E, R>({
           if (!found.value.processingId || found.value.status === "pending") {
             const asset = yield* SqlSchema.findOne({
               Request: AssetRequestSchema,
-              Result: AssetRowSchema,
+              Result:
+                dialect.rowFormat === "native" ? AssetRowSchema : TextAssetRow,
               execute: ({ assetId, organizationId }) =>
                 sql`SELECT * FROM assets WHERE id = ${assetId} AND organization_id = ${organizationId}`,
             })(request);
@@ -93,10 +101,10 @@ export const makeRetrieval = <E, R>({
                   execute: () => sql`
           WITH sections AS (
             SELECT heading_path, ordinal,
-              ordinal - row_number() OVER (PARTITION BY heading_path ORDER BY ordinal)::integer AS section_group
+              ordinal + 1 - row_number() OVER (PARTITION BY heading_path ORDER BY ordinal) AS section_group
             FROM asset_chunks WHERE processing_id = ${row.processingId}
           )
-          SELECT heading_path, min(ordinal)::integer AS first_ordinal, max(ordinal)::integer AS last_ordinal
+          SELECT heading_path, min(ordinal) AS first_ordinal, max(ordinal) AS last_ordinal
           FROM sections GROUP BY heading_path, section_group ORDER BY min(ordinal)
           LIMIT 51 OFFSET ${outlineOffset}
         `,
@@ -141,7 +149,7 @@ export const makeRetrieval = <E, R>({
     });
     const searchChunks = Effect.fn("Assets.searchChunks")(
       (input: typeof AssetScopedSearchRequestSchema.Type) =>
-        sql.withTransaction(
+        read(
           Effect.gen(function* () {
             const request = yield* Schema.decodeEffect(
               AssetScopedSearchRequestSchema,
@@ -157,7 +165,23 @@ export const makeRetrieval = <E, R>({
             const hits = yield* SqlSchema.findAll({
               Request: Schema.Void,
               Result: AssetSearchHitSchema,
-              execute: () => sql`
+              execute: () =>
+                dialect.name !== "pg"
+                  ? sql`
+        WITH matches AS (
+          SELECT *, instr(lower(content),lower(${request.query})) AS pos,
+            row_number() OVER (PARTITION BY heading_path, content ORDER BY ordinal) AS duplicate_rank
+          FROM asset_chunks WHERE processing_id = ${processingId}
+            ${request.headingPath === undefined ? sql`` : sql`AND heading_path = ${request.headingPath}`}
+        ), diverse AS (
+          SELECT *, row_number() OVER (PARTITION BY heading_path ORDER BY ordinal) AS section_rank
+          FROM matches WHERE duplicate_rank = 1 AND (pos > 0 OR instr(lower(heading_path),lower(${request.query})) > 0)
+        )
+        SELECT id, processing_id, ordinal, heading_path, byte_start, byte_end, first_page, last_page,
+          1 AS score, substr(content, CASE WHEN pos > 400 THEN pos-400 ELSE 1 END,1600) AS snippet
+        FROM diverse ORDER BY section_rank, ordinal LIMIT 9 OFFSET ${offset}
+      `
+                  : sql`
         WITH raw_matches AS (
           SELECT c.*, ts_rank_cd(${vector}, q.query)::float8 AS score
           FROM asset_chunks c, websearch_to_tsquery(${config}, ${request.query}) AS q(query)
@@ -176,6 +200,7 @@ export const makeRetrieval = <E, R>({
         FROM diverse ORDER BY section_rank, score DESC, ordinal LIMIT 9 OFFSET ${offset}
       `,
             })();
+            if (batchOnly) yield* requireCurrent({ ...request, processingId });
             return {
               assetId: request.assetId,
               processingId,
@@ -191,7 +216,7 @@ export const makeRetrieval = <E, R>({
     ]);
     const readChunks = Effect.fn("Assets.readChunks")(
       (input: typeof readRequest.Type) =>
-        sql.withTransaction(
+        read(
           Effect.gen(function* () {
             const request = yield* Schema.decodeEffect(readRequest)(input);
             const overview = yield* requireCurrent(request, "ids" in request);
@@ -253,6 +278,7 @@ export const makeRetrieval = <E, R>({
                 message:
                   "Passage response exceeds the budget; request fewer chunks or omit neighbors",
               });
+            if (batchOnly) yield* requireCurrent({ ...request, processingId });
             return {
               assetId: request.assetId,
               processingId,
