@@ -1,5 +1,25 @@
 # @krak-stack/registry
 
+## 0.11.43
+
+### Patch Changes
+
+- 784c68b: Breaking change: `Assets.layer(options)` now requires `FileStorage`. Replace `Assets.layerS3(config, options)` with `Assets.layer(options).pipe(Layer.provide(S3FileStorage.layer(config)))`. Import `S3FileStorage` from `@krak-stack/registry/file-storage/s3`. For rotating credentials, use `S3FileStorage.layerWithCredentials({ bucket })`. Replace `Assets.layerWithoutMigrations()` with `Assets.layer({ migrate: false })`.
+
+  Provide `R2FileStorage.layer(env.FILES)` from `@krak-stack/registry/file-storage/r2` for direct transfers through the authenticated Assets API. Both storage adapters have optional peer dependencies.
+- 4c7280c: Support MySQL and SQLite, including D1, alongside PostgreSQL in Assets. Use `Assets.layer({ mode: "direct" })` to upload through the authenticated Assets API. S3 defaults to presigned uploads. Pass static credentials or Alchemy’s resolved `Cloudflare.R2.S3Credentials` to `S3FileStorage.layer(config)` and provide that layer to Assets.
+
+  Set `maxUploadBytes` (default 100 MiB) and `partSize` (5–16 MiB). Both modes support 5 GB via Distilled S3 multipart and Effect SHA-256 per part. Above 100 MiB, configured scanners must support `scanStream`. ClamAV supports streaming with configurable `maxScanBytes` and `timeoutSeconds`, subject to daemon limits. Run migrations 9 and 10 for large files and tagged multipart checksums. Update clients and servers together. Schedule `assets.cleanupExpiredUploads({ organizationId })` for each tenant. Presigned PUTs require `Content-Length` matching the declared file or part size.
+
+  Direct previews now stream through Assets with byte ranges. Presigned previews retain signed redirects. Explicit attachment downloads stream in both modes.
+
+  Expose `/sql` and `/sql-migrations` for services that share dialect handling and replayable migrations. MySQL migrations require named locks.
+
+  Support PostgreSQL, MySQL and transactional SQLite in Events reporting, tracking, Webhooks delivery and receipt handling. Expose scheduled webhook dispatch for short-lived runtimes.
+- c87d925: Add ZIP modes to AssetInput. Keep the original ZIP, extract files locally for review and individual upload, or publish a scanned package with access by relative path.
+
+  Browse package contents from AssetTable with read permission.
+
 ## 0.11.42
 
 ### Patch Changes
