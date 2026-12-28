@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "file-storage",
+  "type": "registry:lib",
+  "meta": {
+    "createdAt": "2026-12-28",
+    "updatedAt": "2026-12-28",
+    "title": { "en": "File storage", "fr": "Stockage de fichiers" },
+    "description": {
+      "en": "Read, write and stream private objects with native Cloudflare R2 or S3.",
+      "fr": "Lisez, écrivez et diffusez des objets privés avec Cloudflare R2 natif ou S3."
+    },
+    "section": "services",
+    "order": 72,
+    "install": {
+      "packages": ["@krak-stack/registry", "effect@^4.2.1"]
+    }
+  }
+}

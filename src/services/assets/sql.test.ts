@@ -4,6 +4,7 @@ import { Reactivity } from "effect/reactivity";
 import { SqlClient } from "effect/sql";
 import { unsupportedClient } from "../test-databases";
 import { testS3Config } from "./test-s3.js";
+import { S3FileStorage } from "../file-storage/s3.js";
 import { Assets } from "./index.js";
 import { assetUploadMaxBytes } from "./api.schema.js";
 
@@ -17,31 +18,35 @@ it.effect("rejects invalid upload limits before running migrations", () =>
       6 * 1024 * 1024 + 0.5,
     ]) {
       const error = yield* Layer.build(
-        Assets.layerS3(testS3Config, { mode: "direct", partSize }),
+        Assets.layer({ mode: "direct", partSize }),
       ).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.flip);
       expect(error).toMatchObject({ _tag: "SchemaError" });
     }
     for (const maxUploadBytes of [0, 1.5, assetUploadMaxBytes + 1]) {
-      const error = yield* Layer.build(
-        Assets.layerS3(testS3Config, { maxUploadBytes }),
-      ).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.flip);
+      const error = yield* Layer.build(Assets.layer({ maxUploadBytes })).pipe(
+        Effect.provideService(SqlClient.SqlClient, sql),
+        Effect.flip,
+      );
       expect(error).toMatchObject({ _tag: "SchemaError" });
     }
-  }).pipe(Effect.provide(Reactivity.layer)),
+  }).pipe(
+    Effect.provide(
+      Layer.merge(Reactivity.layer, S3FileStorage.layer(testS3Config)),
+    ),
+  ),
 );
 
 it.effect("rejects invalid endpoints without disclosing credentials", () =>
   Effect.gen(function* () {
-    const sql = yield* unsupportedClient("mssql");
     const error = yield* Layer.build(
-      Assets.layerS3({ ...testS3Config, endpoint: "file:///private" }),
-    ).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.flip);
+      S3FileStorage.layer({ ...testS3Config, endpoint: "file:///private" }),
+    ).pipe(Effect.flip);
     expect(error).toMatchObject({
-      _tag: "AssetStorageError",
+      _tag: "FileStorageError",
       message: "Invalid S3 configuration",
     });
     expect(JSON.stringify(error)).not.toContain(testS3Config.secretAccessKey);
-  }).pipe(Effect.provide(Reactivity.layer)),
+  }),
 );
 
 describe("Assets dialect validation", () => {
@@ -53,7 +58,9 @@ describe("Assets dialect validation", () => {
           Effect.gen(function* () {
             const sql = yield* unsupportedClient(dialect);
             const error = yield* Layer.build(
-              Assets.layerS3(testS3Config, { migrate }),
+              Assets.layer({ migrate }).pipe(
+                Layer.provide(S3FileStorage.layer(testS3Config)),
+              ),
             ).pipe(
               Effect.provideService(SqlClient.SqlClient, sql),
               Effect.flip,

@@ -33,6 +33,18 @@
       "types": "./dist/services/sql/migrations.d.ts",
       "import": "./dist/services/sql/migrations.js"
     },
+    "./file-storage": {
+      "types": "./dist/services/file-storage/index.d.ts",
+      "import": "./dist/services/file-storage/index.js"
+    },
+    "./file-storage/s3": {
+      "types": "./dist/services/file-storage/s3.d.ts",
+      "import": "./dist/services/file-storage/s3.js"
+    },
+    "./file-storage/r2": {
+      "types": "./dist/services/file-storage/r2.d.ts",
+      "import": "./dist/services/file-storage/r2.js"
+    },
     "./assets": {
       "types": "./dist/services/assets/index.d.ts",
       "import": "./dist/services/assets/index.js"
@@ -514,6 +526,7 @@
     "@alchemy.run/kubernetes": "2.0.0-beta.84 || 2.0.0-beta.88",
     "@aws-sdk/client-sesv2": "^3.1068.0",
     "@base-ui/react": "^1.5.0",
+    "@cloudflare/workers-types": "^5.20261128.1",
     "@distilled.cloud/s3": "1.0.0-rc.24",
     "@effect/atom-react": "^4.1.0",
     "@effect/platform-browser": "^4.1.0",
@@ -544,6 +557,9 @@
     "react-dom": "^19.2.0"
   },
   "peerDependenciesMeta": {
+    "@cloudflare/workers-types": {
+      "optional": true
+    },
     "@distilled.cloud/s3": {
       "optional": true
     },

@@ -3,6 +3,8 @@ import { icons } from "lucide";
 await import("@krak-stack/registry");
 await import("@krak-stack/registry/assets/client");
 const { Assets } = await import("@krak-stack/registry/assets");
+const { R2FileStorage } = await import("@krak-stack/registry/file-storage/r2");
+const { S3FileStorage } = await import("@krak-stack/registry/file-storage/s3");
 const { SqlCapabilities } = await import("@krak-stack/registry/sql");
 const { runSqlMigrations } =
   await import("@krak-stack/registry/sql-migrations");
@@ -10,7 +12,9 @@ const { runSqlMigrations } =
 // Exercise the published entry points without credentials or a live database.
 for (const [name, adapter] of Object.entries({
   layer: Assets.layer,
-  layerS3: Assets.layerS3,
+  R2FileStorage: R2FileStorage.layer,
+  S3FileStorage: S3FileStorage.layer,
+  layerWithCredentials: S3FileStorage.layerWithCredentials,
   capabilities: SqlCapabilities.make,
   runSqlMigrations,
 })) {

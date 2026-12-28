@@ -51,6 +51,7 @@
       "devDependencies": {
         "@alchemy.run/kubernetes": "2.0.0-beta.88",
         "@changesets/cli": "3.0.3",
+        "@cloudflare/workers-types": "5.20261223.1",
         "@distilled.cloud/s3": "1.0.0-rc.24",
         "@effect/sql-d1": "4.2.1",
         "@effect/sql-mysql2": "4.2.1",
@@ -158,6 +159,7 @@
         "@alchemy.run/kubernetes": "2.0.0-beta.84 || 2.0.0-beta.88",
         "@aws-sdk/client-sesv2": "^3.1068.0",
         "@base-ui/react": "^1.5.0",
+        "@cloudflare/workers-types": "^5.20261128.1",
         "@distilled.cloud/s3": "1.0.0-rc.24",
         "@effect/atom-react": "^4.1.0",
         "@effect/platform-browser": "^4.1.0",
@@ -191,6 +193,7 @@
         "@alchemy.run/kubernetes",
         "@aws-sdk/client-sesv2",
         "@base-ui/react",
+        "@cloudflare/workers-types",
         "@distilled.cloud/s3",
         "@effect/atom-react",
         "@effect/platform-browser",

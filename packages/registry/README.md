@@ -32,11 +32,12 @@ the same subpaths. For example, the typed client is at
 `@krak-stack/registry/assets/client`, and the table is at
 `@krak-stack/registry/assets/asset-table/react` or `/html`.
 
-Choose an Effect driver for PostgreSQL, MySQL or SQLite. For presigned
-uploads and previews, pass static S3 credentials or the resolved value of
-Alchemy’s `Cloudflare.R2.S3Credentials` to `Assets.layerS3(config)`.
-Use `Assets.layer({ mode: "direct" })` or `Assets.layerS3(config, { mode: "direct" })`
-to upload and stream previews through the authenticated Assets API with the same S3 configuration.
+Choose an Effect driver for PostgreSQL, MySQL or SQLite. Provide `FileStorage`
+with `Assets.layer().pipe(Layer.provide(S3FileStorage.layer(config)))` for
+presigned URLs or `R2FileStorage.layer(env.FILES)` for a native Worker binding.
+Import the adapters from `@krak-stack/registry/file-storage/s3` and `/file-storage/r2`.
+R2 uses direct mode automatically. For direct S3 transfers through the
+authenticated Assets API, use `Assets.layer({ mode: "direct" })`.
 Set `partSize` to 5–16 MiB in bytes (default 5 MiB). Both modes accept
 `maxUploadBytes` up to 5,000,000,000 (default 100 MiB). Above 100 MiB, all
 configured scanners must support `scanStream` and the selected size.
@@ -46,22 +47,22 @@ For the default PostgreSQL and S3 setup, install:
 bun add @effect/sql-pg@^4.2.0 @distilled.cloud/s3@1.0.0-rc.24
 ```
 
-Use `Assets.layer` for storage only. In `Assets.layerWith(...)`, pass `scanners` to enable scanning
+Use `Assets.layer()` for storage only. In `Assets.layer(...)`, pass `scanners` to enable scanning
 and `processor` to enable indexing. `XbergProcessing.layer` requires
 `@xberg-io/xberg@1.0.14`; `DoclingProcessing.layerWith(...)` connects to Docling Serve.
 Browser clients and UI components do not need these server peers.
 
 En français : remplacez `@krak-stack/assets` par `@krak-stack/registry/assets`
 dans vos imports. Choisissez un pilote Effect pour PostgreSQL, MySQL ou SQLite.
-Pour les URL présignées, passez les identifiants S3 ou la valeur résolue de
-`Cloudflare.R2.S3Credentials` d’Alchemy à `Assets.layerS3(config)`. Avec la même
-configuration S3, utilisez `Assets.layer({ mode: "direct" })` ou
-`Assets.layerS3(config, { mode: "direct" })` pour téléverser les fichiers et diffuser les aperçus via
+Pour les URL présignées, utilisez `Assets.layer().pipe(Layer.provide(S3FileStorage.layer(config)))`.
+Pour une liaison native du Worker, fournissez `R2FileStorage.layer(env.FILES)`.
+R2 utilise automatiquement le mode direct. Avec S3, utilisez
+`Assets.layer({ mode: "direct" })` pour téléverser les fichiers et diffuser les aperçus via
 l’API Assets authentifiée. Indiquez `partSize` en octets entre 5 et 16 Mio
 (5 Mio par défaut). Dans les deux modes, `maxUploadBytes` accepte jusqu’à
 5 000 000 000 octets (100 Mio par défaut). Au-delà de 100 Mio, tous les
 analyseurs configurés doivent accepter `scanStream` et la taille choisie. Utilisez
-`Assets.layer` pour le stockage sans indexation. Installez Xberg uniquement
+`Assets.layer()` pour le stockage sans indexation. Installez Xberg uniquement
 si vous utilisez le traitement Xberg. Le client navigateur et les composants
 n’ont pas besoin de ces dépendances serveur.
 

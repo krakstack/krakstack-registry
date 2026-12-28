@@ -1,42 +1,77 @@
 ## Description
 
-Store and serve organization-scoped files. Add malware scanning before publication or index documents for passage search. Use S3-compatible storage, including Cloudflare R2, with PostgreSQL, MySQL 8.4 or SQLite (including D1).
+Store and serve files by organization. Provide `Assets.layer()` with a SQL client for metadata and one [FileStorage](/docs/file-storage) adapter for file contents. The API and workflow workers must use the same bucket and upload limits.
 
-The example above uses ClamAV and Xberg. Install `@xberg-io/xberg@1.0.14` for Xberg indexing. Docling needs a running Docling Serve instance and an Effect HTTP client. Browser clients and UI components do not need the server dependencies.
+## Choose a storage adapter
+
+| Where files live | Layer to provide | Browser transfers |
+| --- | --- | --- |
+| Cloudflare R2 via a Worker binding | `R2FileStorage.layer(env.FILES)` | Direct only |
+| AWS S3 or an S3-compatible endpoint, including R2 | `S3FileStorage.layer(config)` | Presigned by default, direct optional |
+| S3 with rotating credentials | `S3FileStorage.layerWithCredentials({ bucket })` | Presigned by default, direct optional |
+
+Use one of the following examples in place of `Assets.layer()` in the Usage example. Each leaves the SQL client to the host application. Browser clients need neither storage package.
+
+### Native R2 with D1
+
+Bind a private `R2Bucket` as `FILES` and install `@cloudflare/workers-types` as a development dependency. Uploads and previews go through the authenticated API automatically. No S3 keys are required. Omit `sqliteTransactions` for transactional SQL drivers.
+
+```ts
+import { Assets } from "@krak-stack/registry/assets";
+import { R2FileStorage, type R2Bucket } from "@krak-stack/registry/file-storage/r2";
+import { Layer } from "effect";
+
+export const workerAssets = (env: { FILES: R2Bucket }) =>
+  Assets.layer({ sqliteTransactions: "atomic-batch" }).pipe(
+    Layer.provide(R2FileStorage.layer(env.FILES)),
+  );
+```
+
+### S3 with static credentials
+
+Install `@distilled.cloud/s3@1.0.0-rc.24` on the server. Load `bucketName`, `region`, `accessKeyId` and `secretAccessKey` from server configuration. `endpoint` and `sessionToken` are optional. The adapter supplies the HTTP client.
+
+```ts
+import { Assets } from "@krak-stack/registry/assets";
+import { S3FileStorage, type S3Config } from "@krak-stack/registry/file-storage/s3";
+import { Layer } from "effect";
+
+export const s3Assets = (config: S3Config) =>
+  Assets.layer().pipe(Layer.provide(S3FileStorage.layer(config)));
+```
+
+To send files through the API, change `Assets.layer()` to `Assets.layer({ mode: "direct" })`. For presigned URLs on R2, use [R2’s S3 endpoint](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#cloudflare-r2).
+
+### S3 with rotating credentials
+
+Install the same S3 package. Provide the host’s Distilled `S3Credentials` and Effect HTTP client to this layer. Omit `bucket` to read `S3_BUCKET`.
+
+```ts
+import { Assets } from "@krak-stack/registry/assets";
+import { S3FileStorage } from "@krak-stack/registry/file-storage/s3";
+import { Layer } from "effect";
+
+export const assets = Assets.layer().pipe(
+  Layer.provide(S3FileStorage.layerWithCredentials({ bucket: "uploads" })),
+);
+```
 
 ## Choose scanners and a processor
 
-Pass scanners and a processor to the same layer. Both are optional.
+Pass scanners and a processor to the same layer. Both are optional. Install `@xberg-io/xberg@1.0.14` for Xberg indexing. Docling needs a running Docling Serve instance and an Effect HTTP client.
 
 | Configuration | Behavior |
 | --- | --- |
-| `Assets.layer` | Store and serve original files. |
-| `Assets.layerWith({ scanners: [scanner] })` | Scan uploads before publishing them. Add more scanner layers to require every scanner to clear the upload. |
-| `Assets.layerWith({ processor: XbergProcessing.layer })` | Index documents with Xberg. |
-| `Assets.layerWith({ processor: DoclingProcessing.layerWith({ baseUrl }) })` | Index documents with Docling Serve. |
+| `Assets.layer()` | Store and serve original files. |
+| `Assets.layer({ scanners: [scanner] })` | Scan uploads before publishing them. Add more scanner layers to require every scanner to clear the upload. |
+| `Assets.layer({ processor: XbergProcessing.layer })` | Index documents with Xberg. |
+| `Assets.layer({ processor: DoclingProcessing.layerWith({ baseUrl }) })` | Index documents with Docling Serve. |
 
-### Choose a database and object store
+## Choose a database
 
 Provide an Effect `SqlClient` with snake-case query names and camel-case result names. Use `@effect/sql-pg`, `@effect/sql-mysql2`, `@effect/sql-sqlite-bun`, `@effect/sql-sqlite-node` or `@effect/sql-d1`. Set `transformJson: false` on PostgreSQL. PostgreSQL supports English and French full-text search. MySQL and SQLite match literal text in passages and headings using the database’s `lower()` function.
 
-Install `@distilled.cloud/s3@1.0.0-rc.24` on the server. `Assets.layerS3(config)` accepts `bucketName`, `region`, `accessKeyId`, `secretAccessKey` and optional `endpoint` and `sessionToken`. It provides the HTTP client. Use `Assets.layerWith` with an Effect credential provider for rotating keys.
-
-For Alchemy on Cloudflare Workers, resolve the credentials at runtime:
-
-```ts
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import { Assets } from "@krak-stack/registry/assets";
-
-// During Worker setup, using the bucket declared in your stack:
-const credentials = yield* Cloudflare.R2.S3Credentials(Uploads, {
-  access: "read-write",
-});
-
-// Inside the runtime handler, before providing the database layer:
-const assets = Assets.layerS3(yield* credentials);
-```
-
-### Choose an upload mode
+## Choose an upload mode
 
 `maxUploadBytes` defaults to 100 MiB. Both modes support up to 5 GB. Above 100 MiB, every configured scanner must implement `scanStream({ stream, byteSize })` and consume the complete file before returning `Clean`. Check each scanner’s own limits before raising the upload limit.
 
@@ -44,22 +79,20 @@ const assets = Assets.layerS3(yield* credentials);
 Assets.layer({ mode: "direct", maxUploadBytes: 5_000_000_000, partSize: 8 * 1024 * 1024 });
 ```
 
-Pass the same options as the second argument to `Assets.layerS3(config, options)`. Presigned PUTs require the exact declared `Content-Length`. Browsers set it automatically when sending a `File`.
+Presigned PUTs require the exact declared `Content-Length`. Browsers set it automatically when sending a `File`.
 
-- `Assets.layer({ mode: "presigned" })` is the default. Set `partSize` or raise `maxUploadBytes` above 100 MiB to enable multipart. The browser requests a signed PUT URL for each part. The completion route assembles the file and verifies its contents as a stream. Allow PUT from your browser origin in the bucket’s CORS policy.
-- `Assets.layer({ mode: "direct" })` sends files through the authenticated Assets API. Set `partSize` in bytes from 5 MiB (default) to 16 MiB. For larger files, the client hashes and sends parts sequentially, retrying transient failures twice with exponential backoff. The Worker verifies each part with SHA-256 and uses Distilled to assemble it in S3. Multipart checksums are stored as `sha256-parts-v1:<partSize>:<digest>`, where the digest is SHA-256 of the concatenated lowercase hex part digests.
+- `Assets.layer({ mode: "presigned" })` is the S3 default. Set `partSize` or raise `maxUploadBytes` above 100 MiB to enable multipart. The browser requests a signed PUT URL for each part. The completion route assembles the file and verifies its contents as a stream. Allow PUT from your browser origin in the bucket’s CORS policy.
+- `Assets.layer({ mode: "direct" })` sends files through the authenticated Assets API. Set `partSize` in bytes from 5 MiB (default) to 16 MiB. For larger files, the client hashes and sends parts sequentially, retrying transient failures twice with exponential backoff. The Worker verifies each part with SHA-256 before the storage adapter assembles the file. Multipart checksums are stored as `sha256-parts-v1:<partSize>:<digest>`, where the digest is SHA-256 of the concatenated lowercase hex part digests.
 
 Schedule `assets.cleanupExpiredUploads({ organizationId })` for each organization, including idle ones. It handles up to 16 expired intents per run, preserves published objects and retries failed deletions on the next run. Each upload also attempts one cleanup. Configure your bucket to abort incomplete multipart uploads after 24 hours. Never expire the whole multipart object prefix.
 
-With static credentials, use `Assets.layerS3(config, { mode: "direct" })`. Both modes use the same S3 configuration, browser client and completion workflow. Direct PUTs need the initiating session on the same origin. Direct previews stream through the authenticated Assets API with single byte ranges. SVG and unsupported preview formats download as attachments. Presigned previews redirect to signed GET URLs. `?download=1` streams an attachment in either mode. Keep the bucket private and keep credentials and signed URLs out of logs. Signed URLs are reusable for 15 minutes.
+Both modes use the same browser client and completion workflow. Direct PUTs need the initiating session on the same origin. Direct previews stream through the authenticated Assets API with single byte ranges. SVG and unsupported preview formats download as attachments. Presigned previews redirect to signed GET URLs. `?download=1` streams an attachment in either mode. Keep the bucket private and keep credentials and signed URLs out of logs. Signed URLs are reusable for 15 minutes.
 
-For D1, pass `{ sqliteTransactions: "atomic-batch" }` as the second argument to `Assets.layerS3`. See the [R2 example](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#cloudflare-r2).
+## Mount the HTTP API
 
-### Mount the HTTP API
+Mount `assetRoutes` in your router. Provide your database, storage adapter and `WorkflowEngine`. Authentication middleware must supply a verified `CurrentActor`.
 
-Mount `assetRoutes` in your router. Provide PostgreSQL, S3 credentials, an Effect HTTP client, a `WorkflowEngine`, and a `ClamAVTransport` for the example’s scanner. Authentication middleware must supply a verified `CurrentActor`.
-
-For the HTTP API without indexing, use `assetUploadScanWorkflowLayer` instead of `assetWorkflowsLayer`. HTTP upload finalization uses that workflow even when no scanners are configured. For database and S3 configuration, see the [Assets operations guide](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#service-wiring).
+`assetUploadScanWorkflowLayer` finalizes HTTP uploads even when no scanners are configured. If you enable indexing, replace it with `assetWorkflowsLayer` to register both workflows.
 
 ## Connect a browser client
 
@@ -135,7 +168,7 @@ paths and conflicting names invalidate the import.
 
 ## Scan uploads before publication
 
-Pass scanner layers in `Assets.layerWith({ scanners: [...] })`. All configured scanners must return `Clean` before publication. The [Usage example](#usage) uses the [ClamAV client](/docs/clamav) and registers both workflows with `assetWorkflowsLayer`. When calling the service directly with scanning enabled:
+Pass scanner layers in `Assets.layer({ scanners: [...] })`. All configured scanners must return `Clean` before publication. For ClamAV, see the [ClamAV client](/docs/clamav). When calling the service directly with scanning enabled:
 
 1. Call `beginUpload({ organizationId, createdBy, payload })`, then PUT the file to the returned URL with the returned content type.
 2. After the PUT succeeds, call `queueUploadScan({ organizationId, createdBy, payload })` with the completion payload, including `uploadToken`. Assets checks that the staged object exists before starting `FinalizeAssetUploadV1`. The worker verifies its actual size and checksum before scanning. Retrying the same request joins the same workflow; use a fresh upload token if the payload changes.
@@ -157,7 +190,7 @@ The scan-enabled layer rejects `completeUpload`. Pause uploads during scanner ou
 
 Assets runs pending migrations before exposing the service. The workflow engine tracks scan attempts. Assets records successful publication in `asset_upload_publications` in the same transaction as the asset write. That receipt survives deletion so replay cannot recreate the file. A migration failure prevents initialization. The package uses its own `asset_migrations` ledger. PostgreSQL serializes startup with a transaction-scoped advisory lock.
 
-For a restricted runtime database role, run `migrateAssets` from `@krak-stack/registry/assets/migrations` with a migration-capable SQL client, then use `Assets.layerWithoutMigrations(options)`.
+For a restricted runtime database role, run `migrateAssets` from `@krak-stack/registry/assets/migrations` with a migration-capable SQL client, then use `Assets.layer({ migrate: false })`.
 
 Reference assets from application tables with foreign keys using `ON DELETE RESTRICT`. PostgreSQL prevents deletion of referenced assets, including concurrent reference writes; the service maps that violation to `AssetInUse`. Processing rows and chunks cascade on deletion. The S3 object is deleted after the database transaction commits, so a storage deletion failure can leave an orphaned object requiring cleanup.
 
@@ -178,7 +211,7 @@ Oversized extraction fails explicitly rather than storing clipped text as a succ
 Omit the processor for storage without indexing. Customize Xberg with `XbergProcessing.layerWith(...)`:
 
 ```ts
-const assetsLayer = Assets.layerWith({
+const assetsLayer = Assets.layer({
   processor: XbergProcessing.layerWith({
     processorVersion: 5,
     maxOutputBytes: 30 * 1024 * 1024,

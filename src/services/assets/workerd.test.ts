@@ -7,7 +7,7 @@ import { Digest } from "effect/crypto";
 import { AssetPartUrl, AssetUploadStartSchema } from "./api.schema";
 
 // Miniflare launches a separate workerd process from its Node.js host.
-it.skipIf(Boolean(process.versions.bun)).each(["direct", "presigned"])(
+it.skipIf(Boolean(process.versions.bun)).each(["direct", "presigned", "r2"])(
   "publishes through D1 with %s multipart and a streaming scanner",
   async (mode) => {
     const [{ Miniflare, Response: WorkerResponse }, { build }] =
@@ -49,11 +49,14 @@ it.skipIf(Boolean(process.versions.bun)).each(["direct", "presigned"])(
       }
       sizes.set(number, bytes.length);
     };
+    const native = mode === "r2";
     const worker = new Miniflare({
+      r2Buckets: native ? ["FILES"] : [],
       modules: true,
       script: bundle.outputFiles[0]!.text,
       d1Databases: ["DB"],
       outboundService: async (request) => {
+        if (native) throw new Error("R2 binding must not call S3");
         const url = new URL(request.url);
         if (url.pathname.includes("/multipart/")) {
           expect(request.headers.has("authorization")).toBe(true);
@@ -168,23 +171,25 @@ it.skipIf(Boolean(process.versions.bun)).each(["direct", "presigned"])(
     });
     try {
       const origin = "https://assets.example";
-      const start = await worker.dispatchFetch(`${origin}/begin`);
-      expect(start.status).toBe(200);
-      const upload = await start.text();
-      expect(new URL(upload).searchParams.has("X-Amz-Signature")).toBe(true);
-      const put = await fixture.fetchS3(upload, {
-        method: "PUT",
-        body: "hello",
-        headers: { "content-type": "text/plain" },
-      });
-      expect(put.status).toBe(200);
-      const publish = await worker.dispatchFetch(
-        `${origin}/publish-signed?id=${start.headers.get("x-upload-token")}`,
-      );
-      expect(publish.status).toBe(200);
-      const download = await fixture.fetchS3(await publish.text());
-      expect(download.status).toBe(200);
-      expect(await download.text()).toBe("hello");
+      if (!native) {
+        const start = await worker.dispatchFetch(`${origin}/begin`);
+        expect(start.status).toBe(200);
+        const upload = await start.text();
+        expect(new URL(upload).searchParams.has("X-Amz-Signature")).toBe(true);
+        const put = await fixture.fetchS3(upload, {
+          method: "PUT",
+          body: "hello",
+          headers: { "content-type": "text/plain" },
+        });
+        expect(put.status).toBe(200);
+        const publish = await worker.dispatchFetch(
+          `${origin}/publish-signed?id=${start.headers.get("x-upload-token")}`,
+        );
+        expect(publish.status).toBe(200);
+        const download = await fixture.fetchS3(await publish.text());
+        expect(download.status).toBe(200);
+        expect(await download.text()).toBe("hello");
+      }
 
       const begin = async (assetId?: string) => {
         const response = await worker.dispatchFetch(`${origin}/api/assets`, {
@@ -330,23 +335,25 @@ it.skipIf(Boolean(process.versions.bun)).each(["direct", "presigned"])(
         );
       for (let i = 0; i * partSize < byteSize; i++)
         partChecksums.push(await hash(chunk(i)));
-      const response = await worker.dispatchFetch(`${origin}/api/assets`, {
-        method: "POST",
-        headers: { ...headers, "content-type": "application/json" },
-        body: JSON.stringify({
-          name: "large.txt",
-          mimeType: "text/plain",
-          byteSize,
-          partChecksums,
-          checksum: await hash(
-            new TextEncoder().encode(partChecksums.join("")),
-          ),
-        }),
-      });
-      expect(response.status, await response.clone().text()).toBe(200);
-      const large = Schema.decodeUnknownSync(AssetUploadStartSchema)(
-        await response.json(),
-      );
+      const beginLarge = async (size = byteSize) => {
+        const checksums = partChecksums.slice(0, Math.ceil(size / partSize));
+        const response = await worker.dispatchFetch(`${origin}/api/assets`, {
+          method: "POST",
+          headers: { ...headers, "content-type": "application/json" },
+          body: JSON.stringify({
+            name: "large.txt",
+            mimeType: "text/plain",
+            byteSize: size,
+            partChecksums: checksums,
+            checksum: await hash(new TextEncoder().encode(checksums.join(""))),
+          }),
+        });
+        expect(response.status, await response.clone().text()).toBe(200);
+        return Schema.decodeUnknownSync(AssetUploadStartSchema)(
+          await response.json(),
+        );
+      };
+      const large = await beginLarge();
       expect(large.partSize).toBe(partSize);
       expect(Boolean(large.presignedParts)).toBe(signed);
       if (!signed) {
@@ -412,7 +419,7 @@ it.skipIf(Boolean(process.versions.bun)).each(["direct", "presigned"])(
       expect((await complete()).status).toBe(400);
       for (let i = 0; i < partChecksums.length; i++) await putPart(i, chunk(i));
       if (!signed) {
-        expect(assembled).toBe(byteSize);
+        if (!native) expect(assembled).toBe(byteSize);
         const writesBeforeRetry = partWrites;
         await putPart(
           partChecksums.length - 1,
@@ -424,8 +431,18 @@ it.skipIf(Boolean(process.versions.bun)).each(["direct", "presigned"])(
       const events = await result.text();
       expect(result.status, events).toBe(200);
       expect(events).toContain('"uploadStatus":"published"');
-      expect(assembled).toBe(byteSize);
-      expect(reads).toBe(1);
+      if (native) {
+        const bucket = await worker.getR2Bucket("FILES");
+        expect(
+          (await bucket.list({ prefix: "asset-parts/" })).objects,
+        ).toHaveLength(0);
+        expect(
+          (await bucket.list()).objects.some((o) => o.size === byteSize),
+        ).toBe(true);
+      } else {
+        expect(assembled).toBe(byteSize);
+        expect(reads).toBe(1);
+      }
       const tail = await worker.dispatchFetch(
         `${origin}/api/assets/${large.assetId}/file`,
         { headers: { range: "bytes=-10" } },
@@ -438,26 +455,27 @@ it.skipIf(Boolean(process.versions.bun)).each(["direct", "presigned"])(
         new Uint8Array(10).fill(partChecksums.length % 256),
       );
       // Re-read the complete object from disk without retaining 5 GB in the test host.
-      await Effect.runPromise(
-        Effect.scoped(
-          Effect.gen(function* () {
-            const handle = yield* fs.open(file);
-            const digest = yield* Digest.Digest;
-            for (const [number, length] of sizes) {
-              const bytes = new Uint8Array(length);
-              let offset = 0;
-              while (offset < length) {
-                const n = yield* handle.read(bytes.subarray(offset));
-                expect(n).toBeGreaterThan(0);
-                offset += n;
+      if (!native)
+        await Effect.runPromise(
+          Effect.scoped(
+            Effect.gen(function* () {
+              const handle = yield* fs.open(file);
+              const digest = yield* Digest.Digest;
+              for (const [number, length] of sizes) {
+                const bytes = new Uint8Array(length);
+                let offset = 0;
+                while (offset < length) {
+                  const n = yield* handle.read(bytes.subarray(offset));
+                  expect(n).toBeGreaterThan(0);
+                  offset += n;
+                }
+                expect(yield* digest.digestHex(Digest.sha256, bytes)).toBe(
+                  partChecksums[number - 1],
+                );
               }
-              expect(yield* digest.digestHex(Digest.sha256, bytes)).toBe(
-                partChecksums[number - 1],
-              );
-            }
-          }),
-        ).pipe(Effect.provide(Digest.layerWebCrypto)),
-      );
+            }),
+          ).pipe(Effect.provide(Digest.layerWebCrypto)),
+        );
       const row = await db
         .prepare("SELECT checksum,byte_size FROM assets WHERE id=?")
         .bind(large.assetId)
@@ -466,16 +484,52 @@ it.skipIf(Boolean(process.versions.bun)).each(["direct", "presigned"])(
         byte_size: byteSize,
         checksum: `sha256-parts-v1:${partSize}:${await hash(new TextEncoder().encode(partChecksums.join("")))}`,
       });
-      await db
-        .prepare(
-          "UPDATE asset_upload_intents SET expires_at=0 WHERE upload_token=?",
-        )
-        .bind(large.assetId)
-        .run();
-      expect(
-        await (await worker.dispatchFetch(`${origin}/cleanup`)).json(),
-      ).toBe(1);
+      const expireAndSweep = async (assetId: string) => {
+        await db
+          .prepare(
+            "UPDATE asset_upload_intents SET expires_at=0 WHERE upload_token=?",
+          )
+          .bind(assetId)
+          .run();
+        expect(
+          await (await worker.dispatchFetch(`${origin}/cleanup`)).json(),
+        ).toBe(1);
+      };
+      await expireAndSweep(large.assetId);
       expect(deleted).toBe(false);
+      if (native) {
+        const abandoned = await beginLarge();
+        const bucket = await worker.getR2Bucket("FILES");
+        const receipts = async () =>
+          (await bucket.list({ prefix: "asset-parts/" })).objects;
+        const sendPart = (url: string, i: number) =>
+          worker.dispatchFetch(origin + url + `?partNumber=${i + 1}`, {
+            method: "PUT",
+            headers: { "content-type": "text/plain" },
+            body: chunk(i),
+          });
+        expect((await sendPart(abandoned.uploadUrl, 0)).status).toBe(204);
+        expect(
+          (await sendPart(abandoned.uploadUrl, partChecksums.length - 1))
+            .status,
+        ).toBe(400);
+        expect(await receipts()).toHaveLength(1);
+        await expireAndSweep(abandoned.assetId);
+        expect(await receipts()).toHaveLength(0);
+
+        // The final PUT seals the R2 object before the client requests publication.
+        const sealed = await beginLarge(2 * partSize);
+        expect((await sendPart(sealed.uploadUrl, 0)).status).toBe(204);
+        expect((await sendPart(sealed.uploadUrl, 1)).status).toBe(204);
+        const sealedExists = async () =>
+          (await bucket.list()).objects.some((o) => o.size === 2 * partSize);
+        expect(await sealedExists()).toBe(true);
+        await expireAndSweep(sealed.assetId);
+        expect(await sealedExists()).toBe(false);
+        expect(
+          (await bucket.list()).objects.some((o) => o.size === byteSize),
+        ).toBe(true);
+      }
     } finally {
       await Promise.all([
         worker.dispose(),

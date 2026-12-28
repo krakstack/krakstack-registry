@@ -1,10 +1,8 @@
 import { Digest, SecureRandom } from "effect/crypto";
-import { makeS3Storage } from "./s3.js";
+import { FileStorage } from "../file-storage/index.js";
+import { assetStorage } from "./storage.js";
 import { verifiedMultipart } from "./multipart.js";
 import { scanZipFolder, unpackZip, zipByteLimit } from "./zip.js";
-import { Credentials as S3Credentials } from "@distilled.cloud/s3/Credentials";
-import { Endpoint as S3Endpoint } from "@distilled.cloud/s3/Endpoint";
-import { FetchHttpClient } from "effect/http";
 import {
   Array,
   Context,
@@ -12,7 +10,6 @@ import {
   Exit,
   Layer,
   Option,
-  Redacted,
   Schema,
   Semaphore,
   Stream,
@@ -34,7 +31,6 @@ export {
 import {
   AssetInUse,
   AssetStorageError,
-  S3Config,
   AssetExtractionFailed,
   AssetNotFound,
   AssetUploadInvalid,
@@ -91,14 +87,12 @@ export {
 } from "./scanning/index.js";
 
 export interface AssetStorageOptions extends AssetSqlOptions {
-  /** Send browser PUTs to S3 (default) or through the authenticated Assets API. */
+  /** Defaults to presigned when supported. Direct-only stores always use the API. */
   readonly mode?: "presigned" | "direct";
   /** Defaults to 100 MiB. Multipart supports 5 GB with streaming scanners. */
   readonly maxUploadBytes?: number;
   /** Multipart upload part size, 5–16 MiB. */
   readonly partSize?: number;
-  /** S3 bucket override; defaults to S3_BUCKET. */
-  readonly bucket?: string;
   /** Optional FileInput-style restriction on the built-in upload types. */
   readonly uploadAccept?: string;
   /** Restrict ZIP uploads. Packages require a scanner. */
@@ -111,6 +105,7 @@ export type AssetsOptions<
   ProcessError = never,
   ProcessServices = never,
 > = AssetStorageOptions & {
+  readonly migrate?: boolean;
   readonly scanners?: ReadonlyArray<
     Layer.Layer<AssetScanner, ScanError, ScanServices>
   >;
@@ -179,7 +174,7 @@ const sha256 = (bytes: Uint8Array) =>
     Effect.provide(Digest.layerWebCrypto),
   );
 
-export { AssetStorageError, S3Config, S3Credentials, S3Endpoint };
+export { AssetStorageError };
 const readExactBytes = <E>(
   source: Stream.Stream<Uint8Array, E>,
   size: number,
@@ -200,8 +195,7 @@ const readExactBytes = <E>(
   });
 
 const make = (
-  options: Omit<AssetStorageOptions, "bucket">,
-  storage: Effect.Success<ReturnType<typeof makeS3Storage>>,
+  options: AssetStorageOptions,
   processor: AssetProcessor | undefined,
   scanner?: AssetScanner["Service"],
 ) =>
@@ -228,8 +222,10 @@ const make = (
       rowFormat === "native" ? AssetProcessingSchema : TextAssetProcessing;
     const now = () =>
       rowFormat === "native" ? new Date() : new Date().toISOString();
+    const storage = assetStorage(yield* FileStorage);
     const readObject = (key: string) => storage.read(key);
-    const direct = options.mode === "direct";
+    const signing = options.mode !== "direct" ? storage.signing : undefined;
+    const direct = !signing;
     const partSize = options.partSize ?? assetPartBytes;
     const uploadOptions: typeof AssetUploadOptions.Type = {
       zipModes: (options.zipModes ?? (["preserve", "package"] as const)).filter(
@@ -365,7 +361,7 @@ const make = (
         : `organizations/${organizationId}/uploads/${uploadToken}`;
       return {
         uploadToken,
-        uploadUrl: yield* storage.uploadUrl(
+        uploadUrl: yield* signing.uploadUrl(
           objectKey,
           payload.mimeType,
           payload.byteSize,
@@ -403,7 +399,7 @@ const make = (
           WHERE organization_id=${organizationId} AND expires_at <= ${databaseNow}
           ORDER BY expires_at, upload_token LIMIT ${limit} ${dialect.lock === "writer" ? sql`` : sql`FOR UPDATE`}`,
         })();
-        // Wait for any publisher holding the intent lock, then release before S3 I/O.
+        // Wait for any publisher holding the intent lock, then release before storage I/O.
         const rows = yield* dialect.lock === "writer"
           ? expired
           : sql.withTransaction(expired);
@@ -635,7 +631,7 @@ const make = (
         return yield* new AssetUploadInvalid({
           message: "Invalid presigned upload part",
         });
-      return yield* storage.signPart(
+      return yield* signing.signPart(
         multipartKey(key),
         intent.multipartUploadId,
         partNumber,
@@ -796,12 +792,13 @@ const make = (
           ? yield* getUploadIntent(key)
           : undefined;
         if (
+          signing &&
           intent?.presignedParts &&
           intent.multipartUploadId &&
           intent.partSize &&
           intent.partChecksums
         ) {
-          yield* storage.finish(
+          yield* signing.finish(
             multipartKey(key),
             intent.multipartUploadId,
             intent.partChecksums.length,
@@ -906,7 +903,7 @@ const make = (
         let verifiedStream: ReturnType<typeof verifiedMultipart> | undefined;
         let checksum = payload.checksum.toLowerCase();
         if (payload.partChecksums) {
-          // Only this intent can write parts. S3 seals the private object on completion.
+          // Only this intent can write parts. Completion seals the private object.
           if (
             !intent?.multipartUploadId ||
             !intent.partChecksums ||
@@ -1210,7 +1207,7 @@ const make = (
       return {
         url: direct
           ? `/api/assets/${asset.id}/file`
-          : yield* storage.downloadUrl(asset.objectKey),
+          : yield* signing.downloadUrl(asset.objectKey),
       };
     });
 
@@ -1561,7 +1558,7 @@ const make = (
       readZipFolder: (scope: typeof AssetRequestSchema.Type) =>
         readPackage(scope),
       openPackageFile,
-      mode: options.mode ?? "presigned",
+      mode: direct ? ("direct" as const) : ("presigned" as const),
       downloadAttachment,
       readText,
       ...retrieval,
@@ -1593,9 +1590,8 @@ export class Assets extends Context.Service<
   static readonly apiHandlers = (access: AssetsAuthorization = AssetsAccess) =>
     makeAssetsHandlers(this, access);
 
-  private static readonly buildLayer = <SE, SR, PE, PR>(
-    options: AssetsOptions<SE, SR, PE, PR>,
-    migrate: boolean,
+  static readonly layer = <SE = never, SR = never, PE = never, PR = never>(
+    options: AssetsOptions<SE, SR, PE, PR> = {},
   ) =>
     Layer.effect(
       this,
@@ -1606,7 +1602,7 @@ export class Assets extends Context.Service<
           yield* Schema.decodeEffect(AssetUploadSizeSchema)(
             options.maxUploadBytes,
           );
-        if (migrate) yield* migrateAssetsWith(options);
+        if (options.migrate !== false) yield* migrateAssetsWith(options);
         const scanners = yield* Effect.forEach(
           options.scanners ?? [],
           (layer) =>
@@ -1638,7 +1634,6 @@ export class Assets extends Context.Service<
           });
         return yield* make(
           options,
-          yield* makeS3Storage(options),
           processor,
           Array.isArrayNonEmpty(scanners)
             ? combineAssetScanners(scanners)
@@ -1646,82 +1641,4 @@ export class Assets extends Context.Service<
         );
       }),
     );
-
-  static readonly layerWithoutMigrations = <
-    SE = never,
-    SR = never,
-    PE = never,
-    PR = never,
-  >(
-    options: AssetsOptions<SE, SR, PE, PR> = {},
-  ) => this.buildLayer(options, false);
-
-  static readonly layerWith = <SE = never, SR = never, PE = never, PR = never>(
-    options: AssetsOptions<SE, SR, PE, PR>,
-  ) => this.buildLayer(options, true);
-
-  /** Static S3 credentials. Use layerWith for refreshable credential providers. */
-  static readonly layerS3 = <SE = never, SR = never, PE = never, PR = never>(
-    config: S3Config,
-    options: Omit<AssetsOptions<SE, SR, PE, PR>, "bucket"> & {
-      readonly migrate?: boolean;
-    } = {},
-  ) =>
-    Layer.unwrap(
-      Effect.gen(function* () {
-        const {
-          bucketName,
-          endpoint,
-          region,
-          accessKeyId,
-          secretAccessKey,
-          sessionToken,
-        } = yield* Schema.decodeEffect(S3Config)(config).pipe(
-          // Schema errors may include the input, which contains secrets.
-          Effect.mapError(
-            () =>
-              new AssetStorageError({ message: "Invalid S3 configuration" }),
-          ),
-        );
-        const credentials = Effect.succeed({
-          accessKeyId: Redacted.make(accessKeyId),
-          secretAccessKey: Redacted.make(secretAccessKey),
-          sessionToken:
-            sessionToken === undefined
-              ? undefined
-              : Redacted.make(sessionToken),
-          region,
-        });
-        const { migrate = true, ...services } = options;
-        return Assets.buildLayer(
-          { ...services, bucket: bucketName },
-          migrate,
-        ).pipe(
-          Layer.provide(
-            Layer.mergeAll(
-              Layer.succeed(S3Credentials, credentials),
-              // URL adds a trailing slash at the origin. Distilled appends /bucket/key.
-              Layer.succeed(
-                S3Endpoint,
-                Effect.succeed(endpoint?.href.replace(/\/+$/, "")),
-              ),
-              FetchHttpClient.layer,
-            ),
-          ),
-        );
-      }),
-    );
-
-  // Keep the published Assets.layer value usable with Layer.provide and .pipe
-  // while also allowing Assets.layer({ mode: "direct" }).
-  static readonly layer = (() => {
-    const defaults = this.layerWith({});
-    const configure = <SE = never, SR = never, PE = never, PR = never>(
-      options: AssetsOptions<SE, SR, PE, PR> = {},
-    ) => this.layerWith(options);
-    return Object.defineProperties(
-      Object.assign(configure, defaults),
-      Object.getOwnPropertyDescriptors(Object.getPrototypeOf(defaults)),
-    );
-  })();
 }

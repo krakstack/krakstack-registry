@@ -88,7 +88,7 @@ Follow the [multi-platform component style guide](docs/multi-platform-component-
 
 ### Runtime Portability
 
-- Use `Assets.layerS3(config)` for static S3-compatible credentials or `Assets.layer` with host-provided Effect services for rotating credentials. Keep credentials server-side and buckets private. Use `mode: "presigned"` (default) for browser PUTs to S3 or `mode: "direct"` for authenticated PUTs through Assets. Both use Distilled S3.
+- Provide `SqlClient` and `FileStorage` to `Assets.layer(options)`. Use `R2FileStorage.layer(env.FILES)` from `@krak-stack/registry/file-storage/r2` for a native Worker binding. It always transfers files through the authenticated Assets API. For S3-compatible storage, import `S3FileStorage` from `@krak-stack/registry/file-storage/s3`. Use `.layer(config)` for static credentials or `.layerWithCredentials({ bucket })` with a host-provided Distilled credential provider and Effect HTTP client for rotating keys. S3 defaults to presigned URLs; set `mode: "direct"` on `Assets.layer` to route transfers through the API. Keep credentials server-side and buckets private.
 - Every service must run on Bun, Node.js, and workerd. Select runtime adapters at the composition root using Effect layers. Prefer capabilities (for example, atomic SQL batches) over checks for a vendor, driver name, or global. Keep runtime-specific imports out of shared entry points.
 - When a runtime choice is necessary, define the supported runtimes as a closed union and use `Match.exhaustive` or `satisfies Record<Runtime, ...>` for adapter and test selection. Reject unknown runtimes explicitly. Do not assume a non-Bun process is Node.js.
 

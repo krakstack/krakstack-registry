@@ -146,6 +146,7 @@ const dependencyAppendix = (page: DocsPage, item?: RegistryItem) => {
     "cluster-message-storage": `${effectSource}/cluster/MessageStorage.ts`,
     "sql-client": `${effectSource}/sql/SqlClient.ts`,
     "s3-credentials": s3Source,
+    "file-storage": docsHref("file-storage"),
     "s3-endpoint": s3Source,
     "http-client": `${effectSource}/http/HttpClient.ts`,
     "file-system": `${effectSource}/FileSystem.ts`,

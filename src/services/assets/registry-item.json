@@ -16,11 +16,7 @@
     "section": "modules",
     "order": 18,
     "install": {
-      "packages": [
-        "@krak-stack/registry",
-        "effect@^4.2.1",
-        "@distilled.cloud/s3@1.0.0-rc.24"
-      ]
+      "packages": ["@krak-stack/registry", "effect@^4.2.1"]
     }
   }
 }

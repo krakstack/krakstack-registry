@@ -14,6 +14,7 @@ const LayerDependencySchema = Schema.Literals([
   "cluster-sharding",
   "cluster-message-storage",
   "sql-client",
+  "file-storage",
   "s3-credentials",
   "s3-endpoint",
   "http-client",
@@ -90,7 +91,7 @@ export const getRegistryItemMeta = (item: { meta?: unknown }) =>
 
 // npm-only docs pages do not have shadcn registry items.
 const packageLayerDependencies = new Map<string, readonly LayerDependency[]>([
-  ["assets", ["sql-client", "s3-credentials", "http-client"]],
+  ["assets", ["sql-client", "file-storage"]],
   ["webhooks", ["sql-client", "workflow-engine", "dns"]],
   ["notifications", ["sql-client"]],
 ]);
@@ -99,7 +100,6 @@ const packageConditionalLayers = new Map<string, readonly ConditionalLayer[]>([
   [
     "assets",
     [
-      { dependency: "s3-endpoint", when: "custom-s3" },
       { dependency: "workflow-engine", when: "asset-workflows" },
       { dependency: "clamav", when: "asset-scanning" },
     ],
@@ -139,13 +139,7 @@ export const getConditionalLayerDependencies = (
 const guidePackages = new Map<string, readonly string[]>([
   [
     "assets",
-    [
-      "@krak-stack/registry",
-      "@distilled.cloud/s3",
-      "@effect/sql-pg",
-      "@xberg-io/xberg",
-      "effect",
-    ],
+    ["@krak-stack/registry", "@effect/sql-pg", "@xberg-io/xberg", "effect"],
   ],
   ["events", ["@krak-stack/registry", "effect"]],
   ["webhooks", ["@krak-stack/registry", "effect"]],

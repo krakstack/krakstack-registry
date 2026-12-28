@@ -4,6 +4,7 @@ import { Digest } from "effect/crypto";
 import { host, transformedDatabases } from "../test-databases";
 import { FetchHttpClient } from "effect/http";
 import { makeTestS3, testS3Config } from "./test-s3.js";
+import { S3FileStorage } from "../file-storage/s3.js";
 import { WorkflowEngine } from "effect/workflow";
 import { SqlClient } from "effect/sql";
 import { AssetProcessing, AssetScanner, Assets } from "./index.js";
@@ -11,6 +12,7 @@ import { Zip } from "effect/encoding";
 import { migrateAssets } from "./migrations/index.js";
 import { ProcessAssetDocumentV2 } from "./workflow.js";
 
+const storage = S3FileStorage.layer(testS3Config);
 const payload = {
   name: "Hello.txt",
   mimeType: "text/plain",
@@ -55,9 +57,7 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
         );
         expect(error._tag).toBe("AssetUploadInvalid");
       }).pipe(
-        Effect.provide(
-          Assets.layerS3(testS3Config).pipe(Layer.provide(database)),
-        ),
+        Effect.provide(Assets.layer().pipe(Layer.provide([storage, database]))),
         Effect.provideService(FetchHttpClient.Fetch, makeTestS3().fetchS3),
       ),
     );
@@ -156,7 +156,8 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
       }).pipe(
         Effect.ensuring(cleanup),
         Effect.provide(
-          Assets.layerS3(testS3Config, { scanners: [scanner] }).pipe(
+          Assets.layer({ scanners: [scanner] }).pipe(
+            Layer.provide(storage),
             Layer.provideMerge(database),
           ),
         ),
@@ -224,7 +225,8 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
         }).pipe(
           Effect.ensuring(cleanup),
           Effect.provide(
-            Assets.layerS3(testS3Config, { mode: "direct" }).pipe(
+            Assets.layer({ mode: "direct" }).pipe(
+              Layer.provide(storage),
               Layer.provideMerge(database),
             ),
           ),
@@ -337,7 +339,10 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
         }).pipe(
           Effect.ensuring(cleanup),
           Effect.provide(
-            Assets.layerS3(testS3Config).pipe(Layer.provideMerge(database)),
+            Assets.layer().pipe(
+              Layer.provide(storage),
+              Layer.provideMerge(database),
+            ),
           ),
           Effect.provideService(FetchHttpClient.Fetch, fixture.fetchS3),
         );
@@ -385,7 +390,8 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
         }).pipe(
           Effect.ensuring(cleanup),
           Effect.provide(
-            Assets.layerS3(testS3Config).pipe(
+            Assets.layer().pipe(
+              Layer.provide(storage),
               Layer.provideMerge(
                 Layer.merge(database, WorkflowEngine.layerMemory),
               ),
@@ -467,9 +473,7 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
           Effect.provide(
             ProcessAssetDocumentV2.toLayer(() => Effect.void).pipe(
               Layer.provideMerge(
-                Assets.layerS3(testS3Config, {
-                  processor,
-                }),
+                Assets.layer({ processor }).pipe(Layer.provide(storage)),
               ),
               Layer.provideMerge(
                 Layer.merge(database, WorkflowEngine.layerMemory),

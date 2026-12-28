@@ -3,14 +3,73 @@ import { Credentials } from "@distilled.cloud/s3/Credentials";
 import { Endpoint } from "@distilled.cloud/s3/Endpoint";
 import { Region } from "@distilled.cloud/s3/Region";
 import { presignRequest, presignS3Url } from "@distilled.cloud/s3/Presign";
-import { HttpClient, HttpClientResponse } from "effect/http";
-import { Config, Context, Effect, Option, Schema, Stream } from "effect";
-import { AssetStorageError, AssetUploadInvalid } from "./api.schema.js";
+import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
+import {
+  Config,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+  Stream,
+} from "effect";
+import { FileStorageError, FilePartsInvalid, S3Config } from "./schema.js";
+import { FileStorage, type FileRange, type FileStore } from "./index.js";
+
+export { S3Config, Credentials as S3Credentials, Endpoint as S3Endpoint };
+
+const layerWithCredentials = (options: { readonly bucket?: string } = {}) =>
+  Layer.effect(FileStorage, makeS3Storage(options));
+
+export const S3FileStorage = {
+  layerWithCredentials,
+  layer: (config: S3Config) =>
+    Layer.unwrap(
+      Effect.gen(function* () {
+        const {
+          bucketName,
+          endpoint,
+          region,
+          accessKeyId,
+          secretAccessKey,
+          sessionToken,
+        } = yield* Schema.decodeEffect(S3Config)(config).pipe(
+          // Schema errors may include the input, which contains secrets.
+          Effect.mapError(
+            () => new FileStorageError({ message: "Invalid S3 configuration" }),
+          ),
+        );
+        const credentials = Effect.succeed({
+          accessKeyId: Redacted.make(accessKeyId),
+          secretAccessKey: Redacted.make(secretAccessKey),
+          sessionToken:
+            sessionToken === undefined
+              ? undefined
+              : Redacted.make(sessionToken),
+          region,
+        });
+        return layerWithCredentials({ bucket: bucketName }).pipe(
+          Layer.provide(
+            Layer.mergeAll(
+              Layer.succeed(Credentials, credentials),
+              // Distilled appends /bucket/key to the endpoint.
+              Layer.succeed(
+                Endpoint,
+                Effect.succeed(endpoint?.href.replace(/\/+$/, "")),
+              ),
+              FetchHttpClient.layer,
+            ),
+          ),
+        );
+      }),
+    ),
+};
 
 const storageFailure = (cause: unknown) =>
-  new AssetStorageError({ message: "S3 operation failed", cause });
+  new FileStorageError({ message: "S3 operation failed", cause });
 
-export const makeS3Storage = (options: { readonly bucket?: string }) =>
+const makeS3Storage = (options: { readonly bucket?: string }) =>
   Effect.gen(function* () {
     const bucket = yield* options.bucket === undefined
       ? Config.NonEmptyString("S3_BUCKET")
@@ -33,10 +92,9 @@ export const makeS3Storage = (options: { readonly bucket?: string }) =>
       ),
     );
     const object = (key: string) => ({ Bucket: bucket, Key: key });
-    type Range = { start: number; end: number; size: number };
-    const get = Effect.fn("Assets.S3.get")(function* (
+    const get = Effect.fn("FileStorage.S3.get")(function* (
       key: string,
-      range?: Range,
+      range?: FileRange,
     ) {
       // The SDK can lose the status when a 404 has no readable body.
       // Keep it local to this request, including the last retry response.
@@ -82,14 +140,17 @@ export const makeS3Storage = (options: { readonly bucket?: string }) =>
         Effect.mapError(storageFailure),
       );
     });
-    const completed = (key: string, totalBytes: number) =>
+    const head = (key: string) =>
       S3.headObject(object(key)).pipe(
         s3,
-        Effect.map(({ ContentLength }) => ContentLength === totalBytes),
-        Effect.catchTag("NotFound", () => Effect.succeed(false)),
+        Effect.catchTag("NotFound", () => Effect.succeed(null)),
         Effect.mapError(storageFailure),
       );
-    const finish = Effect.fn("Assets.S3.finish")(
+    const completed = (key: string, totalBytes: number) =>
+      head(key).pipe(
+        Effect.map((object) => object?.ContentLength === totalBytes),
+      );
+    const finish = Effect.fn("FileStorage.S3.finish")(
       function* (
         key: string,
         UploadId: string,
@@ -110,7 +171,7 @@ export const makeS3Storage = (options: { readonly bucket?: string }) =>
               p.Size !== Math.min(partSize, totalBytes - i * partSize),
           )
         )
-          return yield* new AssetUploadInvalid({
+          return yield* new FilePartsInvalid({
             message: "Missing or incorrectly sized upload parts",
           });
         yield* S3.completeMultipartUpload({
@@ -130,11 +191,11 @@ export const makeS3Storage = (options: { readonly bucket?: string }) =>
             ),
           ),
           Effect.mapError((error) =>
-            error._tag === "AssetUploadInvalid" ? error : storageFailure(error),
+            error._tag === "FilePartsInvalid" ? error : storageFailure(error),
           ),
         ),
     );
-    return {
+    const signing = {
       finish,
       signPart: (
         key: string,
@@ -151,13 +212,32 @@ export const makeS3Storage = (options: { readonly bucket?: string }) =>
           Effect.map(({ url }) => ({ url })),
           Effect.mapError(storageFailure),
         ),
+      uploadUrl: (key: string, contentType: string, byteSize: number) =>
+        presignRequest(
+          S3.putObject,
+          { ...object(key), ContentType: contentType, ContentLength: byteSize },
+          { expiresIn: 900 },
+        ).pipe(
+          s3,
+          Effect.map(({ url }) => url),
+          Effect.mapError(storageFailure),
+        ),
+      downloadUrl: (key: string) =>
+        presignS3Url({
+          bucket,
+          key,
+          method: "GET",
+          expiresIn: 900,
+        }).pipe(s3, Effect.mapError(storageFailure)),
+    };
+    return {
+      signing,
       start: (key: string, ContentType: string) =>
         S3.createMultipartUpload({ ...object(key), ContentType }).pipe(
           s3,
           Effect.map(({ UploadId }) => UploadId),
-          Effect.filterOrFail(
-            (id) => !!id,
-            () => storageFailure("Missing upload ID"),
+          Effect.filterOrFail(Schema.is(Schema.NonEmptyString), () =>
+            storageFailure("Missing upload ID"),
           ),
           Effect.mapError(storageFailure),
         ),
@@ -169,12 +249,8 @@ export const makeS3Storage = (options: { readonly bucket?: string }) =>
           Effect.mapError(storageFailure),
         ),
       size: (key: string) =>
-        S3.headObject(object(key)).pipe(
-          s3,
-          Effect.map((r) => r.ContentLength),
-          Effect.mapError(storageFailure),
-        ),
-      part: Effect.fn("Assets.S3.part")(function* (
+        head(key).pipe(Effect.map((object) => object?.ContentLength)),
+      part: Effect.fn("FileStorage.S3.part")(function* (
         key: string,
         UploadId: string,
         PartNumber: number,
@@ -210,13 +286,6 @@ export const makeS3Storage = (options: { readonly bucket?: string }) =>
           yield* finish(key, UploadId, count, partSize, totalBytes);
       }),
       get,
-      read: (key: string, range?: Range) =>
-        get(key, range).pipe(
-          Effect.filterOrFail(
-            (body) => body !== null,
-            () => new AssetStorageError({ message: "File not found" }),
-          ),
-        ),
       remove: (key: string) =>
         S3.deleteObject(object(key)).pipe(
           s3,
@@ -224,12 +293,7 @@ export const makeS3Storage = (options: { readonly bucket?: string }) =>
           Effect.mapError(storageFailure),
         ),
       exists: (key: string) =>
-        S3.headObject(object(key)).pipe(
-          s3,
-          Effect.as(true),
-          Effect.catchTag("NotFound", () => Effect.succeed(false)),
-          Effect.mapError(storageFailure),
-        ),
+        head(key).pipe(Effect.map((object) => object !== null)),
       write: (key: string, bytes: Uint8Array, contentType: string) =>
         S3.putObject({
           ...object(key),
@@ -237,22 +301,5 @@ export const makeS3Storage = (options: { readonly bucket?: string }) =>
           ContentLength: bytes.byteLength,
           ContentType: contentType,
         }).pipe(s3, Effect.asVoid, Effect.mapError(storageFailure)),
-      uploadUrl: (key: string, contentType: string, byteSize: number) =>
-        presignRequest(
-          S3.putObject,
-          { ...object(key), ContentType: contentType, ContentLength: byteSize },
-          { expiresIn: 900 },
-        ).pipe(
-          s3,
-          Effect.map(({ url }) => url),
-          Effect.mapError(storageFailure),
-        ),
-      downloadUrl: (key: string) =>
-        presignS3Url({
-          bucket,
-          key,
-          method: "GET",
-          expiresIn: 900,
-        }).pipe(s3, Effect.mapError(storageFailure)),
-    };
+    } satisfies FileStore;
   });

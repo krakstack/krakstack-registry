@@ -7,6 +7,8 @@
   },
   "files": [
     "../../src/services/assets/index.ts",
+    "../../src/services/file-storage/r2.ts",
+    "../../src/services/file-storage/s3.ts",
     "../../src/services/assets/processing/docling/index.ts",
     "../../src/services/assets/processing/xberg/index.ts",
     "../../src/services/assets/scanning/clamav/index.ts",

@@ -2,6 +2,7 @@ import { MysqlClient } from "@effect/sql-mysql2";
 import { PgClient } from "@effect/sql-pg";
 import { SqliteClient } from "@effect/sql-sqlite-wasm";
 import { Assets } from "@krak-stack/registry/assets";
+import { S3FileStorage } from "@krak-stack/registry/file-storage/s3";
 import { testS3Config } from "./assets/test-s3";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { type Config, Effect, Layer, Redacted, Schema } from "effect";
@@ -39,7 +40,8 @@ export default {
         () => Layer.Layer<never, unknown>
       >
     )[dialect]();
-    const layer = Assets.layerS3(testS3Config).pipe(
+    const layer = Assets.layer().pipe(
+      Layer.provide(S3FileStorage.layer(testS3Config)),
       Layer.provideMerge(database),
     );
     return Effect.runPromise(

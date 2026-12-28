@@ -1,5 +1,5 @@
 import { PgClient } from "@effect/sql-pg";
-import { makeS3Storage } from "./s3.js";
+import { FileStorage } from "../file-storage/index.js";
 import { sqlNames } from "../testing";
 import { describe, expect, it } from "@effect/vitest";
 import { ClamAV, ClamAVError } from "../clamav";
@@ -18,7 +18,12 @@ import { FetchHttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
 import { SqlClient } from "effect/sql";
 import { WorkflowEngine } from "effect/workflow";
-import { Assets, AssetScanner, S3Credentials, S3Endpoint } from "./index.js";
+import { Assets, AssetScanner } from "./index.js";
+import {
+  S3FileStorage,
+  S3Credentials,
+  S3Endpoint,
+} from "../file-storage/s3.js";
 import { FinalizeAssetUploadV1 } from "./workflow.js";
 import { assetUploadScanWorkflowLayer } from "./workflows.js";
 import { ClamAVAssetScanner } from "./scanning/clamav/index.js";
@@ -31,7 +36,7 @@ const database = PgClient.layerConfig({
 });
 
 // Match R2.layerS3(): credentials and endpoint, without a Region layer.
-const s3Layer = Layer.mergeAll(
+const credentials = Layer.mergeAll(
   Layer.succeed(
     S3Credentials,
     Effect.succeed({
@@ -43,6 +48,9 @@ const s3Layer = Layer.mergeAll(
   ),
   Layer.succeed(S3Endpoint, Effect.succeed("https://storage.example.test")),
   FetchHttpClient.layer,
+);
+const s3Layer = S3FileStorage.layerWithCredentials({ bucket: "assets" }).pipe(
+  Layer.provide(credentials),
 );
 
 it.effect(
@@ -73,11 +81,15 @@ it.effect(
       { preconnect: () => {} },
     );
     return Effect.gen(function* () {
-      const store = yield* makeS3Storage({ bucket: "assets" });
+      const store = yield* FileStorage;
       for (const key of ["empty", "empty-stream", "missing-key"])
         expect(yield* store.get(key)).toBeNull();
+      expect(yield* store.size("empty")).toBeUndefined();
+      expect((yield* Effect.flip(store.size("denied")))._tag).toBe(
+        "FileStorageError",
+      );
       expect(yield* Effect.flip(store.get("denied"))).toMatchObject({
-        _tag: "AssetStorageError",
+        _tag: "FileStorageError",
       });
       expect(yield* Effect.flip(store.get("malformed"))).toMatchObject({
         cause: { _tag: "ParseError" },
@@ -103,7 +115,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
           createdBy: "owner",
         };
         const layer = (mode: "direct" | "presigned") =>
-          Assets.layer({ mode, bucket: "assets", maxUploadBytes: 1 }).pipe(
+          Assets.layer({ mode, maxUploadBytes: 1 }).pipe(
             Layer.provide(s3Layer),
           );
         const direct = yield* Assets.pipe(Effect.provide(layer("direct")));
@@ -247,8 +259,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
             return { _tag: "Clean" };
           }),
       });
-      const assetsLayer = Assets.layerWith({
-        bucket: "assets",
+      const assetsLayer = Assets.layer({
         processor: false,
         scanners: [verifySnapshot, ClamAVAssetScanner],
       }).pipe(
@@ -284,7 +295,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
       );
       const plainRuntime = assetUploadScanWorkflowLayer.pipe(
         Layer.provideMerge(
-          Assets.layer.pipe(
+          Assets.layer().pipe(
             Layer.provide(s3Layer),
             Layer.provideMerge(database),
           ),

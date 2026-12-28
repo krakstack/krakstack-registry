@@ -1,7 +1,12 @@
 import { D1Client } from "@effect/sql-d1";
 import { Assets, AssetScanner } from "@krak-stack/registry/assets";
+import {
+  R2FileStorage,
+  type R2Bucket,
+} from "@krak-stack/registry/file-storage/r2";
 import { assetUploadScanWorkflowLayer } from "@krak-stack/registry/assets/workflows";
 import { testS3Config } from "./test-s3";
+import { S3FileStorage } from "@krak-stack/registry/file-storage/s3";
 import { Effect, Layer, Stream } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import { WorkflowEngine } from "effect/workflow";
@@ -9,6 +14,7 @@ import { sqlNames } from "../testing";
 
 interface Bindings {
   DB: D1Client.D1ClientConfig["db"];
+  FILES?: R2Bucket;
 }
 
 // Exercise both upload paths with D1 and the published package entry point.
@@ -41,21 +47,28 @@ export default {
           ),
       }),
     );
-    const layer = Assets.layerS3(testS3Config, {
+    const options = {
       ...(request.headers.has("x-test-scan") ? { scanners: [scanner] } : {}),
-      mode:
-        signed ||
-        url.pathname === "/begin" ||
-        url.pathname === "/publish-signed"
-          ? "presigned"
-          : "direct",
       maxUploadBytes:
         url.pathname === "/begin" || url.pathname === "/publish-signed"
           ? 5
           : 5_000_000_000,
       partSize: 8 * 1024 * 1024,
-      sqliteTransactions: "atomic-batch",
-    }).pipe(Layer.provideMerge(client));
+      sqliteTransactions: "atomic-batch" as const,
+    };
+    const storage = env.FILES
+      ? R2FileStorage.layer(env.FILES)
+      : S3FileStorage.layer(testS3Config);
+    const layer = Assets.layer({
+      ...options,
+      mode: env.FILES
+        ? undefined
+        : signed ||
+            url.pathname === "/begin" ||
+            url.pathname === "/publish-signed"
+          ? "presigned"
+          : "direct",
+    }).pipe(Layer.provide(storage), Layer.provideMerge(client));
     const actor = { organizationId: "test", createdBy: "worker" };
     if (url.pathname.startsWith("/api/")) {
       const web = HttpRouter.toWebHandler(

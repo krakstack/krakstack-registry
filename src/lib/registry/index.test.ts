@@ -23,8 +23,7 @@ describe("getLayerDependencies", () => {
     expect(getRegistryItem("assets")).toBeUndefined();
     expect(getLayerDependencies("assets")).toEqual([
       "sql-client",
-      "s3-credentials",
-      "http-client",
+      "file-storage",
     ]);
     expect(getConditionalLayerDependencies("assets")).toContainEqual({
       dependency: "clamav",
