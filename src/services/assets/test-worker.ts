@@ -136,7 +136,14 @@ export default {
           return new Response(null, { status: 409 });
         const { url: download } = yield* assets.download({ ...actor, assetId });
         return new Response(download);
-      }).pipe(Effect.provide(layer)),
+      }).pipe(
+        Effect.provide(
+          assetUploadScanWorkflowLayer.pipe(
+            Layer.provideMerge(layer),
+            Layer.provideMerge(WorkflowEngine.layerMemory),
+          ),
+        ),
+      ),
     );
   },
 };

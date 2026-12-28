@@ -9,6 +9,7 @@ import {
 import { Assets } from "./index.js";
 import {
   CleanupAssetUploadV1,
+  ExpireAssetUploadV1,
   FinalizeAssetUploadV1,
   ProcessAssetDocumentV1,
   ProcessAssetDocumentV2,
@@ -173,9 +174,32 @@ const cleanupUploadLayer = CleanupAssetUploadV1.toLayer((key) =>
   }),
 );
 
-export const assetUploadScanWorkflowLayer = Layer.merge(
+const expireUploadLayer = ExpireAssetUploadV1.toLayer((key) =>
+  Effect.gen(function* () {
+    const assets = yield* Assets;
+    for (let attempt = 0; ; attempt++) {
+      yield* DurableClock.sleep({
+        name: `WaitForAssetExpiryV1-${attempt}`,
+        duration: attempt === 0 ? "24 hours" : "5 minutes",
+        inMemoryThreshold: 0,
+      });
+      const done = yield* Activity.make({
+        name: `ExpireAssetUploadIntentV1-${attempt}`,
+        success: Schema.Boolean,
+        execute: assets.expireUpload(key).pipe(
+          Effect.tapError(Effect.logWarning),
+          Effect.orElseSucceed(() => false),
+        ),
+      });
+      if (done) return;
+    }
+  }),
+);
+
+export const assetUploadScanWorkflowLayer = Layer.mergeAll(
   finalizeUploadLayer,
   cleanupUploadLayer,
+  expireUploadLayer,
 );
 
 /** Register the connected upload and document processing workflows for either Assets layer. */

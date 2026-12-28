@@ -141,8 +141,8 @@ formats before rollout.
 It does not register HTTP routes or depend on an authentication implementation.
 Provide `SqlClient` and `FileStorage` to build the
 service. Listing, downloading,
-and deleting files do not need a workflow engine. Operations that schedule
-document processing or submit or poll an upload scan use the host's Effect
+and deleting files do not need a workflow engine. Operations that begin uploads,
+schedule document processing or submit or poll an upload scan use the host's Effect
 `WorkflowEngine`. Assets registers workflows on that engine; it does not create
 its own.
 The SQL client must transform camel-case query names to snake case, snake-case
@@ -224,19 +224,18 @@ permissions. Configure storage to abort incomplete uploads after the intent
 lifetime as a fallback. Published files use `organizations/*/multipart/` too.
 Never configure blanket expiration on that prefix.
 
-Schedule this Effect in the host's cron handler for each organization, including
-idle tenants. Each run handles up to 16 expired intents. Run another batch when
-the result is 16, within the host's request limits.
+`beginUpload` schedules `ExpireAssetUploadV1` on the host's durable workflow
+engine. Register `assetUploadScanWorkflowLayer` or `assetWorkflowsLayer` before
+accepting uploads. No cron is required. The deadline is fixed at 24 hours from
+creation. Resuming an upload does not extend it. The workflow checks the
+database deadline, aborts incomplete uploads, deletes abandoned objects and
+preserves published files. It retries every five minutes if the deadline has
+not yet passed or cleanup fails.
 
-```ts
-const cleanup = Assets.use((assets) =>
-  assets.cleanupExpiredUploads({ organizationId }),
-);
-```
-
-Starting an upload also attempts one expired intent. Cleanup preserves published
-multipart objects, aborts incomplete uploads and deletes abandoned objects.
-Storage failures leave the intent available for the next run.
+Uploads started before the upgrade have no timer. Once they expire, call
+`assets.cleanupExpiredUploads({ organizationId })` for each organization,
+including idle ones, repeating while it returns 16. Starting an upload also
+attempts to clean up one expired intent.
 
 For the local 5 GB check, build the registry package and run
 `ASSETS_TEST_5GB=1 node node_modules/vitest/vitest.mjs run src/services/assets/workerd.test.ts`.

@@ -114,13 +114,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
           organizationId: crypto.randomUUID(),
           createdBy: "owner",
         };
-        const layer = (mode: "direct" | "presigned") =>
-          Assets.layer({ mode, maxUploadBytes: 1 }).pipe(
-            Layer.provide(s3Layer),
-          );
-        const direct = yield* Assets.pipe(Effect.provide(layer("direct")));
+        const direct = yield* Assets;
         const presigned = yield* Assets.pipe(
-          Effect.provide(layer("presigned")),
+          Effect.provide(
+            Assets.layer({ mode: "presigned", maxUploadBytes: 1 }).pipe(
+              Layer.provide(s3Layer),
+            ),
+          ),
         );
         const payload = {
           name: "a.txt",
@@ -165,7 +165,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
         expect(yield* Effect.flip(direct.putUpload(input))).toMatchObject({
           _tag: "AssetNotFound",
         });
-      }).pipe(Effect.scoped, Effect.provide(database)),
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          assetUploadScanWorkflowLayer.pipe(
+            Layer.provideMerge(
+              Assets.layer({ mode: "direct", maxUploadBytes: 1 }).pipe(
+                Layer.provide(s3Layer),
+              ),
+            ),
+            Layer.provideMerge(WorkflowEngine.layerMemory),
+            Layer.provideMerge(database),
+          ),
+        ),
+      ),
   );
   it.effect(
     "publishes the scanned snapshot once and preserves it after failed replacements",

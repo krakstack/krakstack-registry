@@ -69,7 +69,11 @@ import {
   AssetProcessingLimitsSchema,
   type AssetProcessor,
 } from "./processing/index.js";
-import { FinalizeAssetUploadV1, ProcessAssetDocumentV2 } from "./workflow.js";
+import {
+  ExpireAssetUploadV1,
+  FinalizeAssetUploadV1,
+  ProcessAssetDocumentV2,
+} from "./workflow.js";
 import { makeRetrieval } from "./retrieval.js";
 import { limitTextBytes } from "./text.js";
 import { migrateAssetsWith } from "./migrations/index.js";
@@ -386,7 +390,7 @@ const make = (
     // The host can schedule a bounded sweep even when no new uploads arrive.
     // Keep the intent until storage cleanup succeeds so failures are replayable.
     const sweepExpiredUploads = Effect.fn("Assets.cleanupExpiredUploads")(
-      function* (organizationId: string, limit: 1 | 16) {
+      function* (organizationId: string, limit: 1 | 16, target?: ScanKey) {
         const expired = SqlSchema.findAll({
           Request: Schema.Void,
           Result: Schema.Struct({
@@ -397,6 +401,7 @@ const make = (
           execute:
             () => sql`SELECT upload_token, actor_id AS created_by, payload FROM asset_upload_intents
           WHERE organization_id=${organizationId} AND expires_at <= ${databaseNow}
+          ${target ? sql`AND actor_id=${target.createdBy} AND upload_token=${target.uploadToken}` : sql``}
           ORDER BY expires_at, upload_token LIMIT ${limit} ${dialect.lock === "writer" ? sql`` : sql`FOR UPDATE`}`,
         })();
         // Wait for any publisher holding the intent lock, then release before storage I/O.
@@ -444,16 +449,22 @@ const make = (
         payload,
         stage: true,
       });
-      // Bound maintenance on the upload path. Idle tenants use the scheduled sweep.
+      // Also drain legacy intents created before expiry workflows were registered.
       yield* sweepExpiredUploads(organizationId, 1).pipe(
         Effect.timeout("2 seconds"),
         Effect.catch(() => Effect.logWarning("Expired asset cleanup deferred")),
       );
-      const key = multipartKey({
+      const scanKey = {
         organizationId,
         createdBy,
         uploadToken: upload.uploadToken,
+      };
+      // Schedule first so interruption after the insert cannot strand an intent.
+      yield* ExpireAssetUploadV1.execute(scanKey, {
+        discard: true,
+        detached: true,
       });
+      const key = multipartKey(scanKey);
       const multipartUploadId = upload.partSize
         ? yield* storage.start(key, payload.mimeType)
         : undefined;
@@ -1543,6 +1554,15 @@ const make = (
       rename,
       createUpload,
       cleanupExpiredUploads,
+      expireUpload: Effect.fn("Assets.expireUpload")(function* (key: ScanKey) {
+        if (yield* sweepExpiredUploads(key.organizationId, 1, key)) return true;
+        // The timer starts before the database assigns its deadline.
+        const remaining =
+          yield* sql`SELECT upload_token FROM asset_upload_intents
+          WHERE organization_id=${key.organizationId} AND actor_id=${key.createdBy}
+          AND upload_token=${key.uploadToken}`;
+        return remaining.length === 0;
+      }),
       beginUpload,
       putUpload,
       signPart,

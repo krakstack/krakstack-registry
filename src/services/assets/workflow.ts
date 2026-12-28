@@ -32,3 +32,8 @@ export const CleanupAssetUploadV1 = Workflow.make("CleanupAssetUploadV1", {
   payload: AssetUploadScanKey.fields,
   idempotencyKey: FinalizeAssetUploadV1.idempotencyKey,
 });
+
+export const ExpireAssetUploadV1 = Workflow.make("ExpireAssetUploadV1", {
+  payload: AssetUploadScanKey.fields,
+  idempotencyKey: FinalizeAssetUploadV1.idempotencyKey,
+});

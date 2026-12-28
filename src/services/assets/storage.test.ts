@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Layer, Stream } from "effect";
+import { Effect, Layer, Schedule, Stream } from "effect";
 import { Digest } from "effect/crypto";
 import { host, transformedDatabases } from "../test-databases";
 import { FetchHttpClient } from "effect/http";
@@ -11,6 +11,14 @@ import { AssetProcessing, AssetScanner, Assets } from "./index.js";
 import { Zip } from "effect/encoding";
 import { migrateAssets } from "./migrations/index.js";
 import { ProcessAssetDocumentV2 } from "./workflow.js";
+import { assetUploadScanWorkflowLayer } from "./workflows.js";
+import { TestClock } from "effect/testing";
+
+const withUploads = <Out, E, R>(layer: Layer.Layer<Out | Assets, E, R>) =>
+  assetUploadScanWorkflowLayer.pipe(
+    Layer.provideMerge(layer),
+    Layer.provideMerge(WorkflowEngine.layerMemory),
+  );
 
 const storage = S3FileStorage.layer(testS3Config);
 const payload = {
@@ -57,7 +65,9 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
         );
         expect(error._tag).toBe("AssetUploadInvalid");
       }).pipe(
-        Effect.provide(Assets.layer().pipe(Layer.provide([storage, database]))),
+        Effect.provide(
+          withUploads(Assets.layer().pipe(Layer.provide([storage, database]))),
+        ),
         Effect.provideService(FetchHttpClient.Fetch, makeTestS3().fetchS3),
       ),
     );
@@ -159,11 +169,86 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
           Assets.layer({ scanners: [scanner] }).pipe(
             Layer.provide(storage),
             Layer.provideMerge(database),
+            withUploads,
           ),
         ),
         Effect.provideService(FetchHttpClient.Fetch, fixture.fetchS3),
       );
     });
+
+    it.effect(
+      "expires abandoned uploads without another request and retries storage failures",
+      () => {
+        const fixture = makeTestS3();
+        return Effect.gen(function* () {
+          const assets = yield* Assets;
+          const sql = yield* SqlClient.SqlClient;
+          const { uploadToken, uploadUrl } = yield* assets.beginUpload({
+            ...actor,
+            payload,
+          });
+          yield* uploadFile(fixture, uploadUrl);
+          const key = new URL(uploadUrl).pathname;
+          expect(fixture.objects.has(key)).toBe(true);
+          // External databases can finish each query after adjust returns.
+          const waitForRetry = TestClock.testClockWith((clock) =>
+            clock.withLive(
+              Effect.sleep("5 millis").pipe(
+                Effect.repeat({
+                  until: () => {
+                    const { timestamp, sleeps } = clock.stateUnsafe();
+                    return sleeps.some(
+                      ([deadline]) => deadline === timestamp + 300_000,
+                    );
+                  },
+                }),
+                Effect.timeout("2 seconds"),
+              ),
+            ),
+          );
+          yield* TestClock.adjust("24 hours");
+          yield* waitForRetry;
+          expect(fixture.objects.has(key)).toBe(true);
+          // SQL uses the database clock, independently of the workflow clock.
+          const expired = sql.onDialect({
+            pg: () => sql`now()-interval '1 minute'`,
+            mysql: () => sql`0`,
+            sqlite: () => sql`0`,
+            mssql: () => sql`0`,
+            clickhouse: () => sql`0`,
+          });
+          yield* sql`UPDATE asset_upload_intents SET expires_at=${expired}
+          WHERE organization_id=${actor.organizationId} AND upload_token=${uploadToken}`;
+          fixture.failDelete.add(key);
+          yield* TestClock.adjust("5 minutes");
+          yield* waitForRetry;
+          expect(fixture.objects.has(key)).toBe(true);
+          fixture.failDelete.clear();
+          yield* TestClock.adjust("5 minutes");
+          yield* TestClock.withLive(
+            sql`SELECT upload_token FROM asset_upload_intents
+          WHERE organization_id=${actor.organizationId} AND upload_token=${uploadToken}`.pipe(
+              Effect.repeat({
+                until: (rows) => rows.length === 0,
+                schedule: Schedule.spaced("10 millis"),
+              }),
+              Effect.timeout("2 seconds"),
+            ),
+          );
+          expect(fixture.objects.has(key)).toBe(false);
+        }).pipe(
+          Effect.ensuring(cleanup),
+          Effect.provide(
+            Assets.layer().pipe(
+              Layer.provide(storage),
+              Layer.provideMerge(database),
+              withUploads,
+            ),
+          ),
+          Effect.provideService(FetchHttpClient.Fetch, fixture.fetchS3),
+        );
+      },
+    );
 
     it.effect(
       "retries expired multipart cleanup without deleting active or published files",
@@ -228,6 +313,7 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
             Assets.layer({ mode: "direct" }).pipe(
               Layer.provide(storage),
               Layer.provideMerge(database),
+              withUploads,
             ),
           ),
           Effect.provideService(FetchHttpClient.Fetch, fixture.fetchS3),
@@ -342,6 +428,7 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
             Assets.layer().pipe(
               Layer.provide(storage),
               Layer.provideMerge(database),
+              withUploads,
             ),
           ),
           Effect.provideService(FetchHttpClient.Fetch, fixture.fetchS3),
@@ -471,7 +558,10 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
         }).pipe(
           Effect.ensuring(cleanup),
           Effect.provide(
-            ProcessAssetDocumentV2.toLayer(() => Effect.void).pipe(
+            Layer.merge(
+              assetUploadScanWorkflowLayer,
+              ProcessAssetDocumentV2.toLayer(() => Effect.void),
+            ).pipe(
               Layer.provideMerge(
                 Assets.layer({ processor }).pipe(Layer.provide(storage)),
               ),

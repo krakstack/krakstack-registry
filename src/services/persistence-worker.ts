@@ -2,6 +2,8 @@ import { MysqlClient } from "@effect/sql-mysql2";
 import { PgClient } from "@effect/sql-pg";
 import { SqliteClient } from "@effect/sql-sqlite-wasm";
 import { Assets } from "@krak-stack/registry/assets";
+import { assetUploadScanWorkflowLayer } from "@krak-stack/registry/assets/workflows";
+import { WorkflowEngine } from "effect/workflow";
 import { S3FileStorage } from "@krak-stack/registry/file-storage/s3";
 import { testS3Config } from "./assets/test-s3";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
@@ -99,7 +101,13 @@ export default {
         });
       }).pipe(
         Effect.scoped,
-        Effect.provide(Layer.merge(layer, FetchHttpClient.layer)),
+        Effect.provide(
+          assetUploadScanWorkflowLayer.pipe(
+            Layer.provideMerge(layer),
+            Layer.provideMerge(WorkflowEngine.layerMemory),
+            Layer.merge(FetchHttpClient.layer),
+          ),
+        ),
       ),
     );
   },
