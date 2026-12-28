@@ -28,13 +28,10 @@ import { OtlpResource } from "effect/observability";
 import { BrowserCrypto } from "@effect/platform-browser";
 import { Otlp } from "./opentelemetry";
 import { OtlpEvents } from "./opentelemetry/events";
-import { FileStorage } from "@krak-stack/registry/file-storage";
-import { FileTransfers } from "@krak-stack/registry/file-transfers";
 import { SqlCapabilities } from "@krak-stack/registry/sql";
 import { runSqlMigrations } from "@krak-stack/registry/sql-migrations";
 
-// A standalone storage consumer has no Assets tables or provider credentials.
-const storageContract = Effect.gen(function* () {
+const migrationContract = Effect.gen(function* () {
   const sql = (yield* SqlClient.SqlClient).withoutTransforms();
   const db = yield* SqlCapabilities.make(sql);
   const table = `files_${crypto.randomUUID().slice(-12)}`;
@@ -47,31 +44,18 @@ const storageContract = Effect.gen(function* () {
       yield* sql`DROP TABLE IF EXISTS ${sql(ledger)}`;
     }).pipe(Effect.orDie),
   );
-  const options = { table, transferPath: "/files", bucketId: "reports" };
-  const store = yield* FileStorage;
-  const bound = yield* FileStorage.pipe(
-    Effect.provide(
-      FileStorage.layerBinding(
-        Effect.succeed({
-          get: (key) =>
-            store.get(key).pipe(Effect.map((body) => (body ? { body } : null))),
-          head: (key) =>
-            store.exists(key).pipe(Effect.map((found) => (found ? {} : null))),
-          put: (key, bytes) => store.put(key, bytes),
-          delete: (key) => store.remove(key),
-        }),
-      ),
-    ),
-  );
-  const transfers = yield* FileTransfers.make(options);
-  const replay = yield* runSqlMigrations(sql, db, ledger, [
+  const initial = [
     {
       id: 1,
-      name: "object_transfers",
-      statements: [sql`DELETE FROM ${sql(table)}`],
+      name: "initial",
+      statements: [
+        sql`CREATE TABLE IF NOT EXISTS ${sql(table)} (id INTEGER PRIMARY KEY)`,
+      ],
     },
-  ]);
-  if (replay.length) return yield* Effect.fail("Repeated transfer migration");
+  ];
+  yield* runSqlMigrations(sql, db, ledger, initial);
+  const replay = yield* runSqlMigrations(sql, db, ledger, initial);
+  if (replay.length) return yield* Effect.fail("Repeated migration");
   const renamed = yield* Effect.flip(
     runSqlMigrations(sql, db, ledger, [
       { id: 1, name: "renamed", statements: [] },
@@ -128,63 +112,7 @@ const storageContract = Effect.gen(function* () {
   );
   if (late._tag !== "MigrationError" || late.kind !== "BadState")
     return yield* Effect.fail("Out-of-order migration accepted");
-  const key = "original.txt";
-  const data = new TextEncoder().encode("hello");
-  yield* bound.put(key, data);
-  data.fill(0);
-  const file = {
-    objectKey: key,
-    mimeType: "text/plain",
-    byteSize: 5,
-    checksum:
-      "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
-  };
-  const url = yield* transfers.url("GET", file);
-  const request = new Request(new URL(url, "https://storage.example"));
-  const response = yield* transfers.handleTransfer(request);
-  if ((yield* Effect.promise(() => response.text())) !== "hello")
-    return yield* Effect.fail("Unexpected object contents");
-  const other = yield* FileTransfers.make({
-    ...options,
-    bucketId: "private",
-  });
-  const moved = yield* FileTransfers.make({
-    ...options,
-    transferPath: "/other",
-  });
-  if (
-    (yield* other.handleTransfer(request)).status !== 404 ||
-    (yield* moved.handleTransfer(
-      new Request(request.url.replace("/files?", "/other?")),
-    )).status !== 404
-  )
-    return yield* Effect.fail("Transfer escaped the issuing bucket or route");
-  yield* store.remove(key);
-  if ((yield* transfers.handleTransfer(request)).status !== 404)
-    return yield* Effect.fail("Deleted object still visible");
-  const upload = yield* transfers.url("PUT", file);
-  const put = () =>
-    new Request(new URL(upload, "https://storage.example"), {
-      method: "PUT",
-      body: "hello",
-      headers: { "content-type": "text/plain", "content-length": "5" },
-    });
-  const nested = yield* sql
-    .withTransaction(
-      transfers
-        .handleTransfer(put())
-        .pipe(Effect.flatMap((result) => Effect.fail(result.status))),
-    )
-    .pipe(Effect.flip);
-  if (nested !== 409 || (yield* store.exists(key)))
-    return yield* Effect.fail("Non-transactional write escaped rollback");
-  if (
-    (yield* other.handleTransfer(put())).status !== 404 ||
-    (yield* transfers.handleTransfer(put())).status !== 204 ||
-    (yield* transfers.handleTransfer(put())).status !== 404
-  )
-    return yield* Effect.fail("Expected exactly one authorized upload");
-}).pipe(Effect.provide(FileStorage.layerMemory));
+});
 
 // Shared by the two local hosts and the bundled workerd fixture.
 export const persistenceContract = Effect.gen(function* () {
@@ -198,7 +126,7 @@ export const persistenceContract = Effect.gen(function* () {
     mssql: () => Effect.die("Unsupported test database"),
     clickhouse: () => Effect.die("Unsupported test database"),
   });
-  yield* storageContract;
+  yield* migrationContract;
   yield* migrateWebhooks;
   yield* migrateWebhookReceiver;
   yield* migrateEvents;

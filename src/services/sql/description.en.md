@@ -1,5 +1,7 @@
 ## Description
 
+> **Do you need these adapters?** If your app targets one database engine, you can use Effect’s `SqlClient` directly. Choose these helpers when the same service needs to run on more than one of PostgreSQL, MySQL and SQLite.
+
 Provide an Effect `SqlClient` layer at startup. Choose `@effect/sql-pg` for PostgreSQL, `@effect/sql-mysql2` for MySQL, or a SQLite driver for your runtime. The helpers use the same connection pool and transaction context as your queries.
 
 ```ts

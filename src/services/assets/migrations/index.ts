@@ -10,6 +10,8 @@ import uploadFinalizationMigration from "./0005_upload_finalization.js";
 import assetOriginalNameMigration from "./0006_asset_original_name.js";
 import assetExtractionIdentityMigration from "./0007_asset_extraction_identity.js";
 import portableAssets from "./0008_portable_assets.js";
+import largeAssets from "./0009_large_assets.js";
+import multipartChecksums from "./0010_multipart_checksums.js";
 import { assetSql, assetDialect, type AssetSqlOptions } from "../sql.js";
 
 const legacy = {
@@ -25,13 +27,16 @@ const legacy = {
 // Keep one ordered source for both Effect Migrator and batch-only clients.
 const migrations = [
   { id: 8, name: "portable_assets", statements: portableAssets },
+  { id: 9, name: "large_assets", statements: largeAssets },
+  { id: 10, name: "multipart_checksums", statements: multipartChecksums },
 ];
 const shared = Object.fromEntries(
   migrations.map(({ id, name, statements }) => [
     `${id}_${name}`,
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      yield* sql.batch(statements(sql, yield* assetDialect(sql)));
+      const ddl = statements(sql, yield* assetDialect(sql));
+      if (ddl.length) yield* sql.batch(ddl);
     }),
   ]),
 );

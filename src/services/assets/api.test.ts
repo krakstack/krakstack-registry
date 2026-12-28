@@ -152,6 +152,8 @@ it.effect(
           HttpRouter.provideRequest(WorkflowEngine.layerMemory),
           HttpRouter.provideRequest(
             Layer.mock(Assets, {
+              uploadOptions: { maxUploadBytes: 1024 },
+              mode: "presigned",
               query: (query) => {
                 queries++;
                 expect(query).toEqual({
@@ -189,10 +191,14 @@ it.effect(
                   ? Effect.void
                   : Effect.fail(new AssetNotFound({ assetId }));
               },
-              downloadAttachment: ({ organizationId, assetId }) =>
+              openFile: ({ organizationId, assetId }) =>
                 organizationId === "org-a" && assetId === id
                   ? Effect.succeed({
                       name: "Résumé (2026).png",
+                      unsatisfiable: false as const,
+                      mimeType: "image/png",
+                      byteSize: 13,
+                      part: undefined,
                       body: new Blob(["asset content"]).stream(),
                     })
                   : Effect.fail(new AssetNotFound({ assetId })),

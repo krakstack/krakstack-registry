@@ -1,12 +1,9 @@
 import { MysqlClient } from "@effect/sql-mysql2";
 import { PgClient } from "@effect/sql-pg";
 import { SqliteClient } from "@effect/sql-sqlite-wasm";
-import {
-  Assets,
-  AssetStorage,
-  type AssetR2Bucket,
-} from "@krak-stack/registry/assets/bound";
-import { layerR2 } from "@krak-stack/registry/file-storage/r2";
+import { Assets } from "@krak-stack/registry/assets";
+import { testS3Config } from "./assets/test-s3";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { type Config, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
@@ -18,10 +15,7 @@ const Database = Schema.Literals(["pg", "mysql", "sqlite"]).annotate({
   identifier: "WorkerTestDatabase",
 });
 export default {
-  fetch(
-    request: Request,
-    env: { DATABASE: string; URL: string; BUCKET: AssetR2Bucket },
-  ) {
+  fetch(_request: Request, env: { DATABASE: string; URL: string }) {
     const dialect = Schema.decodeUnknownSync(Database)(env.DATABASE);
     const database: Layer.Layer<
       SqlClient.SqlClient,
@@ -45,14 +39,7 @@ export default {
         () => Layer.Layer<never, unknown>
       >
     )[dialect]();
-    // Exercise the same Effect operations a host binding supplies, backed by
-    // real worker storage. The separate D1 fixture tests the native stream API.
-    const files = AssetStorage.layerFromStorage({
-      bucketId: "worker-files",
-      transferPath: "/transfer",
-    }).pipe(Layer.provide(layerR2(env.BUCKET)));
-    const layer = Assets.layerWithStorage(AssetStorage).pipe(
-      Layer.provideMerge(files),
+    const layer = Assets.layerS3(testS3Config).pipe(
       Layer.provideMerge(database),
     );
     return Effect.runPromise(
@@ -65,7 +52,6 @@ export default {
         const sql = yield* SqlClient.SqlClient;
         yield* Effect.addFinalizer(() =>
           Effect.gen(function* () {
-            yield* sql`DELETE FROM asset_transfers WHERE object_key LIKE ${`scan-staging/organizations/${actor.organizationId}/%`}`;
             yield* sql`DELETE FROM asset_upload_intents WHERE organization_id=${actor.organizationId}`;
             yield* sql`DELETE FROM asset_upload_publications WHERE organization_id=${actor.organizationId}`;
             yield* sql`DELETE FROM assets WHERE organization_id=${actor.organizationId}`;
@@ -83,13 +69,10 @@ export default {
           ...actor,
           payload,
         });
-        const storage = yield* AssetStorage;
-        const upload = yield* storage.handleTransfer(
-          new Request(new URL(uploadUrl, request.url), {
-            method: "PUT",
-            body: "hello",
-            headers: { "content-type": "text/plain", "content-length": "5" },
-          }),
+        const upload = yield* HttpClient.execute(
+          HttpClientRequest.put(uploadUrl).pipe(
+            HttpClientRequest.bodyText("hello", "text/plain"),
+          ),
         );
         const publish = assets.validateAndPublishUpload(
           { ...actor, uploadToken },
@@ -106,13 +89,16 @@ export default {
           ...result,
           runtime: yield* runtimeContract,
           assets:
-            upload.status === 204 &&
+            upload.status === 200 &&
             published.status === "published" &&
             hidden.length === 0 &&
             replay.status === "published" &&
             (yield* assets.list(actor)).length === 0,
         });
-      }).pipe(Effect.scoped, Effect.provide(layer)),
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(Layer.merge(layer, FetchHttpClient.layer)),
+      ),
     );
   },
 };

@@ -1,6 +1,6 @@
 ## Description
 
-Stockez et servez des fichiers par organisation. Vous pouvez les analyser avant publication ou indexer les documents pour rechercher des passages. Choisissez S3 ou un compartiment R2 natif indépendamment de la base de données : PostgreSQL, MySQL 8.4 ou SQLite (y compris D1).
+Stockez et servez des fichiers par organisation. Vous pouvez les analyser avant publication ou indexer les documents pour rechercher des passages. Utilisez un stockage compatible S3, comme Cloudflare R2, avec PostgreSQL, MySQL 8.4 ou SQLite (y compris D1).
 
 L’exemple ci-dessus utilise ClamAV et Xberg. Installez `@xberg-io/xberg@1.0.14` pour l’indexation avec Xberg. Docling nécessite une instance Docling Serve et un client HTTP Effect. Le client navigateur et les composants n’ont pas besoin des dépendances serveur.
 
@@ -19,13 +19,41 @@ Passez les analyseurs et le moteur d’indexation à la même couche. Les deux o
 
 Fournissez un `SqlClient` Effect qui convertit les noms des requêtes en snake case et ceux des résultats en camel case. Utilisez `@effect/sql-pg`, `@effect/sql-mysql2`, `@effect/sql-sqlite-bun`, `@effect/sql-sqlite-node` ou `@effect/sql-d1`. Pour PostgreSQL, définissez `transformJson: false`. PostgreSQL prend en charge la recherche plein texte en français et en anglais. MySQL et SQLite recherchent le texte littéral dans les passages et les titres avec la fonction `lower()` de la base de données.
 
-`Assets.layerWith` utilise S3 et nécessite `@distilled.cloud/s3@1.0.0-rc.24`. Pour les compartiments liés, importez depuis `@krak-stack/registry/assets/bound`. Fournissez `AssetStorage.layer(bucket, { bucketId: "uploads", transferPath: "/asset-transfer" })` à `Assets.layerWithStorage(AssetStorage)`. Acheminez les requêtes GET et PUT vers `AssetStorage.use(files => files.handleTransfer(request))` hors transaction SQL. Attribuez un `bucketId` stable et unique à chaque compartiment. Cette configuration accepte `ReadWriteBucket` d’Alchemy sans identifiants S3. La couche charge les fichiers en mémoire pour les vérifier. Pour les flux R2 natifs, utilisez `makeR2Binding({ bucket: env.FILES, bucketId: "uploads", transferPath: "/asset-transfer" })` et ses membres `storage` et `handleTransfer`.
+Installez `@distilled.cloud/s3@1.0.0-rc.24` sur le serveur. `Assets.layerS3(config)` accepte `bucketName`, `region`, `accessKeyId`, `secretAccessKey` et, en option, `endpoint` et `sessionToken`. Cette couche fournit le client HTTP. Pour le renouvellement des clés, utilisez `Assets.layerWith` avec un fournisseur d’identifiants Effect.
 
-Pour partager le stockage avec d’autres services, fournissez `FileStorage.layerBucket(bucket)` ou `FileStorage.layerFileSystem({ directory: "./private/files" })` de `@krak-stack/registry/file-storage` à `AssetStorage.layerFromStorage({ bucketId: "uploads", transferPath: "/asset-transfer" })`. Utilisez `FileStorage.layerMemory` pour les tests isolés.
+Avec Alchemy sur Cloudflare Workers, récupérez les identifiants à l’exécution :
 
-Gardez le compartiment privé et masquez les URL de transfert dans les journaux. Elles expirent après 15 minutes. Recommencez le téléversement si la requête PUT échoue.
+```ts
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import { Assets } from "@krak-stack/registry/assets";
 
-Pour les pilotes SQLite qui proposent des lots atomiques sans transactions interactives, passez `{ sqliteTransactions: "atomic-batch" }` dans les options de la couche. Consultez l’[exemple de Worker](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#native-object-storage) pour D1 et R2.
+// À la configuration du Worker, avec le compartiment déclaré dans la pile :
+const credentials = yield* Cloudflare.R2.S3Credentials(Uploads, {
+  access: "read-write",
+});
+
+// Dans le gestionnaire de requêtes, avant de fournir la couche SQL :
+const assets = Assets.layerS3(yield* credentials);
+```
+
+### Choisir le mode de téléversement
+
+`maxUploadBytes` vaut 100 Mio par défaut. Les deux modes acceptent jusqu’à 5 Go. Au-delà de 100 Mio, chaque analyseur configuré doit implémenter `scanStream({ stream, byteSize })` et lire le fichier entier avant de renvoyer `Clean`. Vérifiez les limites de chaque analyseur avant de relever le plafond.
+
+```ts
+Assets.layer({ mode: "direct", maxUploadBytes: 5_000_000_000, partSize: 8 * 1024 * 1024 });
+```
+
+Passez les mêmes options en deuxième argument à `Assets.layerS3(config, options)`. Pour les PUT présignés, `Content-Length` doit correspondre à la taille déclarée. Le navigateur définit cet en-tête automatiquement lors de l’envoi d’un `File`.
+
+- `Assets.layer({ mode: "presigned" })` est le choix par défaut. Définissez `partSize` ou augmentez `maxUploadBytes` au-delà de 100 Mio pour activer le téléversement multipartie. Le navigateur demande une URL PUT présignée pour chaque partie. La route de finalisation assemble le fichier et vérifie son contenu en flux. Autorisez PUT depuis l’origine de votre application dans la configuration CORS du compartiment.
+- `Assets.layer({ mode: "direct" })` envoie les fichiers via l’API Assets authentifiée. Indiquez `partSize` en octets, entre 5 Mio (par défaut) et 16 Mio. Au-delà de cette taille, le client calcule les empreintes et envoie les parties une à une, avec deux nouvelles tentatives à intervalles croissants en cas d’échec temporaire. Le Worker vérifie chaque partie avec SHA-256 et demande à S3 de les assembler via Distilled. Les empreintes multiparties sont stockées sous la forme `sha256-parts-v1:<partSize>:<digest>`, où `digest` est le SHA-256 des empreintes hexadécimales minuscules concaténées.
+
+Planifiez `assets.cleanupExpiredUploads({ organizationId })` pour chaque organisation, même inactive. Chaque exécution traite jusqu’à 16 demandes expirées, conserve les objets publiés et reprend les suppressions qui ont échoué. Chaque nouveau téléversement tente aussi de nettoyer une demande expirée. Configurez le compartiment pour annuler les téléversements multiparties incomplets après 24 heures. N’appliquez aucune expiration globale au préfixe des objets multiparties.
+
+Avec des identifiants statiques, utilisez `Assets.layerS3(config, { mode: "direct" })`. Les deux modes utilisent la même configuration S3, le même client navigateur et le même workflow de finalisation. En mode direct, le PUT nécessite la session initiale sur la même origine. L’API Assets authentifiée diffuse les aperçus et accepte une plage d’octets par requête. Les fichiers SVG et les formats sans aperçu sont téléchargés en pièces jointes. En mode présigné, les aperçus redirigent vers des URL GET présignées. Dans les deux modes, `?download=1` renvoie une pièce jointe via l’API. Gardez le compartiment privé et excluez les identifiants et les URL signées des journaux. Les URL signées sont réutilisables pendant 15 minutes.
+
+Pour D1, passez `{ sqliteTransactions: "atomic-batch" }` en deuxième argument à `Assets.layerS3`. Consultez l’[exemple R2](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#cloudflare-r2).
 
 ### Monter l’API HTTP
 
@@ -86,7 +114,7 @@ Configurez le client SQL pour convertir les noms des requêtes en snake case et 
 
 Passez les couches d’analyse à `Assets.layerWith({ scanners: [...] })`. Chaque analyseur configuré doit renvoyer `Clean` avant la publication. L’[exemple d’utilisation](#utilisation) utilise le [client ClamAV](/docs/clamav) et enregistre les deux workflows avec `assetWorkflowsLayer`. Pour appeler directement le service avec l’analyse activée :
 
-1. Appelez `createUpload({ organizationId, payload })`, puis envoyez le fichier par PUT à l'URL retournée. Gardez le compartiment privé.
+1. Appelez `beginUpload({ organizationId, createdBy, payload })`, puis envoyez le fichier par PUT à l’URL retournée avec le type de contenu indiqué.
 2. Après le succès du PUT, appelez `queueUploadScan({ organizationId, createdBy, payload })` avec les données de finalisation, dont `uploadToken`. Assets vérifie que l'objet en quarantaine existe avant de lancer `FinalizeAssetUploadV1`. Le worker vérifie sa taille réelle et son empreinte avant l'analyse. Une nouvelle tentative à l'identique rejoint le même workflow ; utilisez un nouveau jeton si les données changent.
 3. Une fois la demande acceptée, interrogez `getUploadScan({ organizationId, createdBy, uploadToken })` avec le même acteur authentifié. Le moteur ne renvoie aucun résultat tant que le workflow n'est pas terminé ou si le jeton est inconnu : dans les deux cas, l'état est `pending`, sans identifiant de fichier. Affichez l'état d'analyse séparément de la progression du téléversement et de l'extraction.
 
@@ -100,7 +128,7 @@ Passez les couches d’analyse à `Assets.layerWith({ scanners: [...] })`. Chaqu
 
 Le worker vérifie la taille et l'empreinte SHA-256, analyse ces octets et n'écrit que ces mêmes octets sous une clé contrôlée par le serveur. La clé `scan-staging/`, accessible en écriture depuis le navigateur, n'est jamais utilisée pour le téléchargement ni l'extraction. Le workflow supprime l'objet temporaire à la fin du traitement, y compris si le fichier est rejeté ou si toutes les tentatives ont échoué. Appliquez une règle d'expiration **à ce préfixe uniquement** (sept jours, par exemple) pour supprimer les fichiers abandonnés, ceux dont la suppression a échoué et ceux mis en ligne avec une URL de téléversement encore valide. En cas de remplacement, le fichier existant reste en service jusqu'à la publication du nouveau.
 
-La couche avec analyse refuse `completeUpload`. En cas de panne, ne revenez pas au parcours sans analyse : suspendez les téléversements si nécessaire. Les fichiers existants ne sont pas réanalysés. Avant le déploiement, vérifiez les formats acceptés et la limite de 100 Mio avec le démon qui sera utilisé, puis confirmez qu'une panne laisse les fichiers privés.
+La couche avec analyse refuse `completeUpload`. En cas de panne, suspendez les téléversements. Les fichiers existants ne sont pas réanalysés. Avant le déploiement, vérifiez les formats acceptés et la limite configurée avec le démon qui sera utilisé, puis confirmez qu'une panne laisse les fichiers privés.
 
 ## Migrations et suppression sécurisée
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Stream } from "effect";
 import { AssetScanner, AssetScanError, combineAssetScanners } from "./index.js";
 
 const input = { bytes: Uint8Array.of(1) };
@@ -13,6 +13,29 @@ const offline = new AssetScanError({ message: "Scanner unavailable" });
 const unavailable = AssetScanner.of({ scan: () => Effect.fail(offline) });
 
 describe("Asset scanner composition", () => {
+  it.effect("requires every clean verdict to cover the entire stream", () =>
+    Effect.gen(function* () {
+      const early = AssetScanner.of({
+        ...clean,
+        scanStream: () => Effect.succeed({ _tag: "Clean" }),
+      });
+      const full = AssetScanner.of({
+        ...clean,
+        scanStream: ({ stream }) =>
+          Stream.runDrain(stream).pipe(Effect.as({ _tag: "Clean" as const })),
+      });
+      const input = { byteSize: 1, stream: Stream.succeed(Uint8Array.of(1)) };
+      const all = combineAssetScanners([full, full]);
+      const partial = combineAssetScanners([full, early]);
+      expect(combineAssetScanners([full, clean]).scanStream).toBeUndefined();
+      if (!all.scanStream || !partial.scanStream)
+        return yield* Effect.die("Streaming capability lost");
+      expect(yield* all.scanStream(input)).toEqual({ _tag: "Clean" });
+      expect(yield* Effect.flip(partial.scanStream(input))).toMatchObject({
+        _tag: "AssetScanError",
+      });
+    }),
+  );
   it.effect("fails closed when a scanner returns an invalid verdict", () =>
     Effect.gen(function* () {
       const invalid = AssetScanner.of({

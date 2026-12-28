@@ -1,4 +1,12 @@
-import { Config, Context, Effect, Layer, Schema, Semaphore } from "effect";
+import {
+  Config,
+  Context,
+  Effect,
+  Layer,
+  Schema,
+  Semaphore,
+  Stream,
+} from "effect";
 import { Socket } from "effect/socket";
 
 export type ClamAVVerdict =
@@ -6,17 +14,17 @@ export type ClamAVVerdict =
   | { readonly _tag: "Detected"; readonly signature: string }
   | { readonly _tag: "Unscannable" };
 
-export class ClamAVError extends Schema.TaggedError<ClamAVError>()(
-  "ClamAVError",
-  {
-    reason: Schema.Literals([
-      "Unavailable",
-      "Timeout",
-      "InvalidReply",
-      "ScanFailed",
-    ]),
-  },
-) {}
+export class ClamAVError extends Schema.TaggedError<
+  ClamAVError,
+  { readonly brand: unique symbol }
+>()("ClamAVError", {
+  reason: Schema.Literals([
+    "Unavailable",
+    "Timeout",
+    "InvalidReply",
+    "ScanFailed",
+  ]),
+}) {}
 
 type Endpoint = { readonly host: string; readonly port: number };
 export class ClamAVTransport extends Context.Service<
@@ -24,30 +32,55 @@ export class ClamAVTransport extends Context.Service<
   (endpoint: Endpoint) => Effect.Effect<Socket.Socket, Socket.SocketError>
 >()("krak-stack/ClamAVTransport") {}
 
-const maxBytes = 100 * 1024 * 1024;
+const defaultMaxBytes = 100 * 1024 * 1024;
+const ScanLimit = Schema.Int.check(
+  Schema.isBetween({ minimum: 1, maximum: 5_000_000_000 }),
+).annotate({ identifier: "ClamAVScanLimit" });
+const ScanTimeout = Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+  identifier: "ClamAVScanTimeoutSeconds",
+});
+type Options = Endpoint & {
+  readonly maxScanBytes?: number;
+  readonly timeoutSeconds?: number;
+};
+type ScanInput = {
+  readonly stream: Stream.Stream<Uint8Array, ClamAVError>;
+  readonly byteSize: number;
+};
 
 const request = (
   connect: ClamAVTransport["Service"],
   endpoint: Endpoint,
-  bytes?: Uint8Array,
+  input?: ScanInput,
+  timeoutSeconds = 60,
 ) =>
   Effect.gen(function* () {
     const socket = yield* connect(endpoint);
     const pull = yield* Socket.readerBytes(socket);
     const writer = yield* socket.writer;
 
-    let sent = bytes === undefined;
+    let sent = input === undefined;
     const send = Effect.gen(function* () {
-      if (bytes === undefined) return yield* writer.write("zPING\0");
+      if (!input) return yield* writer.write("zPING\0");
       yield* writer.write("zINSTREAM\0");
-      for (let offset = 0; offset < bytes.length;) {
-        const size = Math.min(64 * 1024, bytes.length - offset);
-        const frame = new Uint8Array(4 + size);
-        new DataView(frame.buffer).setUint32(0, size);
-        frame.set(bytes.subarray(offset, offset + size), 4);
-        yield* writer.write(frame);
-        offset += size;
-      }
+      let total = 0;
+      yield* Stream.runForEach(input.stream, (bytes) =>
+        Effect.gen(function* () {
+          total += bytes.length;
+          if (total > input.byteSize)
+            return yield* new ClamAVError({ reason: "ScanFailed" });
+          for (let offset = 0; offset < bytes.length;) {
+            const size = Math.min(64 * 1024, bytes.length - offset);
+            const frame = new Uint8Array(4 + size);
+            new DataView(frame.buffer).setUint32(0, size);
+            frame.set(bytes.subarray(offset, offset + size), 4);
+            yield* writer.write(frame);
+            offset += size;
+          }
+        }),
+      );
+      if (total !== input.byteSize)
+        return yield* new ClamAVError({ reason: "ScanFailed" });
       sent = true;
       yield* writer.write(new Uint8Array(4));
     });
@@ -64,11 +97,7 @@ const request = (
         }
       }
     }).pipe(
-      Effect.catchTag("SocketError", (error) =>
-        error.reason._tag === "SocketCloseError"
-          ? Effect.void
-          : Effect.fail(error),
-      ),
+      Effect.catchReason("SocketError", "SocketCloseError", () => Effect.void),
     );
     // Send and receive concurrently: clamd may reject an upload before it ends.
     yield* Effect.raceFirst(read, send.pipe(Effect.andThen(Effect.never)));
@@ -87,21 +116,27 @@ const request = (
       Effect.fail(new ClamAVError({ reason: "Unavailable" })),
     ),
     Effect.timeoutOrElse({
-      duration: "60 seconds",
+      duration: `${timeoutSeconds} seconds`,
       orElse: () => Effect.fail(new ClamAVError({ reason: "Timeout" })),
     }),
   );
 
+// Keep the published ping() method compatible with existing hosts.
+// oxlint-disable-next-line effecttsgo/lazy-effect
 export class ClamAV extends Context.Service<
   ClamAV,
   {
     readonly scan: (input: {
       readonly bytes: Uint8Array;
     }) => Effect.Effect<ClamAVVerdict, ClamAVError>;
+    readonly scanStream?: (
+      input: ScanInput,
+    ) => Effect.Effect<ClamAVVerdict, ClamAVError>;
+    readonly maxScanBytes?: number;
     readonly ping: () => Effect.Effect<void, ClamAVError>;
   }
 >()("krak-stack/ClamAV") {
-  static readonly layerWith = (endpoint: Endpoint) =>
+  static readonly layerWith = (endpoint: Options) =>
     Layer.effect(this, ClamAV.make(endpoint));
 
   static readonly layer = Layer.effect(
@@ -111,26 +146,41 @@ export class ClamAV extends Context.Service<
       const port = yield* Config.Port("CLAMAV_PORT").pipe(
         Config.withDefault(3310),
       );
-      return yield* ClamAV.make({ host, port });
+      const maxScanBytes = yield* Config.schema(
+        ScanLimit,
+        "CLAMAV_MAX_SCAN_BYTES",
+      ).pipe(Config.withDefault(defaultMaxBytes));
+      const timeoutSeconds = yield* Config.schema(
+        ScanTimeout,
+        "CLAMAV_TIMEOUT_SECONDS",
+      ).pipe(Config.withDefault(60));
+      return yield* ClamAV.make({ host, port, maxScanBytes, timeoutSeconds });
     }),
   );
 
   static readonly layerTest = (service: ClamAV["Service"]) =>
     Layer.succeed(this, service);
 
-  private static readonly make = (endpoint: Endpoint) =>
+  private static readonly make = ({
+    maxScanBytes = defaultMaxBytes,
+    timeoutSeconds = 60,
+    ...endpoint
+  }: Options) =>
     Effect.gen(function* () {
+      yield* Schema.decodeEffect(ScanLimit)(maxScanBytes);
+      yield* Schema.decodeEffect(ScanTimeout)(timeoutSeconds);
       const connect = yield* ClamAVTransport;
       const semaphore = yield* Semaphore.make(2);
-      const scan = Effect.fn("ClamAV.scan")(function* ({
-        bytes,
-      }: {
-        readonly bytes: Uint8Array;
-      }) {
-        if (bytes.length === 0 || bytes.length > maxBytes)
+      const scanStream = Effect.fn("ClamAV.scanStream")(function* (
+        input: ScanInput,
+      ) {
+        if (
+          !Schema.is(ScanLimit)(input.byteSize) ||
+          input.byteSize > maxScanBytes
+        )
           return { _tag: "Unscannable" } as const;
         const line = yield* semaphore.withPermit(
-          request(connect, endpoint, bytes),
+          request(connect, endpoint, input, timeoutSeconds),
         );
         if (line === "stream: OK") return { _tag: "Clean" } as const;
         if (/^INSTREAM size limit exceeded\.? ERROR$/.test(line))
@@ -154,6 +204,8 @@ export class ClamAV extends Context.Service<
           return yield* new ClamAVError({ reason: "InvalidReply" });
         }
       });
-      return { scan, ping };
+      const scan = ({ bytes }: { readonly bytes: Uint8Array }) =>
+        scanStream({ stream: Stream.succeed(bytes), byteSize: bytes.length });
+      return { scan, scanStream, maxScanBytes, ping };
     });
 }

@@ -88,9 +88,7 @@ Follow the [multi-platform component style guide](docs/multi-platform-component-
 
 ### Runtime Portability
 
-- Use `FileStorage` from `@krak-stack/registry/file-storage` for private files. Supply `FileStorage.layerFileSystem({ directory })` with Effect `FileSystem` and `Path` for a private persistent directory, `FileStorage.layerBucket` for bound Effect clients, `layerS3` from `/file-storage/s3`, `layerR2` from `/file-storage/r2`, or `FileStorage.layerMemory` in tests. Keep credentials, runtime bindings and optional provider dependencies in the host.
-- Use `FileStorage.layerBinding` for an Effect that acquires a bucket, including Alchemy. Use `@krak-stack/registry/assets/bound` for Assets without the S3 peer.
-- Use `FileTransfers` from `@krak-stack/registry/file-transfers` when a private store needs expiring HTTP URLs. Give each directory or bucket a stable unique `bucketId`, transfer table and route. Run PUT handlers outside SQL transactions. Authorize access and choose file keys in the owning service before issuing URLs. Preserve provider-native streaming when supported.
+- Use `Assets.layerS3(config)` for static S3-compatible credentials or `Assets.layer` with host-provided Effect services for rotating credentials. Keep credentials server-side and buckets private. Use `mode: "presigned"` (default) for browser PUTs to S3 or `mode: "direct"` for authenticated PUTs through Assets. Both use Distilled S3.
 - Every service must run on Bun, Node.js, and workerd. Select runtime adapters at the composition root using Effect layers. Prefer capabilities (for example, atomic SQL batches) over checks for a vendor, driver name, or global. Keep runtime-specific imports out of shared entry points.
 - When a runtime choice is necessary, define the supported runtimes as a closed union and use `Match.exhaustive` or `satisfies Record<Runtime, ...>` for adapter and test selection. Reject unknown runtimes explicitly. Do not assume a non-Bun process is Node.js.
 

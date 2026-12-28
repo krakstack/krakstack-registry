@@ -1,3 +1,4 @@
+import { makeTestS3 } from "./assets/test-s3";
 import { expect, it } from "@effect/vitest";
 import { databases, host } from "./test-databases";
 
@@ -48,7 +49,8 @@ for (const { name, enabled, dialect, url } of databases) {
   it.skipIf(host === "bun" || !enabled)(
     `packaged services in workerd with ${name}`,
     async () => {
-      const { Miniflare } = await import("miniflare");
+      const { Miniflare, Response: WorkerResponse } = await import("miniflare");
+      const fixture = makeTestS3();
       const worker = new Miniflare({
         modules: [
           {
@@ -64,7 +66,17 @@ for (const { name, enabled, dialect, url } of databases) {
         compatibilityDate: "2026-07-01",
         compatibilityFlags: ["nodejs_compat"],
         bindings: { DATABASE: dialect, URL: url },
-        r2Buckets: ["BUCKET"],
+        outboundService: async (request) => {
+          const response = await fixture.fetchS3(request.url, {
+            method: request.method,
+            headers: [...request.headers],
+            body: request.body ? await request.arrayBuffer() : undefined,
+          });
+          return new WorkerResponse(
+            response.body ? await response.arrayBuffer() : null,
+            { status: response.status },
+          );
+        },
       });
       try {
         const response = await worker.dispatchFetch(

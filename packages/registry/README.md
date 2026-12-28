@@ -14,25 +14,15 @@ The bare package import exposes only `registryVersion`. To measure browser bundl
 size, bundle the subpaths your app imports; the root entry does not load components
 or services.
 
-## File storage and SQL
+## SQL
 
-Use [FileStorage](https://krakstack.net/docs/file-storage) independently of
-Assets and SQL. Import `FileStorage` from `@krak-stack/registry/file-storage`.
-For local files, provide Effect's `FileSystem` and `Path` to
-`FileStorage.layerFileSystem({ directory: "./private/files" })`.
-Use `layerBinding` for an Effect that acquires a bucket, `layerBucket` for an
-existing Effect client, or `layerMemory` for tests. Native R2 and S3 adapters
-are available at `/file-storage/r2` and `/file-storage/s3`.
+Use Effect’s `SqlClient` directly for a single database engine. The
+[SQL guide](https://krakstack.net/docs/sql) covers `/sql` and `/sql-migrations`
+for services that support multiple engines.
 
-Add `/file-transfers` for expiring URLs. Provide a stable unique `bucketId`
-and handle PUT requests outside SQL transactions. The [SQL guide](https://krakstack.net/docs/sql)
-covers `/sql` and `/sql-migrations`, including atomic SQLite batches and MySQL locks.
-
-En français : utilisez `FileStorage` sans Assets ni SQL. Pour le stockage local,
-fournissez `FileSystem` et `Path` à `FileStorage.layerFileSystem({ directory: "./private/files" })`. `layerBinding` acquiert
-un compartiment via Effect, `layerBucket` accepte un client existant et `layerMemory`
-sert aux tests. Pour les URL temporaires, ajoutez `/file-transfers`, choisissez
-un `bucketId` stable et unique et traitez les requêtes PUT hors transaction SQL.
+Pour un seul moteur, utilisez directement `SqlClient` d’Effect. Le
+[guide SQL](https://krakstack.net/fr/docs/sql) présente `/sql` et `/sql-migrations`
+pour les services compatibles avec plusieurs moteurs.
 
 ## Assets
 
@@ -42,8 +32,14 @@ the same subpaths. For example, the typed client is at
 `@krak-stack/registry/assets/client`, and the table is at
 `@krak-stack/registry/assets/asset-table/react` or `/html`.
 
-Choose an Effect driver for PostgreSQL, MySQL or SQLite. For a bound bucket,
-import `Assets` and `AssetStorage` from `@krak-stack/registry/assets/bound`.
+Choose an Effect driver for PostgreSQL, MySQL or SQLite. For presigned
+uploads and previews, pass static S3 credentials or the resolved value of
+Alchemy’s `Cloudflare.R2.S3Credentials` to `Assets.layerS3(config)`.
+Use `Assets.layer({ mode: "direct" })` or `Assets.layerS3(config, { mode: "direct" })`
+to upload and stream previews through the authenticated Assets API with the same S3 configuration.
+Set `partSize` to 5–16 MiB in bytes (default 5 MiB). Both modes accept
+`maxUploadBytes` up to 5,000,000,000 (default 100 MiB). Above 100 MiB, all
+configured scanners must support `scanStream` and the selected size.
 For the default PostgreSQL and S3 setup, install:
 
 ```sh
@@ -57,8 +53,14 @@ Browser clients and UI components do not need these server peers.
 
 En français : remplacez `@krak-stack/assets` par `@krak-stack/registry/assets`
 dans vos imports. Choisissez un pilote Effect pour PostgreSQL, MySQL ou SQLite.
-Pour un compartiment lié, importez `Assets` et `AssetStorage` depuis
-`@krak-stack/registry/assets/bound` sans installer le SDK S3. Utilisez
+Pour les URL présignées, passez les identifiants S3 ou la valeur résolue de
+`Cloudflare.R2.S3Credentials` d’Alchemy à `Assets.layerS3(config)`. Avec la même
+configuration S3, utilisez `Assets.layer({ mode: "direct" })` ou
+`Assets.layerS3(config, { mode: "direct" })` pour téléverser les fichiers et diffuser les aperçus via
+l’API Assets authentifiée. Indiquez `partSize` en octets entre 5 et 16 Mio
+(5 Mio par défaut). Dans les deux modes, `maxUploadBytes` accepte jusqu’à
+5 000 000 000 octets (100 Mio par défaut). Au-delà de 100 Mio, tous les
+analyseurs configurés doivent accepter `scanStream` et la taille choisie. Utilisez
 `Assets.layer` pour le stockage sans indexation. Installez Xberg uniquement
 si vous utilisez le traitement Xberg. Le client navigateur et les composants
 n’ont pas besoin de ces dépendances serveur.

@@ -19,6 +19,6 @@ In production, provide the layer once to your server or worker runtime so calls 
 | `Unscannable` | The input is empty or over the client limit, or the daemon reported a recognized size, scan limit, or encryption condition. Keep the file private. |
 | `ClamAVError` | The scan did not return a usable verdict. Reasons: `Unavailable`, `Timeout`, `InvalidReply`, or `ScanFailed`. Never treat an error as `Clean`. |
 
-The client accepts **1 byte to 100 MiB**, with two concurrent scans per live layer and a 60-second deadline per socket request. The daemon may enforce stricter limits. `ping()` checks that the daemon responds; it does not verify signature freshness or scan coverage.
+The client defaults to **100 MiB**, two concurrent scans per layer and a 60-second scan deadline. Configure `ClamAV.layerWith({ host, port, maxScanBytes, timeoutSeconds })` or set `CLAMAV_MAX_SCAN_BYTES` and `CLAMAV_TIMEOUT_SECONDS`. The built-in `scanStream({ stream, byteSize })` sends one INSTREAM request in frames of up to 64 KiB and checks the byte count. The daemon and engine can impose stricter limits. Check `StreamMaxLength`, `MaxFileSize` and `MaxScanSize`, enable alerts on exceeded limits and verify actual scan coverage before increasing the limit. `ping()` checks connectivity only.
 
 The client does not quarantine, retry, delete, or publish files. Keep files private until your policy allows release, and release only the exact bytes that were scanned. For presigned uploads and durable retries, use the [Assets scan workflow](/docs/assets#scan-uploads-before-publication).

@@ -148,7 +148,9 @@ test("applies styles and the saved theme without client hydration", async ({
   await page.goto("/en/docs/markdown");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect(page.locator("body")).toHaveCSS("font-family", /Geist/);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Markdown", exact: true }),
+  ).toBeVisible();
 });
 
 test("server-renders the homepage logo and previews, then hydrates the previews in place", async ({

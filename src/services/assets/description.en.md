@@ -1,6 +1,6 @@
 ## Description
 
-Store and serve organization-scoped files. Add malware scanning before publication or index documents for passage search. Choose S3 or a native R2 bucket independently of PostgreSQL, MySQL 8.4 or SQLite (including D1).
+Store and serve organization-scoped files. Add malware scanning before publication or index documents for passage search. Use S3-compatible storage, including Cloudflare R2, with PostgreSQL, MySQL 8.4 or SQLite (including D1).
 
 The example above uses ClamAV and Xberg. Install `@xberg-io/xberg@1.0.14` for Xberg indexing. Docling needs a running Docling Serve instance and an Effect HTTP client. Browser clients and UI components do not need the server dependencies.
 
@@ -19,13 +19,41 @@ Pass scanners and a processor to the same layer. Both are optional.
 
 Provide an Effect `SqlClient` with snake-case query names and camel-case result names. Use `@effect/sql-pg`, `@effect/sql-mysql2`, `@effect/sql-sqlite-bun`, `@effect/sql-sqlite-node` or `@effect/sql-d1`. Set `transformJson: false` on PostgreSQL. PostgreSQL supports English and French full-text search. MySQL and SQLite match literal text in passages and headings using the database’s `lower()` function.
 
-`Assets.layerWith` uses S3 and requires `@distilled.cloud/s3@1.0.0-rc.24`. For bound buckets, import from `@krak-stack/registry/assets/bound`. Provide `AssetStorage.layer(bucket, { bucketId: "uploads", transferPath: "/asset-transfer" })` to `Assets.layerWithStorage(AssetStorage)`. Route GET and PUT to `AssetStorage.use(files => files.handleTransfer(request))` outside SQL transactions. Use a stable unique `bucketId` per bucket. This works with Alchemy’s `ReadWriteBucket` without S3 credentials. The layer buffers uploads for verification. For raw R2 streams, use `makeR2Binding({ bucket: env.FILES, bucketId: "uploads", transferPath: "/asset-transfer" })` and its `storage` and `handleTransfer` members.
+Install `@distilled.cloud/s3@1.0.0-rc.24` on the server. `Assets.layerS3(config)` accepts `bucketName`, `region`, `accessKeyId`, `secretAccessKey` and optional `endpoint` and `sessionToken`. It provides the HTTP client. Use `Assets.layerWith` with an Effect credential provider for rotating keys.
 
-To share storage with other services, provide `FileStorage.layerBucket(bucket)` or `FileStorage.layerFileSystem({ directory: "./private/files" })` from `@krak-stack/registry/file-storage` to `AssetStorage.layerFromStorage({ bucketId: "uploads", transferPath: "/asset-transfer" })`. Use `FileStorage.layerMemory` for isolated tests.
+For Alchemy on Cloudflare Workers, resolve the credentials at runtime:
 
-Keep the bucket private and redact transfer URLs from logs. URLs expire after 15 minutes. Start a new upload after a failed PUT.
+```ts
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import { Assets } from "@krak-stack/registry/assets";
 
-For SQLite drivers with atomic batches and no interactive transactions, pass `{ sqliteTransactions: "atomic-batch" }` as the layer options. See the [Worker example](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#native-object-storage) for D1 and R2.
+// During Worker setup, using the bucket declared in your stack:
+const credentials = yield* Cloudflare.R2.S3Credentials(Uploads, {
+  access: "read-write",
+});
+
+// Inside the runtime handler, before providing the database layer:
+const assets = Assets.layerS3(yield* credentials);
+```
+
+### Choose an upload mode
+
+`maxUploadBytes` defaults to 100 MiB. Both modes support up to 5 GB. Above 100 MiB, every configured scanner must implement `scanStream({ stream, byteSize })` and consume the complete file before returning `Clean`. Check each scanner’s own limits before raising the upload limit.
+
+```ts
+Assets.layer({ mode: "direct", maxUploadBytes: 5_000_000_000, partSize: 8 * 1024 * 1024 });
+```
+
+Pass the same options as the second argument to `Assets.layerS3(config, options)`. Presigned PUTs require the exact declared `Content-Length`. Browsers set it automatically when sending a `File`.
+
+- `Assets.layer({ mode: "presigned" })` is the default. Set `partSize` or raise `maxUploadBytes` above 100 MiB to enable multipart. The browser requests a signed PUT URL for each part. The completion route assembles the file and verifies its contents as a stream. Allow PUT from your browser origin in the bucket’s CORS policy.
+- `Assets.layer({ mode: "direct" })` sends files through the authenticated Assets API. Set `partSize` in bytes from 5 MiB (default) to 16 MiB. For larger files, the client hashes and sends parts sequentially, retrying transient failures twice with exponential backoff. The Worker verifies each part with SHA-256 and uses Distilled to assemble it in S3. Multipart checksums are stored as `sha256-parts-v1:<partSize>:<digest>`, where the digest is SHA-256 of the concatenated lowercase hex part digests.
+
+Schedule `assets.cleanupExpiredUploads({ organizationId })` for each organization, including idle ones. It handles up to 16 expired intents per run, preserves published objects and retries failed deletions on the next run. Each upload also attempts one cleanup. Configure your bucket to abort incomplete multipart uploads after 24 hours. Never expire the whole multipart object prefix.
+
+With static credentials, use `Assets.layerS3(config, { mode: "direct" })`. Both modes use the same S3 configuration, browser client and completion workflow. Direct PUTs need the initiating session on the same origin. Direct previews stream through the authenticated Assets API with single byte ranges. SVG and unsupported preview formats download as attachments. Presigned previews redirect to signed GET URLs. `?download=1` streams an attachment in either mode. Keep the bucket private and keep credentials and signed URLs out of logs. Signed URLs are reusable for 15 minutes.
+
+For D1, pass `{ sqliteTransactions: "atomic-batch" }` as the second argument to `Assets.layerS3`. See the [R2 example](https://github.com/krakcons/krakstack/blob/main/docs/assets.md#cloudflare-r2).
 
 ### Mount the HTTP API
 
@@ -86,7 +114,7 @@ Configure the SQL client to transform query names to snake case and result names
 
 Pass scanner layers in `Assets.layerWith({ scanners: [...] })`. All configured scanners must return `Clean` before publication. The [Usage example](#usage) uses the [ClamAV client](/docs/clamav) and registers both workflows with `assetWorkflowsLayer`. When calling the service directly with scanning enabled:
 
-1. Call `createUpload({ organizationId, payload })`, then PUT the file to the returned URL. Keep the bucket private.
+1. Call `beginUpload({ organizationId, createdBy, payload })`, then PUT the file to the returned URL with the returned content type.
 2. After the PUT succeeds, call `queueUploadScan({ organizationId, createdBy, payload })` with the completion payload, including `uploadToken`. Assets checks that the staged object exists before starting `FinalizeAssetUploadV1`. The worker verifies its actual size and checksum before scanning. Retrying the same request joins the same workflow; use a fresh upload token if the payload changes.
 3. After submission succeeds, poll `getUploadScan({ organizationId, createdBy, uploadToken })` as the same authenticated actor. The engine returns no verdict for either an unfinished workflow or an unknown token; both appear as `pending` with no asset ID. Show the scan state separately from upload progress and document extraction.
 
@@ -100,7 +128,7 @@ Pass scanner layers in `Assets.layerWith({ scanners: [...] })`. All configured s
 
 The worker checks size and SHA-256, scans those bytes, and writes only those same bytes to a server-controlled key. The browser-writable `scan-staging/` key is never used for downloads or extraction. The workflow deletes the staged object once finalization ends, including when an upload is rejected or retries are exhausted. Apply a storage lifecycle rule to **that prefix only** (for example, seven days) to catch abandoned uploads, failed deletions, and writes made with upload URLs that are still valid. A replacement does not supersede the existing asset until it is published.
 
-The scan-enabled layer rejects `completeUpload`. Do not fall back to a legacy runtime during an outage; pause uploads if necessary. Existing assets are not rescanned. Before rollout, validate your accepted formats and the 100 MiB boundary against the actual daemon, and verify that a scanner outage leaves files private.
+The scan-enabled layer rejects `completeUpload`. Pause uploads during scanner outages. Existing assets are not rescanned. Before rollout, validate your accepted formats and configured upload limit against the actual daemon, and verify that a scanner outage leaves files private.
 
 ## Migrations and deletion safety
 

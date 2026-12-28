@@ -1,4 +1,4 @@
-import { Schema, Struct } from "effect";
+import { Schema, SchemaGetter, Struct } from "effect";
 import {
   AssetListItemSchema,
   AssetListQuerySchema,
@@ -44,25 +44,101 @@ export const AssetSchema = Schema.Struct({
   updatedAt: AssetListItemSchema.fields.updatedAt,
 }).annotate({ identifier: "Asset" });
 
-export {
-  TransferSize as AssetUploadSizeSchema,
-  FileTransfer as AssetTransfer,
-  FileStorageError as AssetStorageError,
-} from "../file-storage/schema.js";
+export const S3Config = Schema.Struct({
+  bucketName: Schema.NonEmptyString,
+  region: Schema.NonEmptyString,
+  endpoint: Schema.optional(
+    Schema.URLFromString.check(
+      Schema.makeFilter(
+        (url) =>
+          (url.protocol === "https:" || url.protocol === "http:") &&
+          !url.username &&
+          !url.password &&
+          !url.search &&
+          !url.hash,
+      ),
+    ),
+  ),
+  accessKeyId: Schema.NonEmptyString,
+  secretAccessKey: Schema.NonEmptyString,
+  sessionToken: Schema.optional(Schema.NonEmptyString),
+}).annotate({ identifier: "AssetsS3Config" });
+export type S3Config = typeof S3Config.Encoded;
 
+export class AssetStorageError extends Schema.TaggedError<
+  AssetStorageError,
+  { readonly brand: unique symbol }
+>()("AssetStorageError", {
+  message: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {}
+
+export const assetUploadDefaultBytes = 100 * 1024 * 1024;
+// Ignore unsupported units and multiple ranges. S3 accepts one byte range.
+const SingleByteRange = Schema.String.check(
+  Schema.isPattern(/^bytes=(?:\d+-\d*|-\d+)$/i),
+).annotate({ identifier: "AssetSingleByteRange" });
+
+export const resolveAssetRange = (header: string | undefined, size: number) => {
+  if (!Schema.is(SingleByteRange)(header)) return undefined;
+  const [first, last] = header.slice(6).split("-");
+  const start = first ? Number(first) : Math.max(0, size - Number(last));
+  const end = first && last ? Math.min(size - 1, Number(last)) : size - 1;
+  if (start > end || start >= size) return null;
+  return { start, end, size };
+};
+// At most 954 parts, within one ListParts page.
+export const assetUploadMaxBytes = 5_000_000_000;
+export const assetPartBytes = 5 * 1024 * 1024;
+export const assetMaxPartBytes = 16 * 1024 * 1024;
+export const AssetPartSize = Schema.Int.check(
+  Schema.isBetween({ minimum: assetPartBytes, maximum: assetMaxPartBytes }),
+).annotate({ identifier: "AssetPartSize" });
+export const AssetPartNumber = Schema.Int.check(
+  Schema.isBetween({
+    minimum: 1,
+    maximum: Math.ceil(assetUploadMaxBytes / assetPartBytes),
+  }),
+).annotate({ identifier: "AssetPartNumber" });
+export const AssetUploadSizeSchema = Schema.Int.check(
+  Schema.isBetween({ minimum: 1, maximum: assetUploadMaxBytes }),
+).annotate({ identifier: "AssetUploadSize" });
+export const AssetUploadOptions = Schema.Struct({
+  maxUploadBytes: AssetUploadSizeSchema,
+  partSize: Schema.optionalKey(AssetPartSize),
+}).annotate({ identifier: "AssetUploadOptions" });
 export const AssetUploadPayloadSchema = Schema.Struct({
   name: Schema.NonEmptyString,
   mimeType: Schema.NonEmptyString,
   byteSize: Schema.Int,
   checksum: Schema.NonEmptyString,
+  partChecksums: Schema.optionalKey(
+    Schema.Array(Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/))).check(
+      Schema.isMaxLength(954),
+    ),
+  ),
   assetId: Schema.optional(Schema.String.check(Schema.isUUID())),
 }).annotate({ identifier: "AssetUploadPayload" });
+
+// Private metadata stored with the existing actor-scoped intent.
+export const AssetUploadIntent = Schema.Struct({
+  ...AssetUploadPayloadSchema.fields,
+  multipartUploadId: Schema.optionalKey(Schema.NonEmptyString),
+  presignedParts: Schema.optionalKey(Schema.Literal(true)),
+  partSize: Schema.optionalKey(AssetPartSize),
+}).annotate({ identifier: "AssetUploadIntent" });
 
 export const AssetUploadSchema = Schema.Struct({
   uploadToken: Schema.String.check(Schema.isUUID()),
   uploadUrl: Schema.String,
   contentType: Schema.NonEmptyString,
+  partSize: Schema.optionalKey(AssetPartSize),
+  presignedParts: AssetUploadIntent.fields.presignedParts,
 }).annotate({ identifier: "AssetUpload" });
+
+export const AssetPartUrl = Schema.Struct({
+  url: Schema.NonEmptyString,
+}).annotate({ identifier: "AssetPartUrl" });
 
 export const AssetUploadTokenSchema = Schema.Struct({
   uploadToken: AssetUploadSchema.fields.uploadToken,
@@ -119,6 +195,8 @@ export const AssetUploadStartSchema = Schema.Struct({
   ...AssetUploadTargetSchema.fields,
   uploadUrl: AssetUploadSchema.fields.uploadUrl,
   contentType: AssetUploadSchema.fields.contentType,
+  partSize: AssetUploadSchema.fields.partSize,
+  presignedParts: AssetUploadSchema.fields.presignedParts,
 }).annotate({ identifier: "AssetUploadStart" });
 
 export const AssetUploadStateSchema = AssetUploadTargetSchema.mapFields(
@@ -434,6 +512,16 @@ export type AssetUploadCompletionPayload =
 
 export const AssetRowSchema = Schema.Struct({
   ...AssetSchema.fields,
+  byteSize: Schema.Union([
+    Schema.Int,
+    Schema.FiniteFromString,
+    Schema.BigInt.pipe(
+      Schema.decodeTo(Schema.Int, {
+        decode: SchemaGetter.transform(Number),
+        encode: SchemaGetter.transform(BigInt),
+      }),
+    ),
+  ]).check(Schema.isInt()),
   objectKey: Schema.String,
 }).annotate({ identifier: "AssetRow" });
 

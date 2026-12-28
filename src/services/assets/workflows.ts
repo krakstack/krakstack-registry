@@ -6,7 +6,7 @@ import {
   AssetUploadScanStatus,
 } from "./api.schema.js";
 
-import { Assets } from "./bound.js";
+import { Assets } from "./index.js";
 import {
   CleanupAssetUploadV1,
   FinalizeAssetUploadV1,
@@ -132,7 +132,12 @@ const finalizeUploadLayer = FinalizeAssetUploadV1.toLayer(
           name: "ProcessPublishedUploadV1",
           error: Schema.String,
           execute: assets
-            .processScannedUpload(key.organizationId, request, executionId)
+            .processScannedUpload(
+              key.organizationId,
+              request,
+              executionId,
+              key.uploadToken,
+            )
             .pipe(
               Effect.mapError(
                 () => "Could not schedule extraction for scanned asset",

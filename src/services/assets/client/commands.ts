@@ -1,4 +1,11 @@
-import { Effect, Layer, ManagedRuntime, Option, Schema, Stream } from "effect";
+import {
+  Effect,
+  Layer,
+  ManagedRuntime,
+  Schedule,
+  Schema,
+  Stream,
+} from "effect";
 import { Digest } from "effect/crypto";
 import { Command, Query } from "effect/ui";
 import { AssetsClient } from "./index.js";
@@ -8,10 +15,7 @@ import {
   type AssetLibraryRuntime,
 } from "./library.js";
 import { assetListLayer } from "./queries.js";
-import {
-  assetFileMimeType,
-  assetUploadMimeTypes,
-} from "../schema.js";
+import { assetFileMimeType, assetUploadMimeTypes } from "../schema.js";
 import {
   AssetDeleteResultSchema,
   AssetUploadInvalid,
@@ -23,10 +27,33 @@ import {
 
 export const fileMimeType = assetFileMimeType;
 
-class AssetTransferFailed extends Schema.TaggedError<AssetTransferFailed>()(
-  "AssetTransferFailed",
-  {},
-) {}
+class AssetTransferFailed extends Schema.TaggedError<
+  AssetTransferFailed,
+  { readonly brand: unique symbol }
+>()("AssetTransferFailed", { status: Schema.optionalKey(Schema.Int) }) {}
+
+const retryPart = (put: Effect.Effect<void, AssetTransferFailed>) =>
+  Effect.retry(put, {
+    times: 2,
+    schedule: Schedule.exponential("500 millis"),
+    while: ({ status }: AssetTransferFailed) =>
+      status === 0 ||
+      status === 408 ||
+      status === 429 ||
+      (status !== undefined && status >= 500 && status < 600),
+  });
+
+const hashBlob = (blob: Blob) =>
+  Effect.tryPromise({
+    try: () => blob.arrayBuffer(),
+    catch: () => new AssetTransferFailed(),
+  }).pipe(
+    Effect.flatMap((buffer) =>
+      Digest.Digest.use((d) =>
+        d.digestHex(Digest.sha256, new Uint8Array(buffer)),
+      ),
+    ),
+  );
 
 export const uploadAsset = Effect.fn("Assets.uploadAsset")(function* (
   file: File,
@@ -39,41 +66,73 @@ export const uploadAsset = Effect.fn("Assets.uploadAsset")(function* (
   if (!assetUploadMimeTypes.has(mimeType))
     return yield* new AssetUploadInvalid({ message: "Unsupported file type" });
   const client = yield* AssetsClient;
-  const checksum = yield* Effect.tryPromise(() => file.arrayBuffer()).pipe(
-    Effect.flatMap((buffer) =>
-      Digest.Digest.use((digest) =>
-        digest.digestHex(Digest.sha256, new Uint8Array(buffer)),
-      ),
-    ),
-    Effect.provide(Digest.layerWebCrypto),
+  const options = yield* client.assets.getAssetUploadOptions();
+  if (byteSize > options.maxUploadBytes)
+    return yield* new AssetUploadInvalid({
+      message: `File exceeds ${options.maxUploadBytes} bytes`,
+    });
+  const size = options.partSize ?? byteSize;
+  const parts = Array.from({ length: Math.ceil(byteSize / size) }, (_, i) =>
+    file.slice(i * size, (i + 1) * size),
   );
+  const partChecksums =
+    parts.length > 1
+      ? yield* Effect.forEach(parts, hashBlob, { concurrency: 1 }).pipe(
+          Effect.provide(Digest.layerWebCrypto),
+        )
+      : undefined;
+  const checksum = yield* hashBlob(
+    partChecksums ? new Blob([partChecksums.join("")]) : file,
+  ).pipe(Effect.provide(Digest.layerWebCrypto));
   const payload = {
     name: file.name,
     mimeType,
     byteSize,
     checksum,
+    ...(partChecksums ? { partChecksums } : {}),
     ...(assetId ? { assetId } : {}),
   };
   const upload = yield* client.assets.createAssetUpload({ payload });
-  yield* Effect.callback<void, AssetTransferFailed>((resume) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", upload.uploadUrl);
-    xhr.setRequestHeader("Content-Type", upload.contentType);
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0)
-        onProgress(Math.round((event.loaded / event.total) * 100));
-    };
-    xhr.onload = () =>
-      resume(
-        xhr.status >= 200 && xhr.status < 300
-          ? Effect.void
-          : Effect.fail(new AssetTransferFailed()),
-      );
-    xhr.onerror = xhr.onabort = () =>
-      resume(Effect.fail(new AssetTransferFailed()));
-    xhr.send(file);
-    return Effect.sync(() => xhr.abort());
-  });
+  if (upload.partSize !== (partChecksums ? size : undefined))
+    return yield* new AssetTransferFailed();
+  for (const [index, part] of parts.entries()) {
+    const separator = upload.uploadUrl.includes("?") ? "&" : "?";
+    const url = upload.presignedParts
+      ? (yield* client.assets.signAssetPart({
+          params: { assetId: upload.assetId },
+          query: {
+            partNumber: index + 1,
+            ...(upload.attemptId ? { attemptId: upload.attemptId } : {}),
+          },
+        })).url
+      : upload.partSize
+        ? `${upload.uploadUrl}${separator}partNumber=${index + 1}`
+        : upload.uploadUrl;
+    const put = Effect.callback<void, AssetTransferFailed>((resume) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", url);
+      if (upload.partSize) xhr.timeout = 5 * 60_000;
+      xhr.setRequestHeader("Content-Type", upload.contentType);
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0)
+          onProgress(
+            Math.round(((index * size + event.loaded) / byteSize) * 100),
+          );
+      };
+      xhr.onload = () =>
+        resume(
+          xhr.status >= 200 && xhr.status < 300
+            ? Effect.void
+            : Effect.fail(new AssetTransferFailed({ status: xhr.status })),
+        );
+      xhr.onerror = xhr.ontimeout = () =>
+        resume(Effect.fail(new AssetTransferFailed({ status: 0 })));
+      xhr.onabort = () => resume(Effect.fail(new AssetTransferFailed()));
+      xhr.send(part);
+      return Effect.sync(() => xhr.abort());
+    });
+    yield* upload.partSize ? put.pipe(retryPart) : put;
+  }
   return {
     assetId: upload.assetId,
     ...(upload.attemptId ? { attemptId: upload.attemptId } : {}),
@@ -101,13 +160,9 @@ const publication = Effect.fn("Assets.publishAsset")(function* (
     Stream.filter(({ uploadStatus }) => uploadStatus !== "pending"),
     Stream.runHead,
   );
-  return yield* Option.match(terminal, {
-    onSome: Effect.succeed,
-    onNone: () =>
-      Effect.fail(
-        new Error("Upload status stream closed before publication finished"),
-      ),
-  });
+  return yield* Effect.fromOption(terminal).pipe(
+    Effect.mapError(() => new AssetTransferFailed()),
+  );
 }, Effect.timeout("40 minutes"));
 
 export const publishAsset = (

@@ -32,7 +32,11 @@ register any HTTP routes.
 ## Opt-in malware scanning
 
 Malware scanning is independent of indexing. Pass scanner layers in
-`Assets.layerWith({ scanners: [...] })`. Each scanner receives the verified upload bytes.
+`Assets.layerWith({ scanners: [...] })`. Each scanner implements `scan({ bytes })`
+for small files. For uploads over 100 MiB, every scanner must also implement
+`scanStream({ stream, byteSize })`. Consume the whole Effect stream in a single
+scan session. A premature `Clean` verdict fails the scan. Set the scanner's
+optional `maxScanBytes` to declare a smaller backend limit.
 It returns `Clean`, `Detected`, or `Unscannable`; return an `AssetScanError`
 for a backend failure so the existing upload workflow can retry. When scanning
 is required, uploads publish only after a `Clean` verdict.
@@ -41,8 +45,8 @@ Use `Assets.layerWith({ scanners: [firstScanner, secondScanner] })`
 to configure multiple scanner layers with indexing disabled. Set `processor`
 to an indexing layer such as `DoclingProcessing.layerWith(...)` to add indexing. An empty
 or omitted `scanners` array disables
-scanning for new uploads. Scanners run in order, each with its own copy of the
-verified bytes. Any detection rejects immediately, and a backend failure or
+scanning for new uploads. Scanners run in order, each with an isolated byte
+buffer or a fresh stream from S3. Any detection rejects immediately, and a backend failure or
 invalid verdict triggers retry if nothing
 is detected, and an unscannable verdict prevents publication. All scanners
 must return `Clean` for the upload to publish.
@@ -50,6 +54,12 @@ must return `Clean` for the upload to publish.
 `ClamAVAssetScanner` from `@krak-stack/registry/assets/scanning/clamav`
 adapts the existing `ClamAV` service to this contract. For storage and
 scanning only, register `assetUploadScanWorkflowLayer`.
+`ClamAV.layerWith({ host, port, maxScanBytes, timeoutSeconds })` configures the
+client. The corresponding environment settings are `CLAMAV_MAX_SCAN_BYTES`
+and `CLAMAV_TIMEOUT_SECONDS`. Check `clamd`'s `StreamMaxLength`, `MaxFileSize`,
+`MaxScanSize` and engine limits before raising the client limit. Enable alerts
+for exceeded limits and test with the deployed daemon. A large transfer limit
+does not guarantee the scanner can inspect a file of that size.
 
 Supply `ClamAVTransport` using your runtime's Effect TCP connector, such as
 `BunSocket.makeNet` or `NodeSocket.makeNet`. See the [shared setup example](https://krakstack.net/docs/assets#usage)
@@ -70,8 +80,8 @@ visible before extraction and prevents replay from recreating a deleted asset.
 The receipt records a past publication, not current download availability.
 Do not route uploads through a legacy runtime as a fallback.
 
-For direct uploads, a failed completion leaves the object intact because a
-previous attempt may have published it. Reconcile abandoned direct uploads
+For the legacy `createUpload` / `completeUpload` pair, a failed completion leaves
+the object intact because a previous attempt may have published it. Reconcile abandoned uploads
 against the catalog before deleting them. Never expire the whole `uploads/`
 prefix: it can contain live files.
 
@@ -91,7 +101,7 @@ formats before rollout.
 - The application owns route registration, authentication, trusted scope,
   permission policies, UI, database configuration,
   workflow-engine configuration, and references from its own domain entities.
-- Install the host's Effect SQL driver. Only the S3 adapter needs
+- Install the host's Effect SQL driver and
   `@distilled.cloud/s3@1.0.0-rc.24`. Only Xberg-backed processing needs the Xberg peer. Assets re-exports
   the S3 service tags for layer composition.
 - Retrieval uses one chunk table. PostgreSQL uses English/French full-text indexes.
@@ -113,110 +123,113 @@ its own.
 The SQL client must transform camel-case query names to snake case, snake-case
 result names to camel case, and leave JSON keys unchanged (`transformJson: false` on PostgreSQL).
 
-### Native object storage
-
-For storage shared by multiple application services, provide `FileStorage`
-once and connect Assets with `AssetStorage.layerFromStorage`:
+### Upload modes
 
 ```ts
-import { FileStorage } from "@krak-stack/registry/file-storage";
-import { Assets, AssetStorage } from "@krak-stack/registry/assets/bound";
-import { Layer } from "effect";
-
-const services = Assets.layerWithStorage(AssetStorage).pipe(
-  Layer.provideMerge(AssetStorage.layerFromStorage({ bucketId: "uploads", transferPath: "/files" })),
-  Layer.provideMerge(FileStorage.layerBucket(bucket)),
-  Layer.provide(database),
-);
-```
-
-`FileStorage` exposes `get`, `put`, `exists` and `remove`. `get` returns an
-Effect byte stream or `null`. It needs no SQL client. For S3, import `layerS3`
-from `@krak-stack/registry/file-storage/s3`; for a raw binding, import
-`layerR2` from `@krak-stack/registry/file-storage/r2`. For disk storage, provide
-`FileStorage.layerFileSystem({ directory: "./private/files" })` with Effect's
-`FileSystem` and `Path` services. Use a private persistent directory and assign
-it a unique `bucketId`. Use `FileStorage.layerMemory` for isolated tests. The default `Assets.layer`
-continues to issue S3 presigned URLs.
-
-Another service can provide `FileTransfers.layer({ bucketId: "reports", table: "report_transfers",
-transferPath: "/reports/files" })` from `@krak-stack/registry/file-transfers`
-with the same `SqlClient` and `FileStorage`. It creates its own transfer table
-and migration ledger. Choose a distinct, stable table and route for each bucket.
-Authorize the caller and choose a scoped key before issuing a URL. Use a fresh
-key for every PUT: a new token grants permission to write its entire key.
-For batch-only SQLite also set `sqliteTransactions: "atomic-batch"`.
-
-For a private bucket with Effect operations, provide `AssetStorage.layer`.
-It accepts `get`, `head`, `put` and `delete`. `get` returns `null` or an
-object with an Effect byte stream in `body`. The host supplies the binding
-and any runtime context it requires. Assets does not need credentials or
-presigning support for this setup.
-
-For example, inside an Alchemy Effect Worker with `Workerd.R2.ReadWriteBucketBinding`
-provided, acquire the client once and compose the layers:
-
-```ts
-import * as Workerd from "@alchemy.run/workerd";
-import { Assets, AssetStorage } from "@krak-stack/registry/assets/bound";
-import { Layer } from "effect";
-
-const bucket = yield* Workerd.R2.ReadWriteBucket(Uploads);
-const storage = AssetStorage.layer(bucket, { bucketId: "uploads", transferPath: "/asset-transfer" });
-const services = Assets.layerWithStorage(AssetStorage).pipe(
-  Layer.provideMerge(storage),
-  Layer.provide(database),
-);
-const transfer = (request: Request) =>
-  AssetStorage.use(files => files.handleTransfer(request));
-```
-
-Here `Uploads` is the bucket declared in the stack and `database` is your
-SQL layer. Provide `services` to the API and transfer route in the Worker
-runtime. See [Alchemy's workerd bucket guide](https://alchemy.run/workerd/r2).
-For a different provider, adapt its operations in the host. For providers
-that already generate transfer URLs, supply an `AssetObjectStore` directly
-through `Assets.layerWithStorage`.
-
-The Effect bucket layer buffers the upload to verify its size and SHA-256
-before calling `put`. Set upload limits to fit the runtime. For a raw Worker
-binding such as `env.FILES`, `makeR2Binding` streams the PUT directly to the
-bucket and delegates checksum verification to it.
-
-Both adapters use the same SQL client as Assets. Keep the bucket private. Mount the
-transfer handler at one same-origin path, outside the authenticated Assets API.
-The API authorizes each transfer before issuing a random, method-specific bearer
-URL. Redact query strings from logs. PUT requires the exact content type, length
-and SHA-256 checksum. Tokens expire after 15 minutes. Once a PUT passes header
-validation, its token is consumed. Start a new upload if the transfer fails.
-Use a stable unique `bucketId` for each private bucket. Changing it or the route
-invalidates issued links. Run the handler outside SQL transactions; PUT returns
-409 inside a transaction because rollback cannot undo a bucket write.
-
-```ts
-import { D1Client } from "@effect/sql-d1";
-import { Assets, makeR2Binding } from "@krak-stack/registry/assets/bound";
-import { Effect, Layer } from "effect";
-
-const database = D1Client.layer({
-  db: env.DB,
-  transformQueryNames: name => name.replace(/[A-Z]/g, c => `_${c.toLowerCase()}`),
-  transformResultNames: name => name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()),
+const assets = Assets.layer({ mode: "direct", maxUploadBytes: 10 * 1024 * 1024 });
+// With static credentials, including Alchemy's resolved R2 configuration:
+const workerAssets = Assets.layerS3(config, {
+  mode: "direct",
+  maxUploadBytes: 5_000_000_000,
+  partSize: 8 * 1024 * 1024,
+  sqliteTransactions: "atomic-batch", // D1
 });
-const files = makeR2Binding({ bucket: env.FILES, bucketId: "uploads", transferPath: "/asset-transfer" });
-const assets = Assets.layerWithStorage(files.storage, {
-  sqliteTransactions: "atomic-batch",
-}).pipe(Layer.provide(database));
-
-// In the Worker router, pass the original Request so R2 knows the stream length.
-const transfer = (request: Request) =>
-  Effect.runPromise(files.handleTransfer(request).pipe(Effect.provide(database)));
 ```
+
+`maxUploadBytes` defaults to 100 MiB. Both upload modes support up to 5 GB
+(5,000,000,000 bytes) with no scanners or with stream-capable scanners.
+Use the same limits on API and
+workflow workers. Assets checks the declared size before issuing an upload URL
+and verifies the stored bytes before publication. Presigned PUTs sign the exact
+`Content-Length`; single PUTs also sign `Content-Type`. Send a `File` or another body of known
+length so the HTTP client can set `Content-Length` automatically.
+
+The default `mode: "presigned"` sends the browser PUT to S3. In `direct` mode
+the browser sends the same PUT to `/api/assets/:assetId/upload`, including the
+returned `attemptId` query parameter for replacements. Mount the Assets API on
+the same origin and authenticate the PUT with the initiating session. Custom
+clients using bearer authentication must include their token on that request
+only when the URL points to the application API. Never forward app credentials to S3.
+
+The handler checks create or update permission, the organization, actor,
+target and unexpired intent before reading the body. It buffers one part,
+checks the MIME type, byte count and SHA-256, then writes to S3 with Distilled.
+Allow enough memory for each
+concurrent request and respect the host’s request limits. Use `beginUpload`
+for direct or multipart uploads. The legacy `createUpload` and `completeUpload`
+pair supports only single presigned PUTs up to 100 MiB.
+Both modes use the same completion workflow. `assets.download` returns a
+same-origin file path in direct mode and a presigned GET URL in presigned mode.
+
+### Multipart protocol
+
+`partSize` takes an integer number of bytes from 5 MiB (default) through
+16 MiB. The browser client reads `GET /api/assets/upload/options` before
+hashing. Direct mode always advertises `partSize`. Presigned mode advertises
+it when explicitly set or when `maxUploadBytes` exceeds 100 MiB. Files up to
+`partSize` use a single PUT and the original SHA-256.
+For larger files, custom clients must:
+
+1. Slice the file into equal parts, allowing a shorter final part. Include
+   `partChecksums` in the start payload: one lowercase SHA-256 hex string per
+   part in order. `checksum` is SHA-256 of the concatenated ASCII hex strings.
+   Published multipart assets and their processing records store
+   `sha256-parts-v1:<partSize>:<checksum>` so a manifest and a whole-file
+   digest cannot reuse each other's index. Single uploads retain their plain
+   SHA-256 hex digest. Apply migration 10 before accepting multipart uploads.
+2. Append `partNumber=1`, `partNumber=2`, etc. to the returned URL, preserving
+   any `attemptId`. When `presignedParts` is true, POST to this URL with the
+   initiating session for a fresh 15-minute signed part URL. PUT the part to
+   the returned `url` without app credentials. In direct mode PUT to the numbered
+   application URL. Send parts in order with the original MIME type. The
+   browser times out a part after five minutes. Network failures, timeouts,
+   HTTP 408, 429 and 5xx responses get two retries after 500 ms and 1 second.
+   Finish within the 24-hour intent lifetime.
+3. Call the normal completion route. Direct mode assembles the object on the
+   last PUT. Presigned mode assembles it during completion and verifies each
+   part digest against a stream of the sealed object before publication.
+   Streaming scanners verify those same bytes during the scan.
+
+Grant the service multipart create, upload, list parts, complete and abort
+permissions. Configure storage to abort incomplete uploads after the intent
+lifetime as a fallback. Published files use `organizations/*/multipart/` too.
+Never configure blanket expiration on that prefix.
+
+Schedule this Effect in the host's cron handler for each organization, including
+idle tenants. Each run handles up to 16 expired intents. Run another batch when
+the result is 16, within the host's request limits.
+
+```ts
+const cleanup = Assets.use((assets) =>
+  assets.cleanupExpiredUploads({ organizationId }),
+);
+```
+
+Starting an upload also attempts one expired intent. Cleanup preserves published
+multipart objects, aborts incomplete uploads and deletes abandoned objects.
+Storage failures leave the intent available for the next run.
+
+For the local 5 GB check, build the registry package and run
+`ASSETS_TEST_5GB=1 node node_modules/vitest/vitest.mjs run src/services/assets/workerd.test.ts`.
+The fixture needs 5 GB of temporary disk space. It assembles parts on disk,
+calls the HTTP completion route with an in-memory workflow engine, and verifies
+the published size and each part after reading the file back. S3 is simulated.
+
+### Static S3 credentials
+
+`Assets.layerS3(config, options)` provides the credentials, endpoint and fetch
+HTTP client. Supply `bucketName`, `region`, `accessKeyId` and `secretAccessKey`.
+Optionally pass `endpoint` for an S3-compatible service and `sessionToken` for
+temporary credentials. For rotating credentials use `Assets.layerWith` below.
+Keep the bucket private. In presigned mode allow browser PUT and GET from the application origin
+and allow the `Content-Type` header in the bucket CORS policy. Presigned URLs
+are reusable bearer credentials for 15 minutes. Keep them out of logs.
 
 Provide `assets` to your API and workflows. The HTTP completion endpoint still
 needs a host-provided `WorkflowEngine`. Set processor limits to fit the runtime's
-memory and SQL row limits. Verification buffers the entire upload, and the
-processing row holds the full extracted text.
+memory and SQL row limits. Single PUT verification and legacy scanners buffer
+the entire file. Use multipart and streaming scanners to bound memory on Workers.
+Document extraction has separate limits and the processing row holds the full text.
 
 For interactive transactions, omit `sqliteTransactions`. Choose `@effect/sql-pg`,
 `@effect/sql-mysql2` (MySQL 8.4), `@effect/sql-sqlite-bun` or `@effect/sql-sqlite-node`.
@@ -261,6 +274,28 @@ const assetsLayer = Assets.layer.pipe(
 
 ### Cloudflare R2
 
+With `@alchemy.run/cloudflare`, bind a private `Cloudflare.R2.Bucket` named
+`Uploads`. Alchemy provisions bucket-scoped credentials and supplies a local
+endpoint under `alchemy dev`. Resolve the accessor inside the runtime context:
+
+```ts
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import { Assets } from "@krak-stack/registry/assets";
+
+// During Worker setup, using the bucket declared in your stack:
+const credentials = yield* Cloudflare.R2.S3Credentials(Uploads, {
+  access: "read-write",
+});
+
+// Inside the runtime handler, before providing the database layer:
+const assets = Assets.layerS3(yield* credentials, { sqliteTransactions: "atomic-batch" });
+```
+
+The example uses D1. Omit the second argument for transactional SQL drivers.
+The native `env.FILES` binding does not expose signing keys. Self-hosted
+workerd deployments need a browser-accessible S3-compatible endpoint.
+See [Alchemy’s presigning guide](https://alchemy.run/cloudflare/data/r2-presigned-urls).
+
 Use the same example with your R2 S3 access keys. Set
 `S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com` and
 `S3_REGION=auto`. Custom endpoints use path-style URLs. For temporary
@@ -293,15 +328,20 @@ adding a group to your root `HttpApi`. Import `AssetsApi` from
   `storageUsedBytes`, regardless of filters. Use this route instead of
   `/api/assets/all` and `/api/assets/stats`.
 - Open or download `asset.url` directly. It points to
-  `GET /api/assets/:assetId/file`, which checks access and redirects to a fresh
-  signed storage URL. Copy the stable URL, not the redirect target.
+  `GET /api/assets/:assetId/file`, which checks read access. In presigned mode,
+  previews redirect to a fresh signed URL. In direct mode the API streams
+  images (JPEG, PNG, WebP, GIF), MP4, WebM, PDF, plain text and WebVTT inline.
+  Other formats, including SVG, are attachments. `?download=1` always streams
+  an attachment. Streams accept one `Range: bytes=…` interval, with `206` for
+  partial content and `416` for an unsatisfiable range. Use the stable URL
+  with the browser's media or download controls for range requests.
 - `GET /api/assets/:assetId` returns document metadata, indexing status, and
   outline. Use `outlineOffset` to continue the outline.
 - `GET /api/assets/:assetId/chunks?query=onboarding&language=en` searches the
   current text index. To read exact matches, call the same route with
   `?ids=<chunk-id>&ids=<another-chunk-id>` instead. Stale IDs return `409`;
   rerun the search. HTTP clients never need a processing ID.
-- `POST /api/assets` reserves an asset ID and returns a signed PUT URL.
+- `POST /api/assets` reserves an asset ID and returns the PUT URL for the selected mode.
   Replacements also return an `attemptId`.
 
 The API also provides asset statistics, document overview and passage retrieval,
@@ -359,7 +399,7 @@ The server binds each upload to the initiating actor, organization, and upload
 payload, including any replacement target. Completion and polling recheck
 permissions against that binding.
 
-After the signed PUT succeeds, call `POST /api/assets/:assetId/complete` with
+After the PUT succeeds, call `POST /api/assets/:assetId/complete` with
 no body, then poll `GET /api/assets/:assetId`. The initiating actor can see
 `uploadStatus` before publication. After publication, callers with read access
 receive asset details and the stable file URL. For replacements, pass
@@ -454,15 +494,15 @@ runtime. The initial migration creates the asset tables, and subsequent migratio
 add the searchable chunk storage and indexes.
 
 PostgreSQL retains migrations 1–7. Version 8 establishes the MySQL and SQLite
-baseline and adds the transfer table on every engine. Add migrations under
+baseline. Add migrations under
 `src/services/assets/migrations/` and register them in `index.ts` with increasing
 IDs. Keep statements replayable because MySQL DDL commits implicitly. SQLite
 drivers without interactive transactions must guarantee atomic `sql.batch`.
 For a separate migration step on D1, run `migrateAssetsWith({ sqliteTransactions:
-"atomic-batch" })` and pass `migrate: false` to `layerWithStorage` at runtime.
+"atomic-batch" })` and pass `migrate: false` in the second argument to `Assets.layerS3` at runtime.
 
 Run `bun run assets:test` with Node 24 and Bun installed. It exercises both
-SQLite adapters and launches a local workerd through Miniflare with D1 and R2.
+SQLite adapters and launches a local workerd through Miniflare with D1 and a local S3 stub.
 Set `TEST_DATABASE_URL` and `TEST_MYSQL_URL` to dedicated PostgreSQL and MySQL
 test databases to run the same storage contract on both runtimes. Set
 both URLs and use `bun run assets:test:matrix` to fail on missing databases.
@@ -474,7 +514,7 @@ SQLite on Bun and Node.js, and launches the same three databases from workerd.
 The workerd fixture uses `nodejs_compat`, MySQL’s `disableEval=true`, and a
 precompiled in-memory SQLite WASM module. The webhook contract restarts a
 single runner with SQL-backed message storage and checks delivery replay.
-The D1/R2 test runs separately.
+The D1/S3 test runs separately.
 Events and Webhooks require interactive transactions; only Assets can use
 batch-only D1. Use `bun run services:test` for a local run that reports skips.
 

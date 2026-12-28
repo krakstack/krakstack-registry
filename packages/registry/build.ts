@@ -71,8 +71,8 @@ const buildRegistry = Effect.gen(function* () {
     ],
     packageRoot,
   );
-  // Preserve ESM module identity across public storage, SQL and Assets imports.
-  const serviceModules = ["assets", "file-storage", "sql"];
+  // Preserve ESM module identity across public SQL and Assets imports.
+  const serviceModules = ["assets", "sql"];
   for (const name of serviceModules)
     yield* fs.copy(
       resolve(assetModules, `src/services/${name}`),

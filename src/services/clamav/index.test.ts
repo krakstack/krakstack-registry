@@ -1,7 +1,7 @@
 import { BunSocket } from "@effect/platform-bun";
 import { createServer, type Socket } from "node:net";
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Stream } from "effect";
 import { ClamAV, ClamAVTransport } from "./index";
 
 const scanner = (port: number) =>
@@ -28,6 +28,52 @@ const withServer = (handle: (socket: Socket) => void) =>
   );
 
 describe("ClamAV TCP client", () => {
+  it.effect(
+    "streams multiple chunks in one INSTREAM request and enforces the declared size",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { port } = yield* withServer((socket) => {
+            let received = Buffer.alloc(0);
+            socket.on("data", (chunk) => {
+              received = Buffer.concat([received, chunk]);
+              if (received.length !== 25) return;
+              expect(received.subarray(0, 10).toString()).toBe("zINSTREAM\0");
+              expect([...received.subarray(10)]).toEqual([
+                0, 0, 0, 1, 1, 0, 0, 0, 2, 2, 3, 0, 0, 0, 0,
+              ]);
+              socket.end("stream: OK\0");
+            });
+          });
+          const layer = ClamAV.layerWith({
+            host: "127.0.0.1",
+            port,
+            maxScanBytes: 250_000_000,
+            timeoutSeconds: 120,
+          }).pipe(
+            Layer.provide(Layer.succeed(ClamAVTransport, BunSocket.makeNet)),
+          );
+          yield* ClamAV.use((clamav) =>
+            Effect.gen(function* () {
+              if (!clamav.scanStream)
+                return yield* Effect.die("Missing stream scanner");
+              const stream = Stream.make(Uint8Array.of(1), Uint8Array.of(2, 3));
+              expect(yield* clamav.scanStream({ stream, byteSize: 3 })).toEqual(
+                { _tag: "Clean" },
+              );
+              expect(
+                yield* clamav.scanStream({ stream, byteSize: 250_000_001 }),
+              ).toEqual({ _tag: "Unscannable" });
+              expect(
+                yield* Effect.flip(
+                  clamav.scanStream({ stream, byteSize: 150_000_000 }),
+                ),
+              ).toMatchObject({ reason: "ScanFailed" });
+            }),
+          ).pipe(Effect.provide(layer));
+        }),
+      ),
+  );
   it.effect("sends the complete byte stream and accepts a framed reply", () =>
     Effect.scoped(
       Effect.gen(function* () {

@@ -8,7 +8,7 @@ import {
 } from "effect/http-api";
 import type { AssetsAuthorization } from "./access.js";
 import { AssetsApi } from "./api.group.js";
-import type { Assets } from "./bound.js";
+import type { Assets } from "./index.js";
 import {
   AssetNotFound,
   AssetTextChunkInvalid,
@@ -31,6 +31,17 @@ const requirePermission = (
 
 const storageError = () => new HttpApiError.InternalServerError();
 const assetFileUrl = (id: string) => `/api/assets/${id}/file`;
+const inlineTypes = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+  "video/mp4",
+  "video/webm",
+  "application/pdf",
+  "text/plain",
+  "text/vtt",
+]);
 const uploadError = (error: unknown) =>
   error instanceof AssetUploadInvalid ||
   error instanceof HttpApiError.Forbidden ||
@@ -124,48 +135,82 @@ export const makeAssetsHandlers = (
       };
     }),
   ),
-  file: handler(AssetsApi, "assets", "file", ({ params: { assetId }, query }) =>
-    Effect.gen(function* () {
-      const { organizationId } = yield* requirePermission(access, "read");
-      const assets = yield* Effect.service(service);
-      if (query.download) {
-        const { name, body } = yield* assets
-          .downloadAttachment({ organizationId, assetId })
+  file: handler(
+    AssetsApi,
+    "assets",
+    "file",
+    ({ params: { assetId }, query, request }) =>
+      Effect.gen(function* () {
+        const { organizationId } = yield* requirePermission(access, "read");
+        const assets = yield* Effect.service(service);
+        if (query.download || assets.mode === "direct") {
+          const file = yield* assets
+            .openFile({
+              organizationId,
+              assetId,
+              range: request.headers["if-range"]
+                ? undefined
+                : request.headers.range,
+            })
+            .pipe(
+              Effect.mapError((error) =>
+                error._tag === "AssetNotFound" ? error : storageError(),
+              ),
+            );
+          const headers = {
+            "cache-control": "private, no-store",
+            "accept-ranges": "bytes",
+            "x-content-type-options": "nosniff",
+            "cross-origin-resource-policy": "same-origin",
+          };
+          if (file.unsatisfiable)
+            return HttpServerResponse.empty({
+              status: 416,
+              headers: {
+                ...headers,
+                "content-range": `bytes */${file.byteSize}`,
+              },
+            });
+          const { name, body, part, byteSize, mimeType } = file;
+          const inline = !query.download && inlineTypes.has(mimeType);
+          const filename = encodeURIComponent(
+            name.replace(/\p{Surrogate}/gu, "�"),
+          ).replace(
+            /['()*]/g,
+            (character) =>
+              `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+          );
+          return HttpServerResponse.raw(body, {
+            status: part ? 206 : 200,
+            headers: {
+              ...headers,
+              "content-type": inline ? mimeType : "application/octet-stream",
+              "content-disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${filename}`,
+              "content-length": String(
+                part ? part.end - part.start + 1 : byteSize,
+              ),
+              ...(part
+                ? {
+                    "content-range": `bytes ${part.start}-${part.end}/${byteSize}`,
+                  }
+                : {}),
+            },
+          });
+        }
+        const { url } = yield* assets
+          .download({ organizationId, assetId })
           .pipe(
             Effect.mapError((error) =>
-              error._tag === "AssetNotFound" ? error : storageError(),
+              error._tag === "AssetNotFound"
+                ? error
+                : new HttpApiError.InternalServerError(),
             ),
           );
-        const filename = encodeURIComponent(
-          name.replace(/\p{Surrogate}/gu, "�"),
-        ).replace(
-          /['()*]/g,
-          (character) =>
-            `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
-        );
-        return HttpServerResponse.raw(body, {
-          headers: {
-            "cache-control": "private, no-store",
-            "content-type": "application/octet-stream",
-            "content-disposition": `attachment; filename*=UTF-8''${filename}`,
-            "x-content-type-options": "nosniff",
-          },
+        return HttpServerResponse.redirect(url, {
+          status: 302,
+          headers: { "cache-control": "private, no-store" },
         });
-      }
-      const { url } = yield* assets
-        .download({ organizationId, assetId })
-        .pipe(
-          Effect.mapError((error) =>
-            error._tag === "AssetNotFound"
-              ? error
-              : new HttpApiError.InternalServerError(),
-          ),
-        );
-      return HttpServerResponse.redirect(url, {
-        status: 302,
-        headers: { "cache-control": "private, no-store" },
-      });
-    }),
+      }),
   ),
   getAsset: handler(AssetsApi, "assets", "getAsset", ({ params, query }) =>
     Effect.gen(function* () {
@@ -192,7 +237,7 @@ export const makeAssetsHandlers = (
         );
       if (attemptId === undefined && canRead) {
         const details = yield* getDetails().pipe(
-          Effect.catchTag("AssetNotFound", () => Effect.succeed(undefined)),
+          Effect.catchTag("AssetNotFound", () => Effect.void),
         );
         if (details) return details;
         if (!permissions.includes("create"))
@@ -301,6 +346,18 @@ export const makeAssetsHandlers = (
         ),
       ),
   ),
+  getAssetUploadOptions: handler(
+    AssetsApi,
+    "assets",
+    "getAssetUploadOptions",
+    () =>
+      Effect.gen(function* () {
+        const { permissions } = yield* access.resolve;
+        if (!permissions.includes("create") && !permissions.includes("update"))
+          return yield* new HttpApiError.Forbidden();
+        return (yield* Effect.service(service)).uploadOptions;
+      }),
+  ),
   createAssetUpload: handler(
     AssetsApi,
     "assets",
@@ -328,6 +385,53 @@ export const makeAssetsHandlers = (
           ...(payload.assetId ? { attemptId: uploadToken } : {}),
         };
       }),
+  ),
+  signAssetPart: handler(
+    AssetsApi,
+    "assets",
+    "signAssetPart",
+    ({ params, query }) =>
+      Effect.gen(function* () {
+        const assets = yield* Effect.service(service);
+        const { key } = yield* authorizedUpload(access, assets, {
+          assetId: params.assetId,
+          attemptId: query.attemptId,
+        });
+        return yield* assets.signPart({ key, partNumber: query.partNumber });
+      }).pipe(Effect.mapError(uploadError)),
+  ),
+  putAssetUpload: handler(
+    AssetsApi,
+    "assets",
+    "putAssetUpload",
+    ({ params, query, request, payload }) =>
+      Effect.gen(function* () {
+        const assets = yield* Effect.service(service);
+        const { organizationId, actorId } = yield* requirePermission(
+          access,
+          query.attemptId ? "update" : "create",
+        );
+        yield* assets.putUpload({
+          key: {
+            organizationId,
+            createdBy: actorId,
+            uploadToken: (query.attemptId ?? params.assetId).toLowerCase(),
+          },
+          assetId: query.attemptId ? params.assetId : undefined,
+          partNumber: query.partNumber,
+          contentType:
+            request.headers["content-type"]
+              ?.split(";")[0]
+              ?.trim()
+              .toLowerCase() ?? "",
+          contentLength: request.headers["content-length"],
+          body: payload.pipe(
+            Stream.mapError(
+              () => new AssetUploadInvalid({ message: "Upload too large" }),
+            ),
+          ),
+        });
+      }).pipe(Effect.mapError(uploadError)),
   ),
   completeAssetUpload: handler(
     AssetsApi,

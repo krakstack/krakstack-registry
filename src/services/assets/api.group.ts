@@ -8,7 +8,12 @@ import {
   OpenApi,
 } from "effect/http-api";
 import { registryVersion } from "../../index.js";
+import { assetUploadMimeTypes } from "./schema.js";
 import {
+  assetMaxPartBytes,
+  AssetUploadOptions,
+  AssetPartNumber,
+  AssetPartUrl,
   AssetListSchema,
   AssetListQuerySchema,
   AssetDeleteResultSchema,
@@ -66,13 +71,34 @@ export const AssetsApiGroup = HttpApiGroup.make("assets")
           Schema.String.check(Schema.isPattern(/^-?\d{1,16}$/)),
         ),
       }).annotate({ identifier: "AssetFileQuery" }),
-      success: [HttpApiSchema.Empty(302), HttpApiSchema.StreamUint8Array()],
-      error: [...accessErrors, AssetNotFound, internal],
+      success: [
+        HttpApiSchema.Empty(302),
+        HttpApiSchema.StreamUint8Array({
+          contentType: ["application/octet-stream", ...assetUploadMimeTypes],
+        }),
+      ],
+      error: [
+        ...accessErrors,
+        AssetNotFound,
+        HttpApiSchema.Empty(416),
+        internal,
+      ],
     }).annotateMerge(
       OpenApi.annotations({
         summary: "Open an asset file",
+        // Effect allows one stream success schema. Browsers also request partial content.
+        transform: (operation) => ({
+          ...operation,
+          responses: {
+            ...operation.responses,
+            206: {
+              ...operation.responses[200],
+              description: "Partial content (single byte range)",
+            },
+          },
+        }),
         description:
-          "Requires read access. The stable URL redirects to a temporary signed storage URL for previews. Add download=1 to receive the file as an attachment. The optional v parameter separates browser thumbnail cache entries; it does not select a historical file.",
+          "Requires read access. Direct mode streams previews with single byte ranges. Presigned mode redirects previews to a temporary signed URL. Add download=1 for a streamed attachment in either mode. The optional v parameter separates browser thumbnail cache entries; it does not select a historical file.",
       }),
     ),
     HttpApiEndpoint.get("getAsset", "/assets/:assetId", {
@@ -104,6 +130,14 @@ export const AssetsApiGroup = HttpApiGroup.make("assets")
           "Requires read access. Use query to get up to eight keyword-search hits in English or French, or repeat ids to read one to four exact chunks. Do not mix the modes. Search resolves the current index automatically; stale or mismatched chunk IDs return 409. Use nextOffset for more hits.",
       }),
     ),
+    HttpApiEndpoint.get("getAssetUploadOptions", "/assets/upload/options", {
+      success: AssetUploadOptions,
+      error: accessErrors,
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Get upload limits and multipart size",
+      }),
+    ),
     HttpApiEndpoint.post("createAssetUpload", "/assets", {
       payload: AssetUploadPayloadSchema,
       success: AssetUploadStartSchema,
@@ -112,7 +146,39 @@ export const AssetsApiGroup = HttpApiGroup.make("assets")
       OpenApi.annotations({
         summary: "Start an asset upload",
         description:
-          "Requires create access, or update access when replacing a file. Returns a reserved assetId and, only for replacements, an attemptId. PUT the file to uploadUrl with the returned contentType, then call the asset completion route.",
+          "Requires create access, or update access for replacements. When partSize is present, send numbered parts starting at 1. For presignedParts, request a signed URL per part. Otherwise PUT to uploadUrl with partNumber in the query. Complete after all PUTs succeed.",
+      }),
+    ),
+    HttpApiEndpoint.post("signAssetPart", "/assets/:assetId/upload/part", {
+      params: AssetParamsSchema,
+      query: Schema.Struct({
+        ...AssetUploadAttemptQuery.fields,
+        partNumber: AssetPartNumber,
+      }).annotate({ identifier: "SignAssetPartQuery" }),
+      success: AssetPartUrl,
+      error: [...accessErrors, AssetNotFound, AssetUploadInvalid, internal],
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Sign one multipart PUT for the initiating actor",
+      }),
+    ),
+    HttpApiEndpoint.put("putAssetUpload", "/assets/:assetId/upload", {
+      params: AssetParamsSchema,
+      query: Schema.Struct({
+        ...AssetUploadAttemptQuery.fields,
+        partNumber: Schema.optionalKey(AssetPartNumber),
+      }).annotate({ identifier: "AssetUploadPartQuery" }),
+      payload: HttpApiSchema.StreamUint8Array({
+        contentType: [...assetUploadMimeTypes],
+        maxBytes: assetMaxPartBytes,
+      }),
+      success: HttpApiSchema.NoContent,
+      error: [...accessErrors, AssetNotFound, AssetUploadInvalid, internal],
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "Stage file bytes in direct upload mode",
+        description:
+          "PUT the file or one numbered part with the initiating session. Keep attemptId for replacements. Send parts in order; only the last may be shorter than partSize. The last PUT completes S3 assembly. Finalization verifies the full size and SHA-256.",
       }),
     ),
     HttpApiEndpoint.post("completeAssetUpload", "/assets/:assetId/complete", {
@@ -129,7 +195,7 @@ export const AssetsApiGroup = HttpApiGroup.make("assets")
       OpenApi.annotations({
         summary: "Finalize an upload and stream its progress",
         description:
-          "Call after the signed PUT succeeds. Requires the initiating actor and the original create or update permission. Pass attemptId for replacements. Streams the current status and subsequent changes, then closes after a terminal status.",
+          "Call after the PUT succeeds. Requires the initiating actor and the original create or update permission. Pass attemptId for replacements. Streams the current status and subsequent changes, then closes after a terminal status.",
       }),
     ),
     HttpApiEndpoint.patch("renameAsset", "/assets/:assetId", {

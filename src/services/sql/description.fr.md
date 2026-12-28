@@ -1,5 +1,7 @@
 ## Description
 
+> **Avez-vous besoin de ces adaptateurs ?** Si votre application cible un seul moteur de base de données, vous pouvez utiliser directement `SqlClient` d’Effect. Choisissez ces utilitaires si le même service doit fonctionner avec plusieurs moteurs parmi PostgreSQL, MySQL et SQLite.
+
 Fournissez une couche Effect `SqlClient` au démarrage. Choisissez `@effect/sql-pg` pour PostgreSQL, `@effect/sql-mysql2` pour MySQL ou un pilote SQLite adapté à votre environnement. Les utilitaires partagent le pool de connexions et le contexte transactionnel de vos requêtes.
 
 ```ts

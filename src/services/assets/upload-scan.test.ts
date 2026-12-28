@@ -1,7 +1,5 @@
 import { PgClient } from "@effect/sql-pg";
-import { FileStorage } from "@krak-stack/registry/file-storage";
-import { layerS3 } from "@krak-stack/registry/file-storage/s3";
-import { collectFileBytes } from "../../lib/file-content/index.js";
+import { makeS3Storage } from "./s3.js";
 import { sqlNames } from "../testing";
 import { describe, expect, it } from "@effect/vitest";
 import { ClamAV, ClamAVError } from "../clamav";
@@ -14,6 +12,7 @@ import {
   Layer,
   Option,
   Redacted,
+  Stream,
 } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { TestClock } from "effect/testing";
@@ -74,11 +73,11 @@ it.effect(
       { preconnect: () => {} },
     );
     return Effect.gen(function* () {
-      const store = yield* FileStorage;
+      const store = yield* makeS3Storage({ bucket: "assets" });
       for (const key of ["empty", "empty-stream", "missing-key"])
         expect(yield* store.get(key)).toBeNull();
       expect(yield* Effect.flip(store.get("denied"))).toMatchObject({
-        _tag: "FileStorageError",
+        _tag: "AssetStorageError",
       });
       expect(yield* Effect.flip(store.get("malformed"))).toMatchObject({
         cause: { _tag: "ParseError" },
@@ -87,15 +86,75 @@ it.effect(
         cause: { _tag: "NoSuchBucket" },
       });
     }).pipe(
-      Effect.provide(
-        layerS3({ bucket: "assets" }).pipe(Layer.provide(s3Layer)),
-      ),
+      Effect.provide(s3Layer),
       Effect.provideService(FetchHttpClient.Fetch, fetchS3),
     );
   },
 );
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
+  it.effect(
+    "restricts direct writes to the configured mode and a live tenant intent",
+    () =>
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        const actor = {
+          organizationId: crypto.randomUUID(),
+          createdBy: "owner",
+        };
+        const layer = (mode: "direct" | "presigned") =>
+          Assets.layer({ mode, bucket: "assets", maxUploadBytes: 1 }).pipe(
+            Layer.provide(s3Layer),
+          );
+        const direct = yield* Assets.pipe(Effect.provide(layer("direct")));
+        const presigned = yield* Assets.pipe(
+          Effect.provide(layer("presigned")),
+        );
+        const payload = {
+          name: "a.txt",
+          mimeType: "text/plain",
+          byteSize: 1,
+          checksum: "0".repeat(64),
+        };
+        for (const assets of [direct, presigned]) {
+          expect(
+            yield* Effect.flip(
+              assets.beginUpload({
+                ...actor,
+                payload: { ...payload, byteSize: 2 },
+              }),
+            ),
+          ).toMatchObject({ _tag: "AssetUploadInvalid" });
+        }
+        const upload = yield* direct.beginUpload({ ...actor, payload });
+        const key = { ...actor, uploadToken: upload.uploadToken };
+        const input = {
+          key,
+          contentType: upload.contentType,
+          body: Stream.die("Unauthorized request body was read"),
+        };
+        yield* Effect.addFinalizer(() =>
+          sql`DELETE FROM asset_upload_intents WHERE organization_id = ${actor.organizationId}`.pipe(
+            Effect.orDie,
+          ),
+        );
+        expect(yield* Effect.flip(presigned.putUpload(input))).toMatchObject({
+          _tag: "AssetNotFound",
+        });
+        expect(
+          yield* Effect.flip(
+            direct.putUpload({
+              ...input,
+              key: { ...key, organizationId: "other" },
+            }),
+          ),
+        ).toMatchObject({ _tag: "AssetNotFound" });
+        yield* sql`UPDATE asset_upload_intents SET expires_at = now() - interval '1 minute' WHERE organization_id = ${actor.organizationId}`;
+        expect(yield* Effect.flip(direct.putUpload(input))).toMatchObject({
+          _tag: "AssetNotFound",
+        });
+      }).pipe(Effect.scoped, Effect.provide(database)),
+  );
   it.effect(
     "publishes the scanned snapshot once and preserves it after failed replacements",
     () => {
@@ -240,22 +299,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
           const sql = yield* SqlClient.SqlClient;
           const organizationId = crypto.randomUUID();
           const createdBy = "test-actor";
-          yield* FileStorage.use((store) =>
-            Effect.gen(function* () {
-              const key = `exports/${organizationId}`;
-              yield* store.put(key, bytes);
-              expect(yield* store.exists(key)).toBe(true);
-              const body = yield* store.get(key);
-              if (!body) return yield* Effect.die("Missing S3 test object");
-              expect(yield* collectFileBytes(body)).toEqual(bytes);
-              yield* store.remove(key);
-              expect(yield* store.exists(key)).toBe(false);
-            }),
-          ).pipe(
-            Effect.provide(
-              layerS3({ bucket: "assets" }).pipe(Layer.provide(s3Layer)),
-            ),
-          );
           expect(yield* assets.stats({ organizationId })).toEqual({
             assetCount: 0,
             storageUsedBytes: 0,
@@ -287,7 +330,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
               const url = new URL(upload.uploadUrl);
               expect(url.searchParams.get("X-Amz-Expires")).toBe("900");
               expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe(
-                "content-type;host",
+                "content-length;content-type;host",
               );
               staging = keyFromUrl(url);
               const request = {
