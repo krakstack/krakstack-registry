@@ -6,7 +6,7 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Dialog } from "effect/ui/kit";
 import { CopyButton, WriteClipboard } from "@/components/copy-button/html";
-import { buttonVariants } from "@/components/effectcn/button";
+import { Button, buttonVariants } from "@/components/effectcn/button";
 import {
   DialogBackdrop,
   DialogCloseIcon,
@@ -23,7 +23,10 @@ import { fileTypeIconRenderer } from "@/components/file-input/html";
 import { krakstackLocaleRead } from "@/components/krakstack-provider/html";
 import {
   Download,
+  FileText,
+  FolderOpen,
   Link2,
+  Package,
   Pencil,
   RefreshCw,
   Trash2,
@@ -40,6 +43,10 @@ import {
   assetTableManagementLayer,
   assetCopyUrl,
   assetNameReference,
+  assetTypeLabel,
+  packageEntries,
+  packageLayer,
+  staticPackageLayer,
   assetTableBuiltinActions,
   assetTableBehaviours,
   assetTableMessages,
@@ -91,7 +98,7 @@ const ConnectedAssetTable = Html.component({
       const canDelete = can("delete") && !model.deleting;
       const edit = canUpdate ? model.edit : null;
       const saving = edit?.status === "saving";
-      const table = AssetTableView(h, {
+      const table = LibraryTableView(h, {
         props: {
           ...h.props,
           assets,
@@ -264,7 +271,7 @@ export const AssetTable = Html.component({
           props: h.props,
           onEmit: (event) => event,
         })
-      : AssetTableView(h, { props: h.props, onEmit: (event) => event }),
+      : StaticTableView(h, { props: h.props, onEmit: (event) => event }),
 });
 
 const AssetTableView = Html.component({
@@ -300,9 +307,9 @@ const AssetTableView = Html.component({
           typeOptions: {
             imageVariant: "square",
             fallbackIcons: Object.fromEntries(
-              assets.map(({ id, mimeType }) => [
+              assets.map(({ id, mimeType, isPackage }) => [
                 id,
-                fileTypeIconRenderer(mimeType),
+                isPackage ? Package : fileTypeIconRenderer(mimeType),
               ]),
             ),
           },
@@ -313,9 +320,17 @@ const AssetTableView = Html.component({
           type: "text",
           display: "badge",
           typeOptions: {
-            options: [...new Set(assets.map(({ mimeType }) => mimeType))]
+            options: [
+              ...new Set(assets.map((asset) => assetTypeLabel(asset, labels))),
+            ]
               .filter(Boolean)
-              .map((value) => ({ value, icon: fileTypeIconRenderer(value) })),
+              .map((value) => ({
+                value,
+                icon:
+                  value === labels.zipPackage
+                    ? Package
+                    : fileTypeIconRenderer(value),
+              })),
           },
         },
         {
@@ -338,6 +353,11 @@ const AssetTableView = Html.component({
         },
       ];
       const dialogAsset = assets.find(({ id }) => id === model.copyLinkAssetId);
+      const contents = h.queries.contents;
+      const canRead = h.props.access?.permissions.includes("read");
+      const selected =
+        canRead &&
+        assets.find((asset) => asset.id === model.packageId && asset.isPackage);
       const url = dialogAsset && assetUrl(dialogAsset);
       const dialogUrl = url && assetCopyUrl(url);
       return h.div.class("min-w-0").children(
@@ -348,29 +368,39 @@ const AssetTableView = Html.component({
             locale,
             columnDefs: columns,
             rowData: assets.map((asset) => {
-              const { id, name, mimeType, byteSize, createdAt, updatedAt } =
-                asset;
+              const { id, name, byteSize, createdAt, updatedAt } = asset;
               return {
                 id,
                 label: name,
                 actions: [
-                  ...new Set([
-                    ...(assetUrl(asset) ? assetTableBuiltinActions : []),
-                    ...actions,
-                  ]),
-                ].map((action) => ({
-                  id: action,
-                  name: labels[action],
-                  icon: actionIcons[action],
-                  variant:
-                    action === "delete"
-                      ? ("destructive" as const)
-                      : ("default" as const),
-                })),
+                  ...(asset.isPackage && canRead
+                    ? [
+                        {
+                          id: "contents",
+                          name: labels.contents,
+                          icon: FolderOpen,
+                        },
+                      ]
+                    : []),
+                  ...[
+                    ...new Set([
+                      ...(assetUrl(asset) ? assetTableBuiltinActions : []),
+                      ...actions,
+                    ]),
+                  ].map((action) => ({
+                    id: action,
+                    name: labels[action],
+                    icon: actionIcons[action],
+                    variant:
+                      action === "delete"
+                        ? ("destructive" as const)
+                        : ("default" as const),
+                  })),
+                ],
                 cells: {
                   id,
                   name: assetNameReference(asset),
-                  mimeType,
+                  mimeType: assetTypeLabel(asset, labels),
                   byteSize,
                   createdAt: createdAt.toISOString(),
                   updatedAt: updatedAt.toISOString(),
@@ -406,6 +436,11 @@ const AssetTableView = Html.component({
           onEmit: (event) => {
             if (
               event._tag === "RowActionRequested" &&
+              event.actionId === "contents"
+            )
+              return Message.Contents({ assetId: event.rowId });
+            if (
+              event._tag === "RowActionRequested" &&
               Schema.is(AssetActionSchema)(event.actionId)
             )
               return (
@@ -427,6 +462,79 @@ const AssetTableView = Html.component({
           .attr("role", "status")
           .class("sr-only")
           .children(model.copied ? labels.linkCopied : ""),
+        selected &&
+          Dialog(h, {
+            props: { open: true },
+            onEmit: (event) =>
+              event._tag === "RequestedClose" ? Message.Dismiss() : undefined,
+            view: (dialog) =>
+              h.div.children(
+                dialog.portal(h.div.class("relative z-50"))?.children(
+                  DialogBackdrop(h, dialog),
+                  DialogViewport(h, dialog).children(
+                    DialogPopup(h, dialog, {
+                      class: "min-w-0 max-h-[85dvh] overflow-y-auto",
+                    }).children(
+                      DialogHeader(h).children(
+                        DialogTitle(h, dialog)
+                          .class("break-words pr-8")
+                          .children(selected.name),
+                        DialogDescription(h, dialog).children(
+                          labels.zipPackage,
+                        ),
+                      ),
+                      AsyncResult.isFailure(contents)
+                        ? h.div
+                            .class("grid gap-2")
+                            .children(
+                              h.p
+                                .attr("role", "alert")
+                                .children(labels.contentsFailed),
+                              Button(h, {
+                                props: { type: "button" },
+                                onPress: Message.Contents({
+                                  assetId: selected.id,
+                                }),
+                              }).children(labels.retry),
+                            )
+                        : AsyncResult.isInitial(contents)
+                          ? h.p
+                              .attr("role", "status")
+                              .children(labels.contentsLoading)
+                          : h.ul
+                              .class("divide-y rounded-lg border text-sm")
+                              .children(
+                                packageEntries(contents.value).map((entry) =>
+                                  h.li
+                                    .key(entry.path)
+                                    .attr("title", entry.path)
+                                    .class("flex items-center gap-2 p-2")
+                                    .style({
+                                      paddingInlineStart: `${12 + Math.min(entry.depth, 8) * 20}px`,
+                                    })
+                                    .children(
+                                      (entry.folder ? FolderOpen : FileText)(
+                                        h,
+                                        {
+                                          size: 16,
+                                        },
+                                      ),
+                                      h.span
+                                        .class(
+                                          entry.folder
+                                            ? "font-medium break-all"
+                                            : "break-all",
+                                        )
+                                        .children(entry.name),
+                                    ),
+                                ),
+                              ),
+                      DialogCloseIcon(h, dialog, { label: labels.close }),
+                    ),
+                  ),
+                ),
+              ),
+          }),
         dialogAsset &&
           dialogUrl &&
           Dialog(h, {
@@ -483,3 +591,8 @@ const AssetTableView = Html.component({
     },
   })
   .pipe(Component.provide(WriteClipboard.browser));
+
+const LibraryTableView = AssetTableView.pipe(Component.provide(packageLayer));
+const StaticTableView = AssetTableView.pipe(
+  Component.provide(staticPackageLayer),
+);

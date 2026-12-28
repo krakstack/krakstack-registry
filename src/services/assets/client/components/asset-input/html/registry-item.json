@@ -6,7 +6,7 @@
   "description": "Choose existing assets or review and upload files in Effect UI HTML.",
   "meta": {
     "createdAt": "2026-12-05",
-    "updatedAt": "2026-12-20"
+    "updatedAt": "2026-12-28"
   },
   "registryDependencies": [
     "@krak-stack/file-input-html",
@@ -16,6 +16,11 @@
   ],
   "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
   "files": [
+    {
+      "path": "src/services/assets/archive.ts",
+      "type": "registry:lib",
+      "target": "services/assets/archive.ts"
+    },
     {
       "path": "src/services/assets/client/library.ts",
       "type": "registry:lib",

@@ -110,6 +110,30 @@ Fournissez un `CurrentActor` vérifié pour chaque requête avec `@krak-stack/re
 
 Configurez le client SQL pour convertir les noms des requêtes en snake case et ceux des résultats en camel case, avec `transformJson: false`. Lister, télécharger et supprimer des fichiers ne nécessite pas de moteur. Le traitement et l’analyse des fichiers utilisent le `WorkflowEngine` de l’application ; `Assets.layer` ne démarre pas de moteur. Gardez le runtime composé actif dans le serveur ou le worker. Consultez le [guide de la couche de workflows](/docs/workflow-layer) pour le modèle de moteur partagé.
 
+## Importer une archive ZIP
+
+Utilisez `multiple` et `zipMode="ask"` sur `AssetInput` pour proposer un choix
+lors de la sélection d’un ZIP. Le serveur accepte `preserve` et `package`.
+Limitez ces modes avec `zipModes` dans la couche Assets.
+
+- `preserve` (par défaut) conserve le ZIP téléchargeable avec les contrôles habituels.
+- `extract` décompresse le ZIP dans le navigateur en mode multiple. Vérifiez
+  la liste et retirez les fichiers inutiles avant de confirmer. Chaque fichier
+  est téléversé indépendamment sous son propre nom avec les contrôles, analyses
+  et reprises habituels. Le ZIP reste local. Les ZIP imbriqués sont refusés.
+- `package` conserve un seul ZIP. Utilisez `assets.readZipFolder({ organizationId, assetId })`
+  pour obtenir tous les fichiers et dossiers ou `assets.openPackageFile({ organizationId,
+  assetId, path: "images/cover.png" })` pour lire un fichier. Chaque appel lit et
+  vérifie l’archive. Contrôlez les droits de lecture dans l’application et servez le contenu
+  actif, comme les pages HTML, depuis une origine distincte.
+
+`package` exige des analyseurs. L’archive et chaque fichier doivent
+réussir l’analyse avant publication. Les archives imbriquées restent des fichiers.
+Limites : 16 Mio compressés, 32 Mio décompressés, 4 096 entrées, 32 segments par
+chemin et 256 fichiers pour `extract`. Les entrées doivent être stockées sans
+compression ou utiliser DEFLATE. Les entrées chiffrées, les liens, les chemins
+dangereux et les conflits de noms entraînent le rejet de l’import.
+
 ## Analyser les fichiers avant publication
 
 Passez les couches d’analyse à `Assets.layerWith({ scanners: [...] })`. Chaque analyseur configuré doit renvoyer `Clean` avant la publication. L’[exemple d’utilisation](#utilisation) utilise le [client ClamAV](/docs/clamav) et enregistre les deux workflows avec `assetWorkflowsLayer`. Pour appeler directement le service avec l’analyse activée :

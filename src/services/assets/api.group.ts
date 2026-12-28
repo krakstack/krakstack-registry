@@ -8,7 +8,7 @@ import {
   OpenApi,
 } from "effect/http-api";
 import { registryVersion } from "../../index.js";
-import { assetUploadMimeTypes } from "./schema.js";
+import { AssetPackagePaths, assetUploadMimeTypes } from "./schema.js";
 import {
   assetMaxPartBytes,
   AssetUploadOptions,
@@ -61,6 +61,17 @@ export const AssetsApiGroup = HttpApiGroup.make("assets")
         summary: "List assets",
         description:
           "Requires list access. Search filters filenames, not document text. There is no pagination. Stats cover the whole organization regardless of filters. File URLs are included only with read access.",
+      }),
+    ),
+    HttpApiEndpoint.get("packageContents", "/assets/:assetId/contents", {
+      params: AssetParamsSchema,
+      success: AssetPackagePaths,
+      error: [...accessErrors, AssetNotFound, internal],
+    }).annotateMerge(
+      OpenApi.annotations({
+        summary: "List package files",
+        description:
+          "Requires read access. Returns relative file paths from a verified ZIP package.",
       }),
     ),
     HttpApiEndpoint.get("file", "/assets/:assetId/file", {

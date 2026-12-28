@@ -1,6 +1,15 @@
 "use client";
 
-import { Download, Link2, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import {
+  Download,
+  FileText,
+  FolderOpen,
+  Link2,
+  Package,
+  Pencil,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { Component } from "effect/ui";
 import { Layer } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -34,6 +43,10 @@ import { React } from "@/lib/effect-ui-adapter/react";
 import {
   assetCopyUrl,
   assetNameReference,
+  assetTypeLabel,
+  packageEntries,
+  packageLayer,
+  staticPackageLayer,
   AssetTableMessage,
   assetTableBehaviours,
   assetTableMessages,
@@ -99,9 +112,13 @@ const ConnectedAssetTable = ({
       ),
     [runtime],
   );
-  const { queries } = React.useView(library, { access }, {
-    instanceKey: JSON.stringify([access.scopeKey, canList, showFiles]),
-  });
+  const { queries } = React.useView(
+    library,
+    { access },
+    {
+      instanceKey: JSON.stringify([access.scopeKey, canList, showFiles]),
+    },
+  );
   const { model, send } = React.useView(component, {});
   const result = queries?.library ?? AsyncResult.initial();
   const locale = useKrakstackLocale(props.locale);
@@ -122,6 +139,8 @@ const ConnectedAssetTable = ({
   const table = (
     <AssetTableView
       {...props}
+      runtime={runtime}
+      access={access}
       assets={rows}
       status={{
         loading: canList && AsyncResult.isInitial(result),
@@ -270,6 +289,8 @@ const tableModel = React.component(assetTableOptions)
 
 const AssetTableView = <T extends AssetTableItem>({
   assets,
+  runtime,
+  access,
   status,
   locale: localeOverride,
   timeZone,
@@ -281,11 +302,27 @@ const AssetTableView = <T extends AssetTableItem>({
   onReplace,
   onDelete,
   onDeleteSelected,
-}: AssetTableProps<T>) => {
+}: AssetTableProps<T> & { runtime?: AssetLibraryRuntime }) => {
   const locale = useKrakstackLocale(localeOverride);
   const labels = assetTableMessages(locale, messages);
-  const { model, send } = React.useView(tableModel, { assets });
+  const table = useMemo(
+    () =>
+      tableModel.pipe(
+        Component.provide(
+          runtime
+            ? packageLayer.pipe(Layer.provideMerge(runtime.layer))
+            : staticPackageLayer,
+        ),
+      ),
+    [runtime],
+  );
+  const { model, send, queries } = React.useView(table, { assets, access });
+  const contents = queries?.contents ?? AsyncResult.initial();
+  const canRead = runtime && access?.permissions.includes("read");
   const dialogAsset = assets.find(({ id }) => id === model.copyLinkAssetId);
+  const selected =
+    canRead &&
+    assets.find((asset) => asset.id === model.packageId && asset.isPackage);
   const url = dialogAsset && assetUrl(dialogAsset);
   const dialogUrl = url && assetCopyUrl(url);
   const dateOptions = {
@@ -305,20 +342,34 @@ const AssetTableView = <T extends AssetTableItem>({
         imageVariant: "square",
         getItem: (asset) => ({
           ...assetNameReference(asset),
-          fallbackIcon: <FileTypeIcon mimeType={asset.mimeType} />,
+          fallbackIcon: asset.isPackage ? (
+            <Package aria-hidden />
+          ) : (
+            <FileTypeIcon mimeType={asset.mimeType} />
+          ),
         }),
       },
     },
     {
       colId: "mimeType",
-      valueGetter: ({ data }) => data.mimeType,
+      valueGetter: ({ data }) => assetTypeLabel(data, labels),
       headerName: labels.type,
       type: "text",
       display: "badge",
       typeOptions: {
-        options: Array.from(new Set(assets.map(({ mimeType }) => mimeType)))
+        options: Array.from(
+          new Set(assets.map((asset) => assetTypeLabel(asset, labels))),
+        )
           .filter(Boolean)
-          .map((value) => ({ value, icon: <FileTypeIcon mimeType={value} /> })),
+          .map((value) => ({
+            value,
+            icon:
+              value === labels.zipPackage ? (
+                <Package aria-hidden />
+              ) : (
+                <FileTypeIcon mimeType={value} />
+              ),
+          })),
       },
     },
     {
@@ -343,6 +394,14 @@ const AssetTableView = <T extends AssetTableItem>({
     },
   ];
   const actions: DataTableRowAction<T>[] = [];
+  if (canRead && assets.some((asset) => asset.isPackage))
+    actions.push({
+      id: "contents",
+      name: labels.contents,
+      icon: <FolderOpen />,
+      visible: (asset) => Boolean(asset.isPackage),
+      onClick: ({ id }) => send(AssetTableMessage.Contents({ assetId: id })),
+    });
   const hasAssetUrl = assets.some(assetUrl);
   if (onDownload || hasAssetUrl)
     actions.push({
@@ -443,6 +502,64 @@ const AssetTableView = <T extends AssetTableItem>({
       <p role="status" className="sr-only">
         {model.copied ? labels.linkCopied : ""}
       </p>
+      <Dialog
+        open={Boolean(selected)}
+        onOpenChange={(open) => {
+          if (!open) send(AssetTableMessage.Dismiss());
+        }}
+      >
+        {selected && (
+          <DialogContent className="max-h-[85dvh] min-w-0 overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="pr-8 break-words">
+                {selected.name}
+              </DialogTitle>
+              <DialogDescription>{labels.zipPackage}</DialogDescription>
+            </DialogHeader>
+            {AsyncResult.isFailure(contents) ? (
+              <>
+                <p role="alert">{labels.contentsFailed}</p>
+                <Button
+                  type="button"
+                  onClick={() =>
+                    send(AssetTableMessage.Contents({ assetId: selected.id }))
+                  }
+                >
+                  {labels.retry}
+                </Button>
+              </>
+            ) : AsyncResult.isInitial(contents) ? (
+              <p role="status">{labels.contentsLoading}</p>
+            ) : (
+              <ul className="divide-y rounded-lg border text-sm">
+                {packageEntries(contents.value).map((entry) => (
+                  <li
+                    key={entry.path}
+                    title={entry.path}
+                    className="flex items-center gap-2 p-2"
+                    style={{
+                      paddingInlineStart: 12 + Math.min(entry.depth, 8) * 20,
+                    }}
+                  >
+                    {entry.folder ? (
+                      <FolderOpen size={16} />
+                    ) : (
+                      <FileText size={16} />
+                    )}
+                    <span
+                      className={
+                        entry.folder ? "font-medium break-all" : "break-all"
+                      }
+                    >
+                      {entry.name}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DialogContent>
+        )}
+      </Dialog>
       <Dialog
         open={Boolean(dialogAsset && dialogUrl)}
         onOpenChange={(open) => {

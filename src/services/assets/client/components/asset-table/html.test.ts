@@ -4,7 +4,7 @@ import { Query } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 import { AssetTable, AssetTableEvents } from "./html";
-import { assets } from "./index.preview";
+import { assets, previewExamples } from "./index.preview";
 import {
   AssetLibraryActions,
   AssetList,
@@ -22,6 +22,31 @@ it.effect("renders filenames and localized file sizes in Effect HTML", () =>
     yield* play.expect(HtmlLocator.role("cell", { name: "FAQ.txt" })).toExist();
     yield* play.expect(HtmlLocator.role("cell", { name: "8,2 ko" })).toExist();
   }).pipe(Effect.provide(TestHost.layer())),
+);
+
+it.effect(
+  "opens and dismisses the package file list without selecting an asset",
+  () =>
+    Effect.gen(function* () {
+      // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context
+      const play = yield* HtmlPlay.make(AssetTable, {
+        access: previewExamples[0]!.access,
+        locale: "en",
+      });
+      yield* play.click(
+        HtmlLocator.role("button", { name: "Actions: SCORM.zip" }),
+      );
+      yield* play.click(
+        HtmlLocator.role("menuitem", { name: "View contents" }),
+      );
+      yield* play.expect(Locator.text("imsmanifest.xml")).toExist();
+      yield* play.expect(Locator.text("cover.png")).toExist();
+      yield* play.click(HtmlLocator.role("button", { name: "Close" }));
+      yield* play.expect(Locator.text("cover.png")).toBeAbsent();
+      expect(play.root.emitted).toHaveLength(0);
+    }).pipe(
+      Effect.provide(Layer.merge(TestHost.layer(), previewExamples[0]!.layer)),
+    ),
 );
 
 it.effect("routes row actions to the host with the asset ID", () =>

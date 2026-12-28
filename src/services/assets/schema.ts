@@ -19,6 +19,7 @@ export const AssetListItemSchema = Schema.Struct({
   id: Schema.String.check(Schema.isUUID()),
   name: Schema.NonEmptyString,
   mimeType: Schema.NonEmptyString,
+  isPackage: Schema.optionalKey(Schema.Boolean),
   byteSize: Schema.Int,
   createdAt: Schema.Date,
   updatedAt: Schema.Date,
@@ -40,6 +41,29 @@ export const AssetNameSchema = Schema.Trim.check(
   Schema.isMaxLength(255),
   Schema.isPattern(/^[^/\\\p{Cc}]+$/u),
 ).annotate({ identifier: "AssetName" });
+
+export const AssetZipMode = Schema.Literals(["preserve", "package"]).annotate({
+  identifier: "AssetZipMode",
+});
+export type ZipMode = typeof AssetZipMode.Type;
+
+export const AssetZipPath = Schema.String.check(
+  Schema.isMaxLength(1024),
+  Schema.isPattern(/^[^\\:\p{Cc}]+$/u),
+  Schema.makeFilter((path) => {
+    const parts = path.split("/");
+    return (
+      parts.length <= 32 &&
+      parts.every(
+        (part) => Schema.is(AssetNameSchema)(part) && !part.endsWith("."),
+      )
+    );
+  }),
+).annotate({ identifier: "AssetZipPath" });
+
+export const AssetPackagePaths = Schema.Array(AssetZipPath).annotate({
+  identifier: "AssetPackagePaths",
+});
 
 const mimeByExtension = new Map([
   ["csv", "text/csv"],

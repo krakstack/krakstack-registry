@@ -28,6 +28,51 @@ const selectFile = (file: File) => {
 };
 
 describe("AssetInput uploads", () => {
+  it("keeps independent ZIP choices when another attachment is removed", async () => {
+    const modes: string[] = [];
+    render(
+      <AssetInput
+        label="Assets"
+        multiple
+        zipMode="ask"
+        uploader={{
+          upload: async (file, options) => {
+            modes.push(`${file.name}:${options.zipMode}`);
+            return file.name;
+          },
+          publish: async (assetId) => ({ status: "published", assetId }),
+        }}
+      />,
+    );
+    fireEvent.drop(screen.getByRole("button", { name: "Choose files" }), {
+      dataTransfer: {
+        files: [
+          new File(["a"], "skip.txt"),
+          new File(["fixture"], "course.zip"),
+          new File(["b"], "backup.zip"),
+        ],
+      },
+    });
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.click(
+      within(
+        dialog.getByRole("group", { name: "ZIP mode: course.zip" }),
+      ).getByRole("button", { name: "Package" }),
+    );
+    fireEvent.click(
+      within(
+        dialog.getByRole("group", { name: "ZIP mode: backup.zip" }),
+      ).getByRole("button", { name: "Preserve" }),
+    );
+    fireEvent.click(dialog.getByRole("button", { name: "Delete skip.txt" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Upload" }));
+    await waitFor(() =>
+      expect([...modes].sort((a, b) => a.localeCompare(b))).toEqual([
+        "backup.zip:preserve",
+        "course.zip:package",
+      ]),
+    );
+  });
   it("dismisses the uploader with the close icon instead of a footer Cancel button", async () => {
     render(
       <AssetInput

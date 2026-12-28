@@ -110,6 +110,29 @@ Provide a verified, request-scoped `CurrentActor` from `@krak-stack/registry/acc
 
 Configure the SQL client to transform query names to snake case and result names to camel case, with `transformJson: false`. Listing, downloading, and deleting files do not need an engine. Processing and upload scans use the host's `WorkflowEngine`; `Assets.layer` does not start one. Keep the composed runtime alive in the server or worker. See the [workflow layer guide](/docs/workflow-layer) for the shared engine pattern.
 
+## ZIP imports
+
+Use `multiple` and `zipMode="ask"` on `AssetInput` to offer a choice when a ZIP
+is selected. The server accepts `preserve` and `package` on upload payloads.
+Restrict these modes with `zipModes` on the Assets layer.
+
+- `preserve` (default) stores a downloadable ZIP with the usual upload checks.
+- `extract` runs in the browser for multiple uploads. Review the files and
+  remove any you don’t want before confirming. Each remaining file uploads
+  independently under its own name with the usual type checks, scanning and
+  retries. The original archive stays local. Nested ZIPs are rejected.
+- `package` stores one ZIP. Use `assets.readZipFolder({ organizationId, assetId })`
+  for all files and directories or `assets.openPackageFile({ organizationId,
+  assetId, path: "images/cover.png" })` for one file. Each call reads and verifies
+  the archive. Authorize reads in
+  your application and isolate active content such as HTML on a separate origin.
+
+`package` requires scanners. Publication waits for the archive and every file
+to pass. Nested archives stay files. Limits: 16 MiB compressed,
+32 MiB expanded, 4,096 entries, 32 path components and 256 files for `extract`.
+Only stored and DEFLATE entries are supported. Encrypted entries, links, unsafe
+paths and conflicting names invalidate the import.
+
 ## Scan uploads before publication
 
 Pass scanner layers in `Assets.layerWith({ scanners: [...] })`. All configured scanners must return `Clean` before publication. The [Usage example](#usage) uses the [ClamAV client](/docs/clamav) and registers both workflows with `assetWorkflowsLayer`. When calling the service directly with scanning enabled:

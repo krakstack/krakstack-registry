@@ -1,5 +1,5 @@
 import { Effect, Layer, Redacted, Schema } from "effect";
-import { Command, Component, UiSchema } from "effect/ui";
+import { Command, Component, Query, UiSchema } from "effect/ui";
 import { WriteClipboard } from "@/components/copy-button/index";
 import {
   assetImage,
@@ -14,7 +14,7 @@ import {
   type AssetTableSharedProps,
 } from "./schema";
 import { AssetLibraryActions, assetLibraryQuery } from "../../library";
-import { AssetNameSchema } from "../../../schema";
+import { AssetNameSchema, AssetPackagePaths } from "../../../schema";
 
 const Manage = UiSchema.TaggedEnum({
   Replace: { id: Schema.NullOr(Schema.String) },
@@ -196,6 +196,11 @@ const defaultMessages = {
     id: "ID",
     name: "Name",
     type: "Type",
+    zipPackage: "ZIP package",
+    contents: "View contents",
+    contentsLoading: "Loading package contents…",
+    contentsFailed: "Could not load the package contents.",
+    retry: "Retry",
     size: "Size",
     created: "Created",
     updated: "Updated",
@@ -224,6 +229,11 @@ const defaultMessages = {
     id: "ID",
     name: "Nom",
     type: "Type",
+    zipPackage: "Paquet ZIP",
+    contents: "Voir le contenu",
+    contentsLoading: "Chargement du contenu du paquet…",
+    contentsFailed: "Impossible de charger le contenu du paquet.",
+    retry: "Réessayer",
     size: "Taille",
     created: "Date de création",
     updated: "Dernière modification",
@@ -275,6 +285,37 @@ export const assetCopyUrl = (
       ? new URL(url, origin).href
       : undefined;
 
+export const assetTypeLabel = (
+  asset: AssetTableItem,
+  labels: ReturnType<typeof assetTableMessages>,
+) => (asset.isPackage ? labels.zipPackage : asset.mimeType);
+
+export const packageEntries = (paths: readonly string[]) => {
+  const entries = new Map<
+    string,
+    { path: string; name: string; folder: boolean; depth: number }
+  >();
+  for (const path of paths) {
+    const parts = path.split("/");
+    let prefix = "";
+    for (const [depth, name] of parts.entries()) {
+      prefix = prefix ? `${prefix}/${name}` : name;
+      entries.set(prefix, {
+        path: prefix,
+        name,
+        folder: depth < parts.length - 1,
+        depth,
+      });
+    }
+  }
+  // Sort separators before every valid filename character to keep subtrees together.
+  return [...entries.values()].sort((a, b) => {
+    const left = a.path.replaceAll("/", "\0");
+    const right = b.path.replaceAll("/", "\0");
+    return left < right ? -1 : left > right ? 1 : 0;
+  });
+};
+
 export const assetNameReference = (asset: AssetTableItem) => ({
   label: asset.name,
   ...assetImage(asset),
@@ -285,6 +326,7 @@ export const AssetTableEvents = assetTableManagementOptions.events.annotate({
 });
 
 export const AssetTableMessage = UiSchema.TaggedEnum({
+  Contents: { assetId: Schema.String },
   ActionRequested: { action: AssetActionSchema, assetId: Schema.String },
   DeleteSelected: { assetIds: Schema.Array(Schema.String) },
   BuiltinRequested: { action: AssetActionSchema, assetId: Schema.String },
@@ -319,15 +361,72 @@ const downloadAsset = Command.make(
     }).pipe(Effect.as(Component.noop)),
 );
 
+class PackageContents extends Query.Service<PackageContents>()(
+  "@krak-stack/assets/PackageContents",
+  {
+    args: {
+      scopeKey: Schema.String,
+      assetId: Schema.String,
+      version: Schema.Int,
+      attempt: Schema.Int,
+    },
+    success: AssetPackagePaths,
+    error: Schema.Literal("unavailable"),
+    staleTime: 0,
+    idleTimeToLive: 0,
+  },
+) {}
+export const packageLayer = PackageContents.toLayer(
+  Effect.gen(function* () {
+    const library = yield* AssetLibraryActions;
+    return ({ assetId }) =>
+      library.packageContents?.(assetId) ?? Effect.fail("unavailable" as const);
+  }),
+);
+export const staticPackageLayer = Layer.merge(
+  Query.layer(),
+  PackageContents.toLayer(() => Effect.fail("unavailable")),
+);
+
 export const assetTableOptions = {
   name: "AssetTable",
   props: AssetTablePropsSchema,
   model: Schema.Struct({
     copyLinkAssetId: Schema.NullOr(Schema.String),
+    packageId: Schema.NullOr(Schema.String),
+    attempt: Schema.Int,
     copying: Schema.NullOr(Schema.String),
     copied: Schema.Boolean,
   }).annotate({ identifier: "AssetTableModel" }),
   message: AssetTableMessage,
+  queries: {
+    contents: {
+      query: PackageContents,
+      dropPrevious: true,
+      restore: false,
+      args: ({
+        model,
+        props,
+      }: {
+        model: { packageId: string | null; attempt: number };
+        props: AssetTableSharedProps;
+      }) => {
+        if (!model.packageId || !props.access?.permissions.includes("read"))
+          return;
+        const asset = props.assets?.find(
+          (row) => row.id === model.packageId && row.isPackage,
+        );
+        return (
+          asset && {
+            assetId: asset.id,
+            scopeKey: props.access.scopeKey,
+            version: asset.updatedAt.getTime(),
+            attempt: model.attempt,
+          }
+        );
+      },
+    },
+  },
   events: AssetTableEvents,
   restore: false,
 } as const;
@@ -336,13 +435,24 @@ type Model = typeof assetTableOptions.model.Type;
 type Message = typeof AssetTableMessage.Type;
 type Event = typeof AssetTableEvents.Type;
 const update: (
-  context: Component.Update<Model, Message, Event, AssetTableSharedProps>,
+  context: Component.Update<
+    Model,
+    Message,
+    Event,
+    AssetTableSharedProps,
+    { contents: Component.QueryOne<typeof PackageContents> }
+  >,
   message: Message,
 ) => Model | Component.Step<Model, Message, Event, WriteClipboard> =
   Component.define(assetTableOptions).update({
     ActionRequested: ($, event) => $.emit(event),
     DeleteSelected: ($, event) => $.emit(event),
-    Dismiss: ($) => ({ ...$.model, copyLinkAssetId: null }),
+    Contents: ($, { assetId }) => ({
+      ...$.model,
+      packageId: assetId,
+      attempt: $.model.attempt + 1,
+    }),
+    Dismiss: ($) => ({ ...$.model, copyLinkAssetId: null, packageId: null }),
     BuiltinRequested: ($, { action, assetId }) => {
       const asset = $.props.assets?.find(({ id }) => id === assetId);
       if (!asset) return $.model;
@@ -388,6 +498,12 @@ const update: (
   });
 
 export const assetTableBehaviours = {
-  init: (): Model => ({ copyLinkAssetId: null, copying: null, copied: false }),
+  init: (): Model => ({
+    packageId: null,
+    attempt: 0,
+    copyLinkAssetId: null,
+    copying: null,
+    copied: false,
+  }),
   update,
 };

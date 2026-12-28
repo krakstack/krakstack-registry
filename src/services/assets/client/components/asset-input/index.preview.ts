@@ -21,11 +21,19 @@ export const uploadDialogExample = (locale: string) =>
     label: m.asset_input_preview_upload_files(),
     locale,
     multiple: true,
+    zipMode: "ask",
     uploadTrigger: "button",
     uploader: {
       scanBeforeProcessing: true,
       messages: {
         [locale]: {
+          zipMode: m.asset_input_preview_zip_mode(),
+          preserve: m.asset_input_preview_zip_preserve(),
+          extract: m.asset_input_preview_zip_extract(),
+          package: m.asset_input_preview_zip_package(),
+          extracting: m.asset_input_preview_zip_extracting(),
+          review: m.asset_input_preview_zip_review(),
+          extractError: m.asset_input_preview_zip_error(),
           libraryDialogDescription: m.asset_input_preview_upload_description(),
         },
       },

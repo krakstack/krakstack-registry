@@ -15,7 +15,11 @@ import {
   type AssetLibraryRuntime,
 } from "./library.js";
 import { assetListLayer } from "./queries.js";
-import { assetFileMimeType, assetUploadMimeTypes } from "../schema.js";
+import {
+  assetFileMimeType,
+  assetUploadMimeTypes,
+  type ZipMode,
+} from "../schema.js";
 import {
   AssetDeleteResultSchema,
   AssetUploadInvalid,
@@ -59,6 +63,7 @@ export const uploadAsset = Effect.fn("Assets.uploadAsset")(function* (
   file: File,
   onProgress: (percent: number) => void,
   assetId?: string,
+  zipMode?: ZipMode,
 ) {
   // Reject before allocating a buffer or asking the server for a signed URL.
   const byteSize = yield* Schema.decodeEffect(AssetUploadSizeSchema)(file.size);
@@ -67,6 +72,13 @@ export const uploadAsset = Effect.fn("Assets.uploadAsset")(function* (
     return yield* new AssetUploadInvalid({ message: "Unsupported file type" });
   const client = yield* AssetsClient;
   const options = yield* client.assets.getAssetUploadOptions();
+  if (
+    mimeType === "application/zip" &&
+    !(options.zipModes ?? ["preserve"]).includes(zipMode ?? "preserve")
+  )
+    return yield* new AssetUploadInvalid({
+      message: "ZIP mode is unavailable",
+    });
   if (byteSize > options.maxUploadBytes)
     return yield* new AssetUploadInvalid({
       message: `File exceeds ${options.maxUploadBytes} bytes`,
@@ -91,6 +103,7 @@ export const uploadAsset = Effect.fn("Assets.uploadAsset")(function* (
     checksum,
     ...(partChecksums ? { partChecksums } : {}),
     ...(assetId ? { assetId } : {}),
+    ...(mimeType === "application/zip" && zipMode ? { zipMode } : {}),
   };
   const upload = yield* client.assets.createAssetUpload({ payload });
   if (upload.partSize !== (partChecksums ? size : undefined))
@@ -235,8 +248,12 @@ export const assetLibraryLayer = Layer.merge(
     Effect.gen(function* () {
       const client = yield* AssetsClient;
       return AssetLibraryActions.of({
-        upload: (file, progress, replaceId) =>
-          uploadAsset(file, progress, replaceId).pipe(
+        packageContents: (assetId) =>
+          client.assets
+            .packageContents({ params: { assetId } })
+            .pipe(Effect.mapError(() => "unavailable" as const)),
+        upload: (file, progress, replaceId, zipMode) =>
+          uploadAsset(file, progress, replaceId, zipMode).pipe(
             Effect.provideService(AssetsClient, client),
           ),
         publish: (upload, onMalwareCheck) =>

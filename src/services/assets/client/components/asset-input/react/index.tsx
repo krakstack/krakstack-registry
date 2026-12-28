@@ -56,6 +56,7 @@ type CommonProps = Pick<
   | "messages"
   | "access"
   | "replaceId"
+  | "zipMode"
   | "uploadTrigger"
   | "uploadMode"
   | "dialogCloseIcon"
@@ -247,7 +248,9 @@ const AssetInputView = <Context,>(props: AssetInputProps<Context>) => {
           )}
         </AttachmentMedia>
         <AttachmentContent>
-          <AttachmentTitle>{selected?.name ?? labels.selected}</AttachmentTitle>
+          <AttachmentTitle title={selected?.name ?? labels.selected}>
+            {selected?.name ?? labels.selected}
+          </AttachmentTitle>
           {selected?.mimeType && (
             <AttachmentDescription>{selected.mimeType}</AttachmentDescription>
           )}
@@ -300,6 +303,9 @@ const AssetInputView = <Context,>(props: AssetInputProps<Context>) => {
       {suppliedUploader && !disabled ? (
         <UploadSession
           {...suppliedUploader}
+          zipMode={props.zipMode}
+          replaceId={replaceId}
+          kind={kind}
           allowedTypes={accept}
           actions={picker}
           selectsAsset={assets !== undefined}
@@ -332,6 +338,8 @@ const AssetInputView = <Context,>(props: AssetInputProps<Context>) => {
       ) : connectedUploader && !disabled ? (
         <UploadSession
           {...connectedUploader}
+          zipMode={props.zipMode}
+          replaceId={replaceId}
           allowedTypes={accept}
           kind={kind}
           actions={picker}

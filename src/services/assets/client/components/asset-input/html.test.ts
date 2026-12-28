@@ -1,13 +1,11 @@
 import { expect, it } from "@effect/vitest";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer, Redacted, Stream } from "effect";
+import { Zip } from "effect/encoding";
 import { Component } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 import { AssetInput, assetUploadLayer } from "./html";
-import {
-  AssetLibraryActions,
-  disabledAssetListLayer,
-} from "../../library";
+import { AssetLibraryActions, disabledAssetListLayer } from "../../library";
 
 const testLayer = Layer.mergeAll(
   TestHost.layer(),
@@ -33,6 +31,53 @@ const report = () =>
   new File(["test"], "report.pdf", { type: "application/pdf" });
 const chooseFile = HtmlLocator.label("Choose file");
 const uploadButton = HtmlLocator.role("button", { name: "Upload" });
+
+it.effect(
+  "extracts locally, allows removal, and uploads only the confirmed files",
+  () =>
+    Effect.gen(function* () {
+      const bytes = yield* Stream.make(
+        Zip.file("one.txt", "one"),
+        Zip.file("nested/two.txt", "two", { method: "Deflate" }),
+      ).pipe(Stream.pipeThroughChannel(Zip.encode()), Stream.mkUint8Array);
+      const sent: File[] = [];
+      const input = AssetInput.pipe(
+        Component.provide(
+          assetUploadLayer({
+            upload: async (file) => {
+              sent.push(file);
+              return file.name;
+            },
+            publish: async (assetId) => ({ status: "published", assetId }),
+          }),
+        ),
+      );
+      const play = yield* HtmlPlay.make(input, {
+        label: "Assets",
+        multiple: true,
+        zipMode: "ask",
+        uploadMode: "inline",
+        accept: "text/plain",
+        uploader: { supportedTypesOnly: true },
+      });
+      yield* play.drop(HtmlLocator.label("Choose files"), {
+        files: [new File([bytes.slice()], "docs.zip")],
+      });
+      yield* play.click(HtmlLocator.role("button", { name: "Extract" }));
+      yield* play
+        .expect(HtmlLocator.role("button", { name: "Delete docs.zip" }))
+        .toExist();
+      yield* play
+        .expect(HtmlLocator.role("button", { name: "Delete one.txt" }))
+        .toBeAbsent();
+      yield* play.click(HtmlLocator.role("button", { name: "Review files" }));
+      yield* play.click(HtmlLocator.role("button", { name: "Delete one.txt" }));
+      expect(sent).toHaveLength(0);
+      yield* play.click(uploadButton);
+      expect(sent.map((file) => file.name)).toEqual(["two.txt"]);
+      expect(yield* Effect.promise(() => sent[0]!.text())).toBe("two");
+    }).pipe(Effect.provide(testLayer)),
+);
 
 it.effect("shows the thumbnail for the selected image", () =>
   Effect.gen(function* () {

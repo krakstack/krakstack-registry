@@ -11,6 +11,7 @@ import {
   AssetListQuerySchema,
   AssetListSchema,
   AssetPermissionSchema,
+  type ZipMode,
 } from "../schema.js";
 
 export {
@@ -171,10 +172,14 @@ export type AssetDeleteReport = {
 export class AssetLibraryActions extends Context.Service<
   AssetLibraryActions,
   {
+    readonly packageContents?: (
+      assetId: string,
+    ) => Effect.Effect<readonly string[], "unavailable">;
     readonly upload: (
       file: File,
       progress: (percent: number) => void,
       replaceId?: string,
+      zipMode?: ZipMode,
     ) => Effect.Effect<AssetStagedUpload, unknown>;
     readonly publish: (
       upload: AssetStagedUpload,

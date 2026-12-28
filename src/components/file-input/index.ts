@@ -101,12 +101,18 @@ export const acceptsPickedFiles = (
 export const mergePickedFiles = (
   files: readonly File[],
   added: readonly File[],
-) =>
-  Array.from(
-    new Map(
-      [...files, ...added].map((file) => [filePickerKey(file), file]),
-    ).values(),
-  );
+) => {
+  // Already staged files may share metadata (e.g. ZIP entries from different folders).
+  const seen = new Set(files.map(filePickerKey));
+  const merged = [...files];
+  for (const file of added) {
+    const key = filePickerKey(file);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(file);
+  }
+  return merged;
+};
 
 export const FilePickerMessage = UiSchema.TaggedEnum({
   Selected: { files: FilePickerFilesSchema },

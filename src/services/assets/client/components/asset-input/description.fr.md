@@ -18,6 +18,16 @@ Utilisez `accept=".zip,application/pdf"` pour limiter les fichiers sélectionnab
 
 Activez `multiple` pour choisir plusieurs fichiers existants ou les téléverser en groupe. Dans ce mode, `value` et `onChange` utilisent des tableaux d’identifiants. Le champ reste disponible pour ajouter d’autres fichiers. Omettez `assets`, `value` et `onChange` pour permettre uniquement le téléversement. Omettez `uploader` pour permettre uniquement la sélection, ou fournissez une commande personnalisée dans `uploadAction`.
 
+## Fichiers ZIP
+
+Activez `multiple` et `zipMode="ask"` pour choisir un mode par pièce jointe ZIP.
+Sélectionnez **Extraire**, puis **Vérifier les fichiers** pour décompresser les
+ZIP choisis localement. Retirez les fichiers inutiles avant de cliquer sur
+**Téléverser**. Ce mode exige le téléversement multiple et ne permet
+pas le remplacement. `preserve` (par défaut) envoie l’archive telle quelle.
+`package` conserve un seul élément et exige un analyseur côté serveur. Pour les
+ZIP, les rappels de téléversement reçoivent le mode serveur dans `options.zipMode`.
+
 ## Rappels de téléversement personnalisés
 
 Dans Effect UI HTML, fournissez `assetUploadLayer({ upload, publish })` au composant. Traitez `Changed` pour mettre à jour la sélection contrôlée et `Published` pour ajouter le fichier à la bibliothèque et sélectionner son identifiant. React conserve les rappels `onChange` et `uploader.onPublished`.

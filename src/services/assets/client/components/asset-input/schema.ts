@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { AssetLibraryAccessSchema } from "../../library";
+import { AssetZipMode } from "../../../schema";
 
 export const AssetInputItemSchema = Schema.Struct({
   id: Schema.String,
@@ -12,6 +13,10 @@ export type AssetInputItem = typeof AssetInputItemSchema.Type;
 
 const text = Schema.optionalKey(Schema.String);
 const flag = Schema.optionalKey(Schema.Boolean);
+export const InputZipMode = Schema.Union([
+  AssetZipMode,
+  Schema.Literals(["ask", "extract"]),
+]).annotate({ identifier: "InputZipMode" });
 export const AssetKindSchema = Schema.Literals([
   "document",
   "image",
@@ -34,6 +39,13 @@ export const AssetUploadMessagesSchema = Schema.Record(
     kindError: text,
     unsupportedType: text,
     publishError: text,
+    zipMode: text,
+    preserve: text,
+    extract: text,
+    package: text,
+    extracting: text,
+    review: text,
+    extractError: text,
   }),
 ).annotate({ identifier: "AssetUploadMessages" });
 
@@ -53,6 +65,7 @@ export const AssetInputPropsSchema = Schema.Struct({
   accept: text,
   access: Schema.optionalKey(AssetLibraryAccessSchema),
   replaceId: text,
+  zipMode: Schema.optionalKey(InputZipMode),
   uploadTrigger: Schema.optionalKey(Schema.Literal("button")),
   uploadMode: Schema.optionalKey(Schema.Literals(["dialog", "inline"])),
   dialogCloseIcon: flag,
@@ -92,6 +105,7 @@ export const AssetPublicationPhase = Schema.Literals([
 ]);
 
 export const AssetUploadJobSchema = Schema.Struct({
+  zipMode: Schema.optionalKey(AssetZipMode),
   id: Schema.Int,
   file: Schema.Redacted(Schema.File),
   phase: Schema.Union([

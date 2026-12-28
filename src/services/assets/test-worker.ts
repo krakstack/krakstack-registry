@@ -23,7 +23,10 @@ export default {
     const scanner = Layer.succeed(
       AssetScanner,
       AssetScanner.of({
-        scan: () => Effect.die("Multipart scan should never buffer the file"),
+        scan: () =>
+          request.headers.has("x-test-zip")
+            ? Effect.succeed({ _tag: "Clean" as const })
+            : Effect.die("Multipart scan should never buffer the file"),
         scanStream: ({ stream, byteSize }) =>
           Stream.runFold(
             stream,

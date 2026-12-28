@@ -1,12 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Stream } from "effect";
 import { Digest } from "effect/crypto";
 import { host, transformedDatabases } from "../test-databases";
 import { FetchHttpClient } from "effect/http";
 import { makeTestS3, testS3Config } from "./test-s3.js";
 import { WorkflowEngine } from "effect/workflow";
 import { SqlClient } from "effect/sql";
-import { AssetProcessing, Assets } from "./index.js";
+import { AssetProcessing, AssetScanner, Assets } from "./index.js";
+import { Zip } from "effect/encoding";
 import { migrateAssets } from "./migrations/index.js";
 import { ProcessAssetDocumentV2 } from "./workflow.js";
 
@@ -37,6 +38,132 @@ const uploadFile = (fixture: ReturnType<typeof makeTestS3>, url: string) =>
 
 for (const { name, layer: database, enabled } of transformedDatabases) {
   describe.skipIf(!enabled)(`Assets on ${host} with ${name} and S3`, () => {
+    it.effect("rejects packages without scanners before staging", () =>
+      Effect.gen(function* () {
+        const assets = yield* Assets;
+        expect(assets.uploadOptions.zipModes).toEqual(["preserve"]);
+        const error = yield* Effect.flip(
+          assets.beginUpload({
+            ...actor,
+            payload: {
+              ...payload,
+              name: "course.zip",
+              mimeType: "application/zip",
+              zipMode: "package",
+            },
+          }),
+        );
+        expect(error._tag).toBe("AssetUploadInvalid");
+      }).pipe(
+        Effect.provide(
+          Assets.layerS3(testS3Config).pipe(Layer.provide(database)),
+        ),
+        Effect.provideService(FetchHttpClient.Fetch, makeTestS3().fetchS3),
+      ),
+    );
+
+    it.effect("reads a tenant ZIP only after all entries pass scanning", () => {
+      const fixture = makeTestS3();
+      const seen: string[] = [];
+      let reject = false;
+      const scanner = Layer.succeed(
+        AssetScanner,
+        AssetScanner.of({
+          scan: ({ bytes }) =>
+            Effect.sync(() => {
+              const text = new TextDecoder().decode(bytes);
+              seen.push(text);
+              return reject && text === "two"
+                ? ({ _tag: "Detected" } as const)
+                : ({ _tag: "Clean" } as const);
+            }),
+        }),
+      );
+      return Effect.gen(function* () {
+        const assets = yield* Assets;
+        const bytes = yield* Stream.make(
+          Zip.directory("empty"),
+          Zip.file("a.txt", "one"),
+          Zip.file("unit/a.png", "two"),
+        ).pipe(Stream.pipeThroughChannel(Zip.encode()), Stream.mkUint8Array);
+        const file = {
+          name: "course.zip",
+          mimeType: "application/zip",
+          byteSize: bytes.length,
+          zipMode: "package" as const,
+          checksum: yield* Digest.Digest.use((d) =>
+            d.digestHex(Digest.sha256, bytes),
+          ).pipe(Effect.provide(Digest.layerWebCrypto)),
+        };
+        const publish = Effect.fnUntraced(function* (
+          zipMode: "preserve" | "package",
+        ) {
+          const payload = { ...file, zipMode };
+          const { uploadToken, uploadUrl } = yield* assets.beginUpload({
+            ...actor,
+            payload,
+          });
+          yield* Effect.promise(() =>
+            fixture.fetchS3(uploadUrl, {
+              method: "PUT",
+              body: new Uint8Array(bytes),
+              headers: { "content-type": file.mimeType },
+            }),
+          );
+          const run = assets.validateAndPublishUpload(
+            { ...actor, uploadToken },
+            { payload, assetId: uploadToken },
+            uploadToken,
+          );
+          const result = yield* run;
+          if (result.status === "published") expect(yield* run).toEqual(result);
+          return result;
+        });
+        const scope = {
+          organizationId: actor.organizationId,
+          assetId: (yield* publish("package")).uploadToken,
+        };
+        expect(
+          (yield* Effect.flip(
+            assets.readZipFolder({ ...scope, organizationId: "other" }),
+          ))._tag,
+        ).toBe("AssetNotFound");
+        const folder = yield* assets.readZipFolder(scope);
+        expect(folder.name).toBe("course");
+        expect(folder.directories).toEqual(["empty", "unit"]);
+        expect(
+          folder.files.map((f) => [f.path, new TextDecoder().decode(f.bytes)]),
+        ).toEqual([
+          ["a.txt", "one"],
+          ["unit/a.png", "two"],
+        ]);
+        expect(seen.slice(1)).toEqual(["one", "two"]);
+        expect(
+          yield* assets.openPackageFile({ ...scope, path: "unit/a.png" }),
+        ).toEqual(folder.files[1]);
+        reject = true;
+        expect((yield* publish("package")).status).toBe("rejected");
+        expect(yield* assets.list(scope)).toHaveLength(1);
+        reject = false;
+        seen.length = 0;
+        const preserved = yield* publish("preserve");
+        expect(seen).toHaveLength(1);
+        expect(
+          (yield* Effect.flip(
+            assets.readZipFolder({ ...scope, assetId: preserved.uploadToken }),
+          ))._tag,
+        ).toBe("AssetUploadInvalid");
+      }).pipe(
+        Effect.ensuring(cleanup),
+        Effect.provide(
+          Assets.layerS3(testS3Config, { scanners: [scanner] }).pipe(
+            Layer.provideMerge(database),
+          ),
+        ),
+        Effect.provideService(FetchHttpClient.Fetch, fixture.fetchS3),
+      );
+    });
+
     it.effect(
       "retries expired multipart cleanup without deleting active or published files",
       () => {

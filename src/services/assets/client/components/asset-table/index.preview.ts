@@ -25,6 +25,13 @@ export const assets = [
     byteSize: 780,
     url: "/asset-table-demo.txt",
   },
+  {
+    id: "4",
+    name: "SCORM.zip",
+    mimeType: "application/zip",
+    isPackage: true,
+    byteSize: 5242880,
+  },
 ].map((asset) => ({ ...asset, createdAt: timestamp, updatedAt: timestamp }));
 
 type Row = typeof AssetListItemSchema.Type;
@@ -57,7 +64,19 @@ const previewLibraryLayer = (initial: readonly Row[]) =>
           })),
         ),
         Layer.succeed(AssetLibraryActions, {
-          upload: (file, progress, replaceId) =>
+          packageContents: (id) =>
+            rows.get(id)?.isPackage
+              ? Effect.succeed([
+                  "imsmanifest.xml",
+                  "index.html",
+                  "lessons/introduction.html",
+                  "lessons/quiz.html",
+                  "media/images/cover.png",
+                  "media/intro.mp4",
+                  "scripts/scorm.js",
+                ])
+              : Effect.fail("unavailable" as const),
+          upload: (file, progress, replaceId, zipMode) =>
             Effect.sync(() => {
               const id = replaceId ?? demoId(nextId++);
               const attempt = { assetId: id };
@@ -66,6 +85,7 @@ const previewLibraryLayer = (initial: readonly Row[]) =>
                 id,
                 name: file.name,
                 mimeType: assetFileMimeType(file),
+                isPackage: zipMode === "package",
                 byteSize: file.size,
                 createdAt: rows.get(id)?.createdAt ?? now,
                 updatedAt: now,

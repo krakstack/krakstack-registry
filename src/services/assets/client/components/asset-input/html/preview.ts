@@ -65,6 +65,7 @@ export const Preview = Html.component({
           assets,
           locale,
           multiple,
+          ...(multiple ? { zipMode: "ask" as const } : {}),
           label: multiple
             ? m.asset_input_preview_bulk_title()
             : m.file_picker_preview_document_title(),

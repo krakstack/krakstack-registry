@@ -124,6 +124,7 @@ export const FileThumbnail = ({ file }: { file: File }) => {
 };
 
 export type FileInputProps = FilePickerSharedProps & {
+  attachmentActions?: (file: File, index: number) => ReactNode;
   actions?: ReactNode;
   showAcceptHint?: boolean;
   onBlur?: () => void;
@@ -134,6 +135,7 @@ export type FileInputProps = FilePickerSharedProps & {
 };
 
 export const FileInput = ({
+  attachmentActions,
   actions,
   classes: classOverrides,
   accept = "",
@@ -282,9 +284,9 @@ export const FileInput = ({
           <AttachmentGroup
             className={`w-full px-1 focus-within:mask-none ${fileInputClasses.files}`}
           >
-            {files.map((selectedFile) => (
+            {files.map((selectedFile, index) => (
               <Attachment
-                key={filePickerKey(selectedFile)}
+                key={`${filePickerKey(selectedFile)}:${index}`}
                 className="focus-within:ring-0"
                 state={invalid ? "error" : "idle"}
               >
@@ -296,7 +298,9 @@ export const FileInput = ({
                   )}
                 </AttachmentMedia>
                 <AttachmentContent>
-                  <AttachmentTitle>{selectedFile.name}</AttachmentTitle>
+                  <AttachmentTitle title={selectedFile.name}>
+                    {selectedFile.name}
+                  </AttachmentTitle>
                   <AttachmentDescription>
                     {fileDescription(selectedFile, locale)}
                   </AttachmentDescription>
@@ -314,6 +318,7 @@ export const FileInput = ({
                     <X aria-hidden="true" />
                   </AttachmentAction>
                 </AttachmentActions>
+                {attachmentActions?.(selectedFile, index)}
               </Attachment>
             ))}
           </AttachmentGroup>
@@ -363,7 +368,9 @@ export const FileInput = ({
             )}
           </AttachmentMedia>
           <AttachmentContent>
-            <AttachmentTitle>{file?.name ?? title}</AttachmentTitle>
+            <AttachmentTitle title={file?.name}>
+              {file?.name ?? title}
+            </AttachmentTitle>
             {file ? (
               <AttachmentDescription className="break-words">
                 {fileDescription(file, locale)}
@@ -381,6 +388,7 @@ export const FileInput = ({
               </AttachmentAction>
             </AttachmentActions>
           )}
+          {file && attachmentActions?.(file, 0)}
         </Attachment>
       )}
       {input}

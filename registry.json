@@ -6753,7 +6753,7 @@
       "title": "File Input",
       "description": "An accessible controlled file picker with drag-and-drop, removable attachments, and image previews.",
       "meta": {
-        "updatedAt": "2026-12-16",
+        "updatedAt": "2026-12-28",
         "title": {
           "en": "File Input",
           "fr": "Champ de sélection de fichiers"
@@ -6803,7 +6803,7 @@
       "title": "File Input",
       "description": "An accessible controlled file picker with drag-and-drop, removable attachments, and image previews.",
       "meta": {
-        "updatedAt": "2026-12-16",
+        "updatedAt": "2026-12-28",
         "title": {
           "en": "File Input",
           "fr": "Champ de sélection de fichiers"
@@ -6854,7 +6854,7 @@
       "description": "Controlled file selection with drag-and-drop, file metadata and image previews.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-28",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/file-drop"
@@ -6902,7 +6902,7 @@
       "description": "Drop or choose a local file, or select an existing asset. Display the selection as an attachment.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-28",
         "externalRegistryDependencies": [
           "attachment",
           "button",
@@ -6920,6 +6920,11 @@
       ],
       "dependencies": ["react", "lucide-react", "effect@^4.2.0"],
       "files": [
+        {
+          "path": "src/services/assets/archive.ts",
+          "type": "registry:lib",
+          "target": "services/assets/archive.ts"
+        },
         {
           "path": "src/services/assets/client/library.ts",
           "type": "registry:lib",
@@ -6984,7 +6989,7 @@
       "description": "Drop or choose a local file, or select an existing asset. Display the selection as an attachment.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-28",
         "externalRegistryDependencies": [
           "attachment",
           "button",
@@ -7002,6 +7007,11 @@
       ],
       "dependencies": ["react", "lucide-react", "effect@^4.2.0"],
       "files": [
+        {
+          "path": "src/services/assets/archive.ts",
+          "type": "registry:lib",
+          "target": "services/assets/archive.ts"
+        },
         {
           "path": "src/services/assets/client/library.ts",
           "type": "registry:lib",
@@ -7066,7 +7076,7 @@
       "description": "Browse assets with thumbnails and actions to download, copy links, and rename files.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-28",
         "externalRegistryDependencies": [
           "attachment",
           "badge",
@@ -7145,7 +7155,7 @@
       "description": "Browse assets with thumbnails and actions to download, copy links, and rename files.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-28",
         "externalRegistryDependencies": [
           "attachment",
           "badge",
@@ -7224,7 +7234,7 @@
       "description": "Choose existing assets or review and upload files in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-28",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/combobox",
@@ -7241,6 +7251,11 @@
       ],
       "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
       "files": [
+        {
+          "path": "src/services/assets/archive.ts",
+          "type": "registry:lib",
+          "target": "services/assets/archive.ts"
+        },
         {
           "path": "src/services/assets/client/library.ts",
           "type": "registry:lib",
@@ -7290,7 +7305,7 @@
       "description": "Browse assets with thumbnails and actions to download, copy links, and rename files in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-28",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/button-group",
@@ -9285,7 +9300,7 @@
       "description": "An Effect Markdown compiler with React and Effect UI HTML renderers, safe links, extracted code blocks, and TanStack Highlight.",
       "meta": {
         "createdAt": "2026-08-27",
-        "updatedAt": "2026-12-22",
+        "updatedAt": "2026-12-28",
         "title": {
           "en": "Markdown",
           "fr": "Markdown"
@@ -9339,7 +9354,7 @@
       "description": "An Effect Markdown compiler with React and Effect UI HTML renderers, safe links, extracted code blocks, and TanStack Highlight.",
       "meta": {
         "createdAt": "2026-08-27",
-        "updatedAt": "2026-12-22",
+        "updatedAt": "2026-12-28",
         "title": {
           "en": "Markdown",
           "fr": "Markdown"
@@ -9394,7 +9409,7 @@
       "description": "Render trusted compileMarkdown output as Effect UI HTML nodes, with fenced code delegated to CodeBlock.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-22",
+        "updatedAt": "2026-12-28",
         "externalRegistryDependencies": ["@effectcn/button", "@effectcn/tabs"]
       },
       "docs": "## Overview\n\nPass the `document` and `codeBlocks` returned by `compileMarkdown` to `MarkdownContent`. Effect UI renders the Markdown document directly, with fenced code delegated to CodeBlock. See /docs/markdown.",

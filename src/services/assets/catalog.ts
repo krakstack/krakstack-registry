@@ -12,6 +12,9 @@ import {
   AssetStatsSchema,
 } from "./api.schema.js";
 
+export const packageKey = (organizationId: string, executionId: string) =>
+  `organizations/${organizationId}/packages/${executionId}`;
+
 export const makeAssetCatalog = (
   sql: SqlClient.SqlClient,
   dialect: AssetDialect,

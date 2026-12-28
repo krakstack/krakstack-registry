@@ -10,6 +10,8 @@ Passez `status` pour signaler le chargement, une erreur ou une liste vide.
 
 ## Actions par fichier
 
+Dans un tableau connecté, les utilisateurs ayant l’autorisation `read` peuvent choisir **Voir le contenu** sur un paquet ZIP. À l’ouverture, le tableau demande les chemins relatifs à `GET /api/assets/:assetId/contents`. Le serveur vérifie l’archive et renvoie uniquement les noms de fichiers. Cette action est absente pour les ZIP ordinaires.
+
 Renseignez `url` sur une ligne pour activer le téléchargement et la copie du lien. La colonne Nom affiche une vignette à côté du nom pour les images dont l’URL est valide. Pour les autres fichiers, ou si l’image ne se charge pas, l’icône de type du sélecteur de fichiers s’affiche à côté du nom. Sans URL, aucune action intégrée ne s’affiche.
 
 Utilisez une URL HTTP(S) absolue ou un chemin relatif à la racine du site. La copie transforme un chemin relatif en lien absolu. Si l’accès au presse-papiers échoue, la boîte de dialogue affiche un lien sélectionnable.

@@ -53,6 +53,7 @@ const BulkUploadPreview = () => {
   return (
     <AssetInput
       multiple
+      zipMode="ask"
       assets={assets}
       label={m.asset_input_preview_bulk_title()}
       locale={locale}

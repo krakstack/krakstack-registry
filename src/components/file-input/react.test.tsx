@@ -4,10 +4,21 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, vi } from "vitest";
 import { FileInput } from "./react";
+import { mergePickedFiles } from "./index";
 
 afterEach(cleanup);
 
 describe("FileInput", () => {
+  it("keeps staged files with identical metadata when adding more files", () => {
+    const first = new File(["one"], "lesson.txt", { lastModified: 1 });
+    const second = new File(["two"], "lesson.txt", { lastModified: 1 });
+    const extra = new File(["extra"], "notes.txt");
+    const merged = mergePickedFiles([first, second], [extra, extra]);
+    expect(merged).toHaveLength(3);
+    expect(merged[0]).toBe(first);
+    expect(merged[1]).toBe(second);
+    expect(merged[2]).toBe(extra);
+  });
   it("enforces accept for chooser selections and drops", () => {
     const onChange = vi.fn();
     const { container } = render(
@@ -95,7 +106,8 @@ describe("FileInput", () => {
     fireEvent.drop(screen.getByRole("button", { name: "Choose files" }), {
       dataTransfer: { files: [duplicate, next] },
     });
-    expect(onFilesChange).toHaveBeenLastCalledWith([duplicate, next]);
+    expect(onFilesChange).toHaveBeenLastCalledWith([existing, next]);
+    expect(onFilesChange.mock.calls[0]?.[0][0]).toBe(existing);
     fireEvent.click(screen.getByRole("button", { name: "Delete hello.txt" }));
     expect(onFilesChange).toHaveBeenLastCalledWith([]);
   });

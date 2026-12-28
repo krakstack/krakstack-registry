@@ -1,4 +1,5 @@
 import { makeTestS3 } from "./test-s3";
+import { Zip } from "effect/encoding";
 import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Schema, Stream } from "effect";
 import { NodeFileSystem } from "@effect/platform-node";
@@ -270,9 +271,50 @@ it.skipIf(Boolean(process.versions.bun)).each(["direct", "presigned"])(
       );
       const partSize = 8 * 1024 * 1024;
       expect(await options.json()).toEqual({
+        zipModes: ["preserve"],
         partSize,
         maxUploadBytes: 5_000_000_000,
       });
+      if (mode === "direct") {
+        const archive = await Effect.runPromise(
+          Stream.make(
+            Zip.file("one.txt", "one"),
+            Zip.file("nested/two.txt", "two"),
+          ).pipe(Stream.pipeThroughChannel(Zip.encode()), Stream.mkUint8Array),
+        );
+        const headers = { "x-test-zip": "1", "x-test-scan": "1" };
+        const beginZip = await worker.dispatchFetch(`${origin}/api/assets`, {
+          method: "POST",
+          headers: { ...headers, "content-type": "application/json" },
+          body: JSON.stringify({
+            name: "test.zip",
+            mimeType: "application/zip",
+            zipMode: "package",
+            checksum: await hash(archive),
+            byteSize: archive.length,
+          }),
+        });
+        const target = Schema.decodeUnknownSync(AssetUploadStartSchema)(
+          await beginZip.json(),
+        );
+        const sent = await worker.dispatchFetch(origin + target.uploadUrl, {
+          method: "PUT",
+          headers: { ...headers, "content-type": "application/zip" },
+          body: new Uint8Array(archive),
+        });
+        expect(sent.status).toBe(204);
+        const completed = await worker.dispatchFetch(
+          `${origin}/api/assets/${target.assetId}/complete`,
+          { method: "POST", headers },
+        );
+        expect(await completed.text()).toContain('"uploadStatus":"published"');
+        const imported = await worker.dispatchFetch(
+          `${origin}/api/assets/${target.assetId}/file`,
+        );
+        expect(await hash(new Uint8Array(await imported.arrayBuffer()))).toBe(
+          await hash(archive),
+        );
+      }
       const byteSize =
         process.env.ASSETS_TEST_5GB === "1"
           ? 5_000_000_000

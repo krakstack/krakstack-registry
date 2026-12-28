@@ -1,6 +1,7 @@
 import { Digest, SecureRandom } from "effect/crypto";
 import { makeS3Storage } from "./s3.js";
 import { verifiedMultipart } from "./multipart.js";
+import { scanZipFolder, unpackZip, zipByteLimit } from "./zip.js";
 import { Credentials as S3Credentials } from "@distilled.cloud/s3/Credentials";
 import { Endpoint as S3Endpoint } from "@distilled.cloud/s3/Endpoint";
 import { FetchHttpClient } from "effect/http";
@@ -48,6 +49,7 @@ import {
   AssetPartSize,
   AssetPartNumber,
   AssetUploadIntent,
+  AssetUploadOptions,
   resolveAssetRange,
   AssetUploadPublication,
   AssetUploadPublicationRequest,
@@ -76,8 +78,9 @@ import { makeRetrieval } from "./retrieval.js";
 import { limitTextBytes } from "./text.js";
 import { migrateAssetsWith } from "./migrations/index.js";
 import { makeAssetsApiLayer, makeAssetsHandlers } from "./api.builder.js";
-import { makeAssetCatalog } from "./catalog.js";
-import { isAssetUploadAllowed } from "./schema.js";
+import { makeAssetCatalog, packageKey } from "./catalog.js";
+import { AssetZipPath, isAssetUploadAllowed, type ZipMode } from "./schema.js";
+export type { ZipMode } from "./schema.js";
 import { assetSql, type AssetSqlOptions } from "./sql.js";
 export { UnsupportedAssetDialect } from "./sql.js";
 export { AssetProcessing, type AssetProcessor } from "./processing/index.js";
@@ -98,6 +101,8 @@ export interface AssetStorageOptions extends AssetSqlOptions {
   readonly bucket?: string;
   /** Optional FileInput-style restriction on the built-in upload types. */
   readonly uploadAccept?: string;
+  /** Restrict ZIP uploads. Packages require a scanner. */
+  readonly zipModes?: readonly ZipMode[];
 }
 
 export type AssetsOptions<
@@ -121,13 +126,28 @@ const stagingKey = ({
   `scan-staging/organizations/${organizationId}/${uploadToken}`;
 const scannedKey = (organizationId: string, executionId: string) =>
   `organizations/${organizationId}/scanned/${executionId}`;
+const expandsZip = (payload: AssetUploadPayload) =>
+  payload.zipMode === "package";
 const validateUpload = (
   payload: AssetUploadPayload,
   {
     uploadAccept,
+    zipModes,
     maxUploadBytes = assetUploadDefaultBytes,
   }: AssetStorageOptions,
 ) => {
+  if (
+    (payload.zipMode && payload.mimeType !== "application/zip") ||
+    (payload.mimeType === "application/zip" &&
+      zipModes &&
+      !zipModes.includes(payload.zipMode ?? "preserve")) ||
+    (expandsZip(payload) && payload.byteSize > zipByteLimit)
+  )
+    return Effect.fail(
+      new AssetUploadInvalid({
+        message: "Invalid ZIP import mode, size or replacement",
+      }),
+    );
   if (
     !Schema.is(AssetUploadSizeSchema)(payload.byteSize) ||
     payload.byteSize > maxUploadBytes ||
@@ -211,7 +231,10 @@ const make = (
     const readObject = (key: string) => storage.read(key);
     const direct = options.mode === "direct";
     const partSize = options.partSize ?? assetPartBytes;
-    const uploadOptions = {
+    const uploadOptions: typeof AssetUploadOptions.Type = {
+      zipModes: (options.zipModes ?? (["preserve", "package"] as const)).filter(
+        (mode) => mode === "preserve" || scanner !== undefined,
+      ),
       maxUploadBytes: options.maxUploadBytes ?? assetUploadDefaultBytes,
       ...(direct ||
       options.partSize ||
@@ -294,6 +317,10 @@ const make = (
       stage: boolean;
     }) {
       yield* validateUpload(payload, options);
+      if (expandsZip(payload) && (!scanner || !stage))
+        return yield* new AssetUploadInvalid({
+          message: "ZIP imports require staged scanning",
+        });
       if (payload.partChecksums && payload.byteSize <= partSize)
         return yield* new AssetUploadInvalid({
           message: "Unexpected multipart checksums",
@@ -351,7 +378,7 @@ const make = (
       organizationId: string;
       payload: AssetUploadPayload;
     }) =>
-      direct || input.payload.partChecksums
+      direct || input.payload.partChecksums || expandsZip(input.payload)
         ? Effect.fail(
             new AssetUploadInvalid({
               message:
@@ -383,7 +410,10 @@ const make = (
         for (const { uploadToken, createdBy, payload } of rows) {
           const key = { organizationId, createdBy, uploadToken };
           if (payload.multipartUploadId) {
-            if (Option.isNone(yield* readUploadPublication(key))) {
+            if (
+              expandsZip(payload) ||
+              Option.isNone(yield* readUploadPublication(key))
+            ) {
               const objectKey = multipartKey(key);
               yield* storage.abort(objectKey, payload.multipartUploadId);
               yield* storage.remove(objectKey);
@@ -480,7 +510,7 @@ const make = (
       createdBy: string;
       payload: AssetUploadCompletionPayload;
     }) {
-      if (scanner || direct || payload.partChecksums)
+      if (scanner || direct || payload.partChecksums || expandsZip(payload))
         return yield* new AssetUploadInvalid({
           message: "This project requires staged upload finalization",
         });
@@ -803,6 +833,7 @@ const make = (
     });
 
     const scanSlots = yield* Semaphore.make(2);
+    const zipSlot = yield* Semaphore.make(1);
     const readVerifiedUpload = Effect.fn("Assets.readVerifiedUpload")(
       function* (key: ScanKey, payload: typeof AssetUploadPayloadSchema.Type) {
         yield* validateUpload(payload, options);
@@ -842,6 +873,27 @@ const make = (
             "An asset scanner is required but not configured",
           );
         yield* validateUpload(payload, options);
+        const intent =
+          payload.partChecksums ||
+          (finalization && payload.mimeType === "application/zip")
+            ? yield* getUploadIntent(key)
+            : undefined;
+        if (
+          intent &&
+          (intent.zipMode !== payload.zipMode ||
+            intent.assetId !== payload.assetId ||
+            intent.checksum !== payload.checksum ||
+            intent.byteSize !== payload.byteSize ||
+            intent.mimeType !== payload.mimeType)
+        )
+          return invalid;
+        if (
+          expandsZip(payload) &&
+          (!scanner ||
+            !finalization ||
+            assetId !== (payload.assetId ?? uploadToken))
+        )
+          return invalid;
         const current = Option.getOrUndefined(yield* readAsset(scope));
         const canPublish = (currentKey: string | undefined) =>
           payload.assetId
@@ -855,21 +907,19 @@ const make = (
         let checksum = payload.checksum.toLowerCase();
         if (payload.partChecksums) {
           // Only this intent can write parts. S3 seals the private object on completion.
-          const intent = yield* getUploadIntent(key);
           if (
-            !intent.multipartUploadId ||
+            !intent?.multipartUploadId ||
             !intent.partChecksums ||
             !intent.partSize ||
-            intent.checksum !== payload.checksum ||
-            intent.byteSize !== payload.byteSize ||
-            intent.mimeType !== payload.mimeType ||
-            intent.assetId !== payload.assetId ||
             (yield* storage.size(objectKey)) !== payload.byteSize
           )
             return invalid;
           // Processing reuse keys must distinguish part manifests from whole-file SHA-256.
           checksum = `sha256-parts-v1:${intent.partSize}:${intent.checksum}`;
-          if (scanner?.scanStream || (!scanner && intent.presignedParts)) {
+          if (
+            !expandsZip(payload) &&
+            (scanner?.scanStream || (!scanner && intent.presignedParts))
+          ) {
             verifiedStream = verifiedMultipart(
               readObject(objectKey),
               intent.byteSize,
@@ -928,11 +978,30 @@ const make = (
               uploadToken,
               verdict._tag === "Detected" ? "rejected" : "unscannable",
             );
+          if (expandsZip(payload)) {
+            if (!bytes) return invalid;
+            const result = yield* scanZipFolder(
+              bytes,
+              scanner,
+              uploadOptions.maxUploadBytes,
+            ).pipe(
+              Effect.catchTag("AssetUploadInvalid", () =>
+                Effect.succeed({ status: "invalid" } as const),
+              ),
+            );
+            if (result.status !== "clean")
+              return uploadStatus(uploadToken, result.status);
+          }
         }
 
-        // Multipart publication only commits a pointer to the sealed object.
+        const publishedKey =
+          payload.zipMode === "package"
+            ? packageKey(organizationId, executionId)
+            : objectKey;
+        if (payload.zipMode === "package" && payload.partChecksums && bytes)
+          checksum = yield* sha256(bytes);
         const values = {
-          objectKey,
+          objectKey: publishedKey,
           checksum,
           name: payload.name,
           mimeType: payload.mimeType,
@@ -940,10 +1009,10 @@ const make = (
           updatedAt: now(),
         };
         const write =
-          payload.partChecksums || !bytes
+          (payload.partChecksums && payload.zipMode !== "package") || !bytes
             ? Effect.void
             : storage
-                .write(objectKey, bytes, payload.mimeType)
+                .write(publishedKey, bytes, payload.mimeType)
                 .pipe(Effect.timeout("60 seconds"));
         if (dialect.lock === "writer") {
           yield* write;
@@ -960,7 +1029,7 @@ const make = (
               ? sql`UPDATE assets SET ${sql.update(values)} WHERE organization_id = ${organizationId}
                   AND id = ${assetId} AND object_key = ${previousObjectKey ?? null} AND ${unused}`
               : sql`INSERT INTO assets (id,organization_id,created_by,object_key,checksum,name,mime_type,byte_size,updated_at)
-                  SELECT ${assetId},${organizationId},${createdBy},${objectKey},${checksum},${payload.name},
+                  SELECT ${assetId},${organizationId},${createdBy},${publishedKey},${checksum},${payload.name},
                     ${payload.mimeType},${payload.byteSize},${values.updatedAt} WHERE ${unused}
                   ON CONFLICT(id) DO NOTHING`,
             sql`INSERT INTO asset_upload_publications (organization_id,upload_token,execution_id,asset_id)
@@ -972,8 +1041,8 @@ const make = (
             committed.value.executionId === executionId
           )
             return published;
-          if (!payload.partChecksums)
-            yield* storage.remove(objectKey).pipe(Effect.ignore);
+          if (!payload.partChecksums || payload.zipMode === "package")
+            yield* storage.remove(publishedKey).pipe(Effect.ignore);
           return invalid;
         }
         const result = yield* sql.withTransaction(
@@ -1029,20 +1098,25 @@ const make = (
         );
         return result;
       },
-      (effect) => scanSlots.withPermit(effect),
+      (effect, _key, request) =>
+        scanSlots.withPermit(
+          expandsZip(request.payload) ? zipSlot.withPermit(effect) : effect,
+        ),
     );
 
     const deleteStagedUpload = Effect.fn("Assets.deleteStagedUpload")(
       (key: ScanKey) =>
         Effect.gen(function* () {
           yield* storage.remove(stagingKey(key));
-          if (Option.isNone(yield* readUploadPublication(key))) {
-            const intent = yield* getUploadIntent(key).pipe(
-              Effect.catchTag("AssetUploadInvalid", () => Effect.void),
-            );
-            if (intent?.multipartUploadId)
-              yield* storage.remove(multipartKey(key));
-          }
+          const intent = yield* getUploadIntent(key).pipe(
+            Effect.catchTag("AssetUploadInvalid", () => Effect.void),
+          );
+          if (
+            intent?.multipartUploadId &&
+            (expandsZip(intent) ||
+              Option.isNone(yield* readUploadPublication(key)))
+          )
+            yield* storage.remove(multipartKey(key));
         }).pipe(Effect.timeout("30 seconds")),
     );
 
@@ -1060,9 +1134,11 @@ const make = (
         if (
           Option.isSome(asset) &&
           asset.value.objectKey ===
-            (request.payload.partChecksums
-              ? `organizations/${organizationId}/multipart/${uploadToken}`
-              : scannedKey(organizationId, executionId))
+            (request.payload.zipMode === "package"
+              ? packageKey(organizationId, executionId)
+              : request.payload.partChecksums
+                ? `organizations/${organizationId}/multipart/${uploadToken}`
+                : scannedKey(organizationId, executionId))
         ) {
           if (
             request.previousObjectKey &&
@@ -1075,6 +1151,51 @@ const make = (
         }
       },
     );
+
+    const readPackage = Effect.fn("Assets.readPackage")(
+      function* (scope: typeof AssetRequestSchema.Type, path?: string) {
+        const found = yield* readAsset(scope);
+        if (Option.isNone(found))
+          return yield* new AssetNotFound({ assetId: scope.assetId });
+        const { byteSize, objectKey, checksum, mimeType, name } = found.value;
+        if (
+          !objectKey.startsWith(packageKey(scope.organizationId, "")) ||
+          mimeType !== "application/zip" ||
+          byteSize < 1 ||
+          byteSize > zipByteLimit
+        )
+          return yield* new AssetUploadInvalid({
+            message: "Expected a scanned ZIP package",
+          });
+        const invalid = new AssetUploadInvalid({
+          message: "ZIP content does not match the stored asset",
+        });
+        const bytes = yield* readObject(objectKey).pipe(
+          Effect.flatMap((body) => readExactBytes(body, byteSize)),
+          Effect.timeout("60 seconds"),
+        );
+        if (!bytes || (yield* sha256(bytes)) !== checksum)
+          return yield* invalid;
+        const folder = yield* unpackZip(bytes, path);
+        return {
+          name: name.replace(/\.zip$/i, "") || scope.assetId,
+          ...folder,
+        };
+      },
+      (effect) => zipSlot.withPermit(effect),
+    );
+    const openPackageFile = Effect.fn("Assets.openPackageFile")(function* ({
+      path,
+      ...scope
+    }: typeof AssetRequestSchema.Type & { readonly path: string }) {
+      const folder = yield* readPackage(
+        scope,
+        yield* Schema.decodeEffect(AssetZipPath)(path),
+      );
+      const file = folder.files[0];
+      if (!file) return yield* new AssetNotFound({ assetId: scope.assetId });
+      return file;
+    });
 
     const download = Effect.fn("Assets.download")(function* ({
       organizationId,
@@ -1437,6 +1558,9 @@ const make = (
       processScannedUpload,
       download,
       openFile,
+      readZipFolder: (scope: typeof AssetRequestSchema.Type) =>
+        readPackage(scope),
+      openPackageFile,
       mode: options.mode ?? "presigned",
       downloadAttachment,
       readText,

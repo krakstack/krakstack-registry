@@ -34,10 +34,15 @@ import {
   assetUploadAccept,
   canCloseAssetUpload,
   hasInvalidAssetFiles,
+  isZip,
+  needsReview,
+  zipChoices,
+  zipPending,
+  zipAccept,
   type AssetUploadOptions,
 } from "./index";
 import type { AssetInputSharedProps } from "./schema";
-import { assetDropZoneClass } from "./classes";
+import { assetDropZoneClass, assetReviewFilesClass } from "./classes";
 
 export type { AssetPublication, AssetUploadOptions } from "./index";
 
@@ -92,6 +97,8 @@ const bindTransport = <Context,>(
 export const UploadSession = <Context,>({
   accept: acceptOverride,
   allowedTypes,
+  zipMode,
+  replaceId,
   kind,
   multiple,
   upload,
@@ -114,6 +121,8 @@ export const UploadSession = <Context,>({
 }: AssetUploadOptions<Context> & {
   locale: string;
   allowedTypes?: AssetInputSharedProps["accept"];
+  zipMode?: AssetInputSharedProps["zipMode"];
+  replaceId?: string;
   title: string;
   actions?: ReactNode;
   dropContent?: ReactNode;
@@ -136,19 +145,18 @@ export const UploadSession = <Context,>({
   useLayoutEffect(() => {
     binding.update({ upload, publish });
   }, [binding, upload, publish]);
-  const {
-    model: { files, jobs, open },
-    send,
-  } = React.useView(
+  const { model, send } = React.useView(
     binding.component,
     {
       label: title,
-      accept: allowedTypes,
+      accept: allowedTypes ?? acceptOverride,
+      ...(zipMode ? { zipMode } : {}),
+      ...(replaceId ? { replaceId } : {}),
       multiple,
       uploadMode,
       ...(kind === undefined ? {} : { kind }),
       uploader: {
-        accept,
+        accept: acceptOverride,
         messages,
         processingLabel,
         scanBeforeProcessing,
@@ -162,6 +170,7 @@ export const UploadSession = <Context,>({
       },
     },
   );
+  const { files, jobs, open } = model;
   const isReplacement = onReplacementClose !== undefined;
   useEffect(() => {
     if (isReplacement) send(Message.Open());
@@ -176,7 +185,7 @@ export const UploadSession = <Context,>({
     files,
     kind,
     supportedTypesOnly,
-    allowedTypes,
+    allowedTypes ?? acceptOverride,
   );
   const inline = uploadMode === "inline";
   const uploadBody = (
@@ -217,10 +226,37 @@ export const UploadSession = <Context,>({
           name=""
           title={title}
           multiple={multiple}
-          classes={inline ? undefined : { files: "mask-none scrollbar-thin" }}
+          classes={inline ? undefined : { files: assetReviewFilesClass }}
           file={multiple ? undefined : staged[0]}
           files={multiple ? staged : undefined}
-          accept={accept}
+          attachmentActions={(file, index) =>
+            zipMode === "ask" &&
+            isZip(file) && (
+              <fieldset className="min-w-0 basis-full border-t pt-2">
+                <legend className="sr-only">
+                  {labels.zipMode}: {file.name}
+                </legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {zipChoices(multiple, replaceId).map((mode) => (
+                    <Button
+                      key={mode}
+                      type="button"
+                      size="sm"
+                      variant={
+                        model.zipModes[index] === mode ? "default" : "outline"
+                      }
+                      aria-pressed={model.zipModes[index] === mode}
+                      disabled={model.extracting}
+                      onClick={() => send(Message.PickZip({ index, mode }))}
+                    >
+                      {labels[mode]}
+                    </Button>
+                  ))}
+                </div>
+              </fieldset>
+            )
+          }
+          accept={zipAccept(accept, zipMode, multiple)}
           actions={inline ? actions : undefined}
           showAcceptHint={false}
           canClear
@@ -230,7 +266,17 @@ export const UploadSession = <Context,>({
           locale={locale}
         />
       )}
-      {invalid && (
+      {model.extracting && (
+        <p role="status" className="text-sm">
+          {labels.extracting}
+        </p>
+      )}
+      {model.extractError && (
+        <p role="alert" className="text-destructive text-sm">
+          {labels.extractError}
+        </p>
+      )}
+      {invalid && !zipPending(model) && !needsReview(model) && (
         <p role="alert" className="text-destructive text-sm">
           {allowedTypes || supportedTypesOnly
             ? labels.unsupportedType
@@ -242,10 +288,12 @@ export const UploadSession = <Context,>({
   const confirm = !jobs.length && staged.length > 0 && (
     <Button
       type="button"
-      disabled={invalid}
-      onClick={() => send(Message.Upload())}
+      disabled={zipPending(model) || (!needsReview(model) && invalid)}
+      onClick={() =>
+        send(needsReview(model) ? Message.Review() : Message.Upload())
+      }
     >
-      {labels.upload}
+      {needsReview(model) ? labels.review : labels.upload}
     </Button>
   );
   if (inline)
@@ -265,7 +313,7 @@ export const UploadSession = <Context,>({
           id={id}
           name=""
           title={title}
-          accept={accept}
+          accept={zipAccept(accept, zipMode, multiple)}
           actions={actions}
           showAcceptHint={false}
           multiple={multiple}

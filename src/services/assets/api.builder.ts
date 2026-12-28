@@ -9,6 +9,7 @@ import {
 import type { AssetsAuthorization } from "./access.js";
 import { AssetsApi } from "./api.group.js";
 import type { Assets } from "./index.js";
+import { packageKey } from "./catalog.js";
 import {
   AssetNotFound,
   AssetTextChunkInvalid,
@@ -30,6 +31,15 @@ const requirePermission = (
   });
 
 const storageError = () => new HttpApiError.InternalServerError();
+const privateResponse = HttpEffect.appendPreResponseHandler((_, response) =>
+  Effect.succeed(
+    HttpServerResponse.setHeader(
+      response,
+      "cache-control",
+      "private, no-store",
+    ),
+  ),
+);
 const assetFileUrl = (id: string) => `/api/assets/${id}/file`;
 const inlineTypes = new Set([
   "image/png",
@@ -101,15 +111,7 @@ export const makeAssetsHandlers = (
 ) => ({
   list: handler(AssetsApi, "assets", "list", ({ query }) =>
     Effect.gen(function* () {
-      yield* HttpEffect.appendPreResponseHandler((_, response) =>
-        Effect.succeed(
-          HttpServerResponse.setHeader(
-            response,
-            "cache-control",
-            "private, no-store",
-          ),
-        ),
-      );
+      yield* privateResponse;
       const { organizationId, permissions } = yield* requirePermission(
         access,
         "list",
@@ -121,10 +123,21 @@ export const makeAssetsHandlers = (
         .pipe(Effect.mapError(() => new HttpApiError.InternalServerError()));
       return {
         items: items.map(
-          ({ id, name, mimeType, byteSize, createdAt, updatedAt }) => ({
+          ({
             id,
             name,
             mimeType,
+            byteSize,
+            createdAt,
+            updatedAt,
+            objectKey,
+          }) => ({
+            id,
+            name,
+            mimeType,
+            ...(objectKey.startsWith(packageKey(organizationId, ""))
+              ? { isPackage: true }
+              : {}),
             byteSize,
             createdAt,
             updatedAt,
@@ -134,6 +147,25 @@ export const makeAssetsHandlers = (
         stats,
       };
     }),
+  ),
+  packageContents: handler(
+    AssetsApi,
+    "assets",
+    "packageContents",
+    ({ params }) =>
+      Effect.gen(function* () {
+        const { organizationId } = yield* requirePermission(access, "read");
+        yield* privateResponse;
+        const assets = yield* Effect.service(service);
+        const folder = yield* assets
+          .readZipFolder({ ...params, organizationId })
+          .pipe(
+            Effect.mapError((error) =>
+              error._tag === "AssetNotFound" ? error : storageError(),
+            ),
+          );
+        return folder.files.map((file) => file.path);
+      }),
   ),
   file: handler(
     AssetsApi,
@@ -218,15 +250,7 @@ export const makeAssetsHandlers = (
       const assets = yield* Effect.service(service);
       const { assetId } = params;
       const { attemptId, outlineOffset } = query;
-      yield* HttpEffect.appendPreResponseHandler((_, response) =>
-        Effect.succeed(
-          HttpServerResponse.setHeader(
-            response,
-            "cache-control",
-            "private, no-store",
-          ),
-        ),
-      );
+      yield* privateResponse;
       const canRead = permissions.includes("read");
       const getDetails = () =>
         assets.getOverview({ organizationId, assetId, outlineOffset }).pipe(
@@ -297,15 +321,7 @@ export const makeAssetsHandlers = (
             message:
               "Use query for search or ids for reading chunks; do not mix their options",
           });
-        yield* HttpEffect.appendPreResponseHandler((_, response) =>
-          Effect.succeed(
-            HttpServerResponse.setHeader(
-              response,
-              "cache-control",
-              "private, no-store",
-            ),
-          ),
-        );
+        yield* privateResponse;
         const scope = { ...params, organizationId };
         if (ids) {
           const { assetId, chunks } = yield* assets.readChunks({

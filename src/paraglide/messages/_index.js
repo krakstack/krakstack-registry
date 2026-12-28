@@ -724,6 +724,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} File_Picker_Preview_Selected_Image_AltInputs */
 /** @typedef {{}} File_Picker_Preview_Multiple_TitleInputs */
 /** @typedef {{}} Asset_Input_Preview_Upload_FilesInputs */
+/** @typedef {{}} Asset_Input_Preview_Zip_ModeInputs */
+/** @typedef {{}} Asset_Input_Preview_Zip_PreserveInputs */
+/** @typedef {{}} Asset_Input_Preview_Zip_ExtractInputs */
+/** @typedef {{}} Asset_Input_Preview_Zip_PackageInputs */
+/** @typedef {{}} Asset_Input_Preview_Zip_ExtractingInputs */
+/** @typedef {{}} Asset_Input_Preview_Zip_ReviewInputs */
+/** @typedef {{}} Asset_Input_Preview_Zip_ErrorInputs */
 /** @typedef {{}} Asset_Input_Preview_Bulk_TitleInputs */
 /** @typedef {{}} Asset_Input_Preview_Upload_DescriptionInputs */
 /** @typedef {{}} Asset_Table_Preview_Actions_HintInputs */
@@ -10871,6 +10878,104 @@ export const asset_input_preview_upload_files = /** @type {((inputs?: Asset_Inpu
 /**
 * | output |
 * | --- |
+* | "ZIP mode" |
+*
+* @param {Asset_Input_Preview_Zip_ModeInputs} inputs
+* @param {{ locale?: "en" | "fr" }} options
+* @returns {LocalizedString}
+*/
+export const asset_input_preview_zip_mode = /** @type {((inputs?: Asset_Input_Preview_Zip_ModeInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Asset_Input_Preview_Zip_ModeInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "en") return __en.asset_input_preview_zip_mode(inputs)
+	return __fr.asset_input_preview_zip_mode(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Preserve" |
+*
+* @param {Asset_Input_Preview_Zip_PreserveInputs} inputs
+* @param {{ locale?: "en" | "fr" }} options
+* @returns {LocalizedString}
+*/
+export const asset_input_preview_zip_preserve = /** @type {((inputs?: Asset_Input_Preview_Zip_PreserveInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Asset_Input_Preview_Zip_PreserveInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "en") return __en.asset_input_preview_zip_preserve(inputs)
+	return __fr.asset_input_preview_zip_preserve(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Extract" |
+*
+* @param {Asset_Input_Preview_Zip_ExtractInputs} inputs
+* @param {{ locale?: "en" | "fr" }} options
+* @returns {LocalizedString}
+*/
+export const asset_input_preview_zip_extract = /** @type {((inputs?: Asset_Input_Preview_Zip_ExtractInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Asset_Input_Preview_Zip_ExtractInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "en") return __en.asset_input_preview_zip_extract(inputs)
+	return __fr.asset_input_preview_zip_extract(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Package" |
+*
+* @param {Asset_Input_Preview_Zip_PackageInputs} inputs
+* @param {{ locale?: "en" | "fr" }} options
+* @returns {LocalizedString}
+*/
+export const asset_input_preview_zip_package = /** @type {((inputs?: Asset_Input_Preview_Zip_PackageInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Asset_Input_Preview_Zip_PackageInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "en") return __en.asset_input_preview_zip_package(inputs)
+	return __fr.asset_input_preview_zip_package(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Extracting files…" |
+*
+* @param {Asset_Input_Preview_Zip_ExtractingInputs} inputs
+* @param {{ locale?: "en" | "fr" }} options
+* @returns {LocalizedString}
+*/
+export const asset_input_preview_zip_extracting = /** @type {((inputs?: Asset_Input_Preview_Zip_ExtractingInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Asset_Input_Preview_Zip_ExtractingInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "en") return __en.asset_input_preview_zip_extracting(inputs)
+	return __fr.asset_input_preview_zip_extracting(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Review files" |
+*
+* @param {Asset_Input_Preview_Zip_ReviewInputs} inputs
+* @param {{ locale?: "en" | "fr" }} options
+* @returns {LocalizedString}
+*/
+export const asset_input_preview_zip_review = /** @type {((inputs?: Asset_Input_Preview_Zip_ReviewInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Asset_Input_Preview_Zip_ReviewInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "en") return __en.asset_input_preview_zip_review(inputs)
+	return __fr.asset_input_preview_zip_review(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Could not extract this ZIP. Check the archive and its size." |
+*
+* @param {Asset_Input_Preview_Zip_ErrorInputs} inputs
+* @param {{ locale?: "en" | "fr" }} options
+* @returns {LocalizedString}
+*/
+export const asset_input_preview_zip_error = /** @type {((inputs?: Asset_Input_Preview_Zip_ErrorInputs, options?: { locale?: "en" | "fr" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Asset_Input_Preview_Zip_ErrorInputs, { locale?: "en" | "fr" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "en") return __en.asset_input_preview_zip_error(inputs)
+	return __fr.asset_input_preview_zip_error(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Bulk upload" |
 *
 * @param {Asset_Input_Preview_Bulk_TitleInputs} inputs
@@ -10885,7 +10990,7 @@ export const asset_input_preview_bulk_title = /** @type {((inputs?: Asset_Input_
 /**
 * | output |
 * | --- |
-* | "Choose or drop several files. This demo doesn’t send them anywhere." |
+* | "Choose files or drop a ZIP to try the import modes. Files stay on your device." |
 *
 * @param {Asset_Input_Preview_Upload_DescriptionInputs} inputs
 * @param {{ locale?: "en" | "fr" }} options
@@ -10899,7 +11004,7 @@ export const asset_input_preview_upload_description = /** @type {((inputs?: Asse
 /**
 * | output |
 * | --- |
-* | "Drop files onto the table or select Upload. Nothing is sent to a server." |
+* | "Open the SCORM.zip menu and choose View contents to explore the sample course. Uploads stay on your device." |
 *
 * @param {Asset_Table_Preview_Actions_HintInputs} inputs
 * @param {{ locale?: "en" | "fr" }} options

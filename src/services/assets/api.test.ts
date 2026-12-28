@@ -176,6 +176,19 @@ it.effect(
                       checksum: "checksum",
                       metadata: {},
                     },
+                    {
+                      id: "00000000-0000-4000-8000-000000000042",
+                      name: "Logo.zip",
+                      mimeType: "application/zip",
+                      byteSize: 42,
+                      createdAt: date,
+                      updatedAt: date,
+                      objectKey: "organizations/org-a/packages/private-key",
+                      organizationId: "org-a",
+                      createdBy: "member",
+                      checksum: "checksum",
+                      metadata: {},
+                    },
                   ],
                 });
               },
@@ -191,6 +204,21 @@ it.effect(
                   ? Effect.void
                   : Effect.fail(new AssetNotFound({ assetId }));
               },
+              readZipFolder: ({ organizationId, assetId }) =>
+                organizationId === "org-a" &&
+                assetId === "00000000-0000-4000-8000-000000000042"
+                  ? Effect.succeed({
+                      name: "Logo",
+                      directories: ["images"],
+                      files: [
+                        {
+                          path: "images/logo.png",
+                          mimeType: "image/png",
+                          bytes: new Uint8Array([1]),
+                        },
+                      ],
+                    })
+                  : Effect.fail(new AssetNotFound({ assetId })),
               openFile: ({ organizationId, assetId }) =>
                 organizationId === "org-a" && assetId === id
                   ? Effect.succeed({
@@ -313,6 +341,16 @@ it.effect(
           );
         });
       const file = `/api/assets/${id}/file`;
+      const contentsUrl =
+        "/api/assets/00000000-0000-4000-8000-000000000042/contents";
+      expect((yield* request(contentsUrl, "lister")).status).toBe(403);
+      expect((yield* request(contentsUrl, "other-org")).status).toBe(404);
+      const contents = yield* request(contentsUrl, "reader");
+      expect(contents.status).toBe(200);
+      expect(contents.headers.get("cache-control")).toBe("private, no-store");
+      expect(yield* Effect.promise(() => contents.json())).toEqual([
+        "images/logo.png",
+      ]);
       const rename = (session: string, name: string) =>
         request(`/api/assets/${id}`, session, { name }, "PATCH");
       expect((yield* rename("member", "  New logo.png  ")).status).toBe(204);
@@ -333,6 +371,16 @@ it.effect(
             createdAt: date.toISOString(),
             updatedAt: date.toISOString(),
             url: file,
+          },
+          {
+            id: "00000000-0000-4000-8000-000000000042",
+            name: "Logo.zip",
+            mimeType: "application/zip",
+            isPackage: true,
+            byteSize: 42,
+            createdAt: date.toISOString(),
+            updatedAt: date.toISOString(),
+            url: "/api/assets/00000000-0000-4000-8000-000000000042/file",
           },
         ],
       });
@@ -358,6 +406,15 @@ it.effect(
             id,
             name: "Logo.png",
             mimeType: "image/png",
+            byteSize: 42,
+            createdAt: date.toISOString(),
+            updatedAt: date.toISOString(),
+          },
+          {
+            id: "00000000-0000-4000-8000-000000000042",
+            name: "Logo.zip",
+            mimeType: "application/zip",
+            isPackage: true,
             byteSize: 42,
             createdAt: date.toISOString(),
             updatedAt: date.toISOString(),

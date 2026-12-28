@@ -122,13 +122,14 @@ const props = Schema.Struct({
   ...filePickerOptions.props.fields,
   title: Schema.String,
   showAcceptHint: Schema.optionalKey(Schema.Boolean),
+  hideAttachments: Schema.optionalKey(Schema.Boolean),
 }).annotate({ identifier: "FilePickerHtmlProps" });
 export type FileInputProps = typeof props.Type;
 
 export const FileInput = Html.component({
   ...filePickerOptions,
   props,
-  slots: ["actions"],
+  slots: ["actions", "attachmentActions"],
   reads: { localeConfig: krakstackLocaleRead },
 }).make({
   ...filePickerBehaviours,
@@ -189,7 +190,10 @@ export const FileInput = Html.component({
       h.div
         .class("min-w-0 flex-1")
         .children(
-          h.p.class("break-words text-sm font-medium").children(name),
+          h.p
+            .attr("title", name)
+            .class("truncate text-sm font-medium")
+            .children(name),
           file &&
             h.p
               .class("text-muted-foreground break-words text-xs")
@@ -252,9 +256,11 @@ export const FileInput = Html.component({
                   `${copy.deleteFile} ${p.title}`,
                   FilePickerMessage.Cleared(),
                 ),
+              h.slots.attachmentActions,
             )
         : dropzone,
       p.multiple &&
+        !p.hideAttachments &&
         files.length > 0 &&
         h.ul.class(fileInputClasses.files || "grid gap-2").children(
           files.map((file, index) =>

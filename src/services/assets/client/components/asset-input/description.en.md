@@ -18,6 +18,16 @@ Use `accept=".zip,application/pdf"` to restrict which files can be selected. Set
 
 Set `multiple` to enable **Choose assets** and batch uploads. In multiple mode, `value` and `onChange` use arrays of asset IDs. The field stays available so users can add more files or assets. Omit `assets`, `value`, and `onChange` for an upload-only field. Omit `uploader` for selection only, or pass a custom control as `uploadAction`.
 
+## ZIP files
+
+Set `multiple` and `zipMode="ask"` to choose a mode on each ZIP attachment.
+Select **Extract**, then **Review files** to unpack marked ZIPs locally.
+Remove unwanted files before pressing **Upload**.
+It requires multiple uploads and cannot replace an existing asset.
+`preserve` (default) uploads the archive unchanged. `package` keeps one asset
+and requires a server scanner. Custom upload callbacks receive the selected
+server mode in `options.zipMode` for ZIP files.
+
 ## Custom upload callbacks
 
 In Effect UI HTML, provide `assetUploadLayer({ upload, publish })` at the component boundary. Handle `Changed` to update the controlled selection and `Published` to add the new asset to the library and select its ID. React keeps its existing `onChange` and `uploader.onPublished` callbacks.

@@ -9,6 +9,7 @@ import {
   DialogBackdrop,
   DialogCloseIcon,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogPopup,
   DialogTitle,
@@ -26,6 +27,7 @@ import { UploadAttachment } from "@/components/upload-attachment/html";
 import { VirtualizedCombobox } from "@/components/virtualized-combobox/html";
 import { FolderOpen, Upload, X } from "@/lib/lucide-effect";
 import { assetImage } from "../../../url";
+import { assetReviewFilesClass } from "../classes";
 import {
   AssetInputMessage as Message,
   AssetInputEvents,
@@ -43,6 +45,12 @@ import {
   libraryUpload,
   assetUploadAccept,
   hasInvalidAssetFiles,
+  hasZip,
+  isZip,
+  needsReview,
+  zipChoices,
+  zipPending,
+  zipAccept,
 } from "../index";
 import { assetDropZoneClass } from "../classes";
 import type { AssetInputSharedProps } from "../schema";
@@ -122,6 +130,30 @@ const AssetInputView = Html.component({
             ? Message.Changed({ ids: assetSelection(event.value ?? undefined) })
             : undefined,
       });
+    const reviewZips = p.zipMode === "ask" && hasZip(model.files);
+    const zipActions = (file: File, index: number) =>
+      isZip(file) &&
+      h.fieldset.class("min-w-0 basis-full border-t pt-2").children(
+        h.legend.class("sr-only").children(`${copy.zipMode}: ${file.name}`),
+        h.div.class("flex flex-wrap gap-1.5").children(
+          zipChoices(p.multiple, p.replaceId).map((mode) =>
+            Button(h, {
+              size: "sm",
+              variant: model.zipModes[index] === mode ? "default" : "outline",
+              props: {
+                type: "button",
+                disabled: model.extracting || p.disabled,
+              },
+              onPress: Message.PickZip({ mode, index }),
+            })
+              .attr(
+                "aria-pressed",
+                model.zipModes[index] === mode ? "true" : "false",
+              )
+              .children(copy[mode]),
+          ),
+        ),
+      );
     const choose = (staged: boolean) =>
       FileInput(h, {
         props: {
@@ -129,18 +161,21 @@ const AssetInputView = Html.component({
           name: "",
           title: p.label,
           multiple: p.multiple,
+          hideAttachments: staged && reviewZips,
           locale,
-          accept:
+          accept: zipAccept(
             p.accept ??
-            upload?.accept ??
-            assetUploadAccept(p.kind, upload?.supportedTypesOnly),
+              upload?.accept ??
+              assetUploadAccept(p.kind, upload?.supportedTypesOnly),
+            p.zipMode,
+            p.multiple,
+          ),
           showAcceptHint: false,
           ...(staged ? { showImageThumbnails: true } : {}),
           classes:
             staged && p.uploadMode !== "inline"
               ? {
-                  files:
-                    "flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain scrollbar-thin *:w-64 *:max-w-full *:shrink-0",
+                  files: assetReviewFilesClass,
                 }
               : undefined,
           file:
@@ -152,6 +187,10 @@ const AssetInputView = Html.component({
         },
         slots: {
           actions: !staged || p.uploadMode === "inline" ? picker : undefined,
+          attachmentActions:
+            staged && reviewZips && !p.multiple && model.files[0]
+              ? zipActions(Redacted.value(model.files[0]), 0)
+              : undefined,
         },
         onEmit: (event) => {
           const files =
@@ -176,7 +215,7 @@ const AssetInputView = Html.component({
       model.files,
       p.kind,
       upload?.supportedTypesOnly,
-      p.accept,
+      p.accept ?? upload?.accept,
     );
     const uploadBody = () =>
       h.div.class("grid min-w-0 grid-cols-1 gap-2").children(
@@ -206,7 +245,41 @@ const AssetInputView = Html.component({
               });
             })
           : upload && !p.disabled && choose(true),
+        reviewZips &&
+          p.multiple &&
+          h.div.class(assetReviewFilesClass).children(
+            model.files.map((item, index) => {
+              const file = Redacted.value(item);
+              return FileInput(h, {
+                key: `attachment:${index}`,
+                props: {
+                  id: h.id(`attachment-${index}`),
+                  name: "",
+                  file,
+                  title: file.name,
+                  locale,
+                  showImageThumbnails: true,
+                },
+                slots: { attachmentActions: zipActions(file, index) },
+                onEmit: (event) =>
+                  event._tag === "Clear"
+                    ? Message.SetFiles({
+                        files: model.files.filter((_, i) => i !== index),
+                      })
+                    : undefined,
+              });
+            }),
+          ),
+        model.extracting &&
+          h.p.attr("role", "status").class("text-sm").children(copy.extracting),
+        model.extractError &&
+          h.p
+            .attr("role", "alert")
+            .class("text-destructive text-sm")
+            .children(copy.extractError),
         invalid &&
+          !zipPending(model) &&
+          !needsReview(model) &&
           h.p
             .attr("role", "alert")
             .class("text-destructive text-sm")
@@ -222,9 +295,12 @@ const AssetInputView = Html.component({
       !model.jobs.length &&
       model.files.length > 0 &&
       Button(h, {
-        props: { type: "button", disabled: invalid },
-        onPress: Message.Upload(),
-      }).children(copy.upload);
+        props: {
+          type: "button",
+          disabled: zipPending(model) || (!needsReview(model) && invalid),
+        },
+        onPress: needsReview(model) ? Message.Review() : Message.Upload(),
+      }).children(needsReview(model) ? copy.review : copy.upload);
     const field = Field(h, {
       props: { disabled: p.disabled },
       view: (field) =>
@@ -263,17 +339,16 @@ const AssetInputView = Html.component({
                               })
                             : FileTypeIcon(h, item?.mimeType ?? ""),
                         ),
-                      h.div
-                        .class("min-w-0 flex-1")
-                        .children(
+                      h.div.class("min-w-0 flex-1").children(
+                        h.p
+                          .attr("title", item?.name ?? labels.selected)
+                          .class("truncate text-sm font-medium")
+                          .children(item?.name ?? labels.selected),
+                        item?.mimeType &&
                           h.p
-                            .class("truncate text-sm font-medium")
-                            .children(item?.name ?? labels.selected),
-                          item?.mimeType &&
-                            h.p
-                              .class("text-muted-foreground truncate text-xs")
-                              .children(item.mimeType),
-                        ),
+                            .class("text-muted-foreground truncate text-xs")
+                            .children(item.mimeType),
+                      ),
                       Button(h, {
                         variant: "ghost",
                         size: "icon-sm",
@@ -328,15 +403,20 @@ const AssetInputView = Html.component({
                       )
                       .children(Upload(h), copy.upload),
                   dialog.portal(h.div.class("relative z-50"))?.children(
-                    DialogBackdrop(h, dialog),
+                    DialogBackdrop(h, dialog, {
+                      class:
+                        "bg-black/10 supports-backdrop-filter:backdrop-blur-xs",
+                    }),
                     DialogViewport(h, dialog, {
                       class: "grid-cols-1 grid-rows-1",
                     }).children(
                       DialogPopup(h, dialog, {
                         class:
-                          "min-w-0 overflow-x-hidden overflow-y-auto [overflow-wrap:anywhere]",
+                          "max-h-[85dvh] min-w-0 overflow-x-hidden overflow-y-auto [overflow-wrap:anywhere]",
                       }).children(
-                        DialogHeader(h).children(
+                        DialogHeader(h, {
+                          class: p.dialogCloseIcon ? undefined : "pr-0",
+                        }).children(
                           DialogTitle(h, dialog).children(
                             p.assets
                               ? copy.dialogTitle
@@ -352,25 +432,23 @@ const AssetInputView = Html.component({
                         p.dialogCloseIcon &&
                           DialogCloseIcon(h, dialog, { label: copy.close }),
                         (!p.dialogCloseIcon || confirm) &&
-                          h.div
-                            .class("flex flex-wrap justify-end gap-2")
-                            .children(
-                              !p.dialogCloseIcon &&
-                                dialog
-                                  .close(
-                                    h.button
-                                      .class(
-                                        buttonVariants({ variant: "outline" }),
-                                      )
-                                      .attr("type", "button"),
-                                  )
-                                  .children(
-                                    canCloseAssetUpload(model.jobs)
-                                      ? copy.close
-                                      : copy.cancel,
-                                  ),
-                              confirm,
-                            ),
+                          DialogFooter(h).children(
+                            !p.dialogCloseIcon &&
+                              dialog
+                                .close(
+                                  h.button
+                                    .class(
+                                      buttonVariants({ variant: "outline" }),
+                                    )
+                                    .attr("type", "button"),
+                                )
+                                .children(
+                                  canCloseAssetUpload(model.jobs)
+                                    ? copy.close
+                                    : copy.cancel,
+                                ),
+                            confirm,
+                          ),
                       ),
                     ),
                   ),
@@ -448,7 +526,13 @@ export const AssetInput = Html.component({
     const Input = connected ? ConnectedAssetInput : AssetInputView;
     const locale = h.props.locale ?? h.reads.localeConfig?.locale ?? "en";
     return Input(h, {
-      key: JSON.stringify([access?.scopeKey, connected, replaceId, locale]),
+      key: JSON.stringify([
+        access?.scopeKey,
+        connected,
+        replaceId,
+        locale,
+        h.props.zipMode,
+      ]),
       props: {
         ...h.props,
         ...(assets === undefined ? {} : { assets }),

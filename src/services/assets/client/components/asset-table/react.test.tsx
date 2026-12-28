@@ -277,6 +277,69 @@ describe("AssetTable", () => {
     expect(screen.queryByRole("checkbox", { name: "Select row" })).toBeNull();
   });
 
+  it("loads package paths on demand, retries a failed read and hides them when read access is lost", async () => {
+    const id = "6f0dac0c-af27-4830-ba7a-24110ef16a0a";
+    let reads = 0;
+    const client = HttpClient.make((request) =>
+      Effect.sync(() => {
+        const contents = request.url.endsWith(`/api/assets/${id}/contents`);
+        const response = contents
+          ? ++reads === 1
+            ? new Response(null, { status: 403 })
+            : Response.json(["media/cover.png"])
+          : Response.json({
+              items: [
+                {
+                  ...asset,
+                  id,
+                  name: "Course.zip",
+                  mimeType: "application/zip",
+                  isPackage: true,
+                },
+              ],
+              stats: { assetCount: 1, storageUsedBytes: 2048 },
+            });
+        response.arrayBuffer = async () =>
+          Uint8Array.from(new TextEncoder().encode(await response.text()))
+            .buffer;
+        return HttpClientResponse.fromWeb(request, response);
+      }),
+    );
+    const runtime = makeAssetLibraryRuntime(
+      AssetsClient.layer({ baseUrl: "https://app.example.test" }).pipe(
+        Layer.provide(Layer.succeed(HttpClient.HttpClient, client)),
+      ),
+    );
+    try {
+      const { rerender } = render(
+        <AssetTable
+          runtime={runtime}
+          access={{ scopeKey: "a", permissions: ["list", "read"] }}
+        />,
+      );
+      fireEvent.click(await screen.findByRole("button", { name: "Actions" }));
+      expect(reads).toBe(0);
+      fireEvent.click(
+        await screen.findByRole("menuitem", { name: "View contents" }),
+      );
+      fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+      expect(await screen.findByText("cover.png")).toBeTruthy();
+      expect(reads).toBe(2);
+      rerender(
+        <AssetTable
+          runtime={runtime}
+          access={{ scopeKey: "a", permissions: ["list"] }}
+        />,
+      );
+      await waitFor(() => expect(screen.queryByText("cover.png")).toBeNull());
+      expect(await screen.findByText("Course.zip")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Actions" })).toBeNull();
+    } finally {
+      cleanup();
+      await runtime.dispose();
+    }
+  });
+
   it("stages a batch dropped on the table only with create permission", async () => {
     const request = vi.fn(() =>
       Effect.die("Unexpected upload before confirmation"),

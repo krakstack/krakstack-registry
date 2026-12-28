@@ -4,9 +4,12 @@ import {
   AssetListQuerySchema,
   AssetNameSchema,
   AssetPermissionSchema,
+  AssetZipMode,
 } from "./schema.js";
 
 export {
+  AssetZipMode,
+  type ZipMode,
   AssetListItemSchema,
   AssetListQuerySchema,
   AssetListSchema,
@@ -104,10 +107,12 @@ export const AssetUploadSizeSchema = Schema.Int.check(
   Schema.isBetween({ minimum: 1, maximum: assetUploadMaxBytes }),
 ).annotate({ identifier: "AssetUploadSize" });
 export const AssetUploadOptions = Schema.Struct({
+  zipModes: Schema.optionalKey(Schema.Array(AssetZipMode)),
   maxUploadBytes: AssetUploadSizeSchema,
   partSize: Schema.optionalKey(AssetPartSize),
 }).annotate({ identifier: "AssetUploadOptions" });
 export const AssetUploadPayloadSchema = Schema.Struct({
+  zipMode: Schema.optionalKey(AssetZipMode),
   name: Schema.NonEmptyString,
   mimeType: Schema.NonEmptyString,
   byteSize: Schema.Int,

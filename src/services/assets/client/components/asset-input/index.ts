@@ -8,11 +8,19 @@ import {
   type AssetStagedUpload,
 } from "../../library";
 import {
+  AssetZipMode,
+  type ZipMode,
   assetFileMimeType,
   assetUploadAcceptTypes,
   isAssetUploadAllowed,
   matchesAssetUploadAccept,
 } from "../../../schema";
+import {
+  expandedLimit,
+  InvalidArchive,
+  unpack,
+  zipByteLimit,
+} from "../../../archive";
 import {
   AssetInputPickerPropsSchema,
   AssetInputPropsSchema,
@@ -63,6 +71,13 @@ const inputCopy = {
 const uploadCopy = {
   en: {
     upload: "Upload",
+    zipMode: "ZIP mode",
+    preserve: "Preserve",
+    extract: "Extract",
+    package: "Package",
+    extracting: "Extracting files…",
+    review: "Review files",
+    extractError: "Could not extract this ZIP. Check the archive and its size.",
     dialogTitle: "Upload asset",
     dialogDescription:
       "This uploads and selects the file. Save the form separately to keep your changes.",
@@ -78,6 +93,14 @@ const uploadCopy = {
   },
   fr: {
     upload: "Téléverser",
+    zipMode: "Mode ZIP",
+    preserve: "Conserver",
+    extract: "Extraire",
+    package: "Paquet",
+    extracting: "Extraction des fichiers…",
+    review: "Vérifier les fichiers",
+    extractError:
+      "Impossible d’extraire ce ZIP. Vérifiez l’archive et sa taille.",
     dialogTitle: "Téléverser un fichier",
     dialogDescription:
       "Le fichier sera téléversé et sélectionné. Enregistrez ensuite le formulaire pour conserver vos modifications.",
@@ -167,7 +190,11 @@ export type AssetPublication =
 export interface AssetUploadOptions<Context> extends AssetUploadProps {
   upload: (
     file: File,
-    options: { signal: AbortSignal; onProgress: (percent: number) => void },
+    options: {
+      signal: AbortSignal;
+      onProgress: (percent: number) => void;
+      zipMode?: ZipMode | undefined;
+    },
   ) => Promise<Context>;
   /** When scanning is enabled, call onProcessing only after the scan passes and further work is pending. */
   publish: (
@@ -199,6 +226,7 @@ export class RunAssetUpload extends Command.Service<RunAssetUpload>()(
       file: redactedFile,
       retryPublication: Schema.Boolean,
       publicationPhase: AssetPublicationPhase,
+      zipMode: Schema.optionalKey(AssetZipMode),
     },
     success: AssetUploadResult,
     stream: true,
@@ -214,7 +242,7 @@ export const assetUploadLayer = <Context>(
   // Each job owns its redacted wrapper, even if inputs share the same File.
   const staged = new WeakMap<Redacted.Redacted<File>, { context: Context }>();
   return RunAssetUpload.toLayer(
-    ({ id, file, retryPublication, publicationPhase }) =>
+    ({ id, file, retryPublication, publicationPhase, zipMode }) =>
       Stream.callback<typeof AssetUploadResult.Type>((queue) =>
         Effect.tryPromise(async (signal) => {
           const source = Redacted.value(file);
@@ -225,6 +253,7 @@ export const assetUploadLayer = <Context>(
               transferred = false;
               const context = await transport.upload(source, {
                 signal,
+                zipMode,
                 onProgress: (progress) => {
                   if (
                     !signal.aborted &&
@@ -310,10 +339,10 @@ export const libraryUpload = (
   return {
     scanBeforeProcessing: true,
     supportedTypesOnly: true,
-    upload: (file, { signal, onProgress }) =>
+    upload: (file, { signal, onProgress, zipMode }) =>
       run(
         AssetLibraryActions.use((transport) =>
-          transport.upload(file, onProgress, replaceId),
+          transport.upload(file, onProgress, replaceId, zipMode),
         ),
         { signal },
       ),
@@ -337,7 +366,15 @@ export const AssetInputEvents = UiSchema.TaggedEnum({
   Changed: { ids: Schema.Array(Schema.String) },
   Published: { assetId: Schema.String, file: redactedFile },
 }).annotate({ identifier: "AssetInputEvents" });
+const ZipChoice = Schema.Literals(["extract", "preserve", "package"]).annotate({
+  identifier: "ZipChoice",
+});
+const zipModes = Schema.Array(Schema.NullOr(ZipChoice));
 export const AssetInputMessage = UiSchema.TaggedEnum({
+  PickZip: { index: Schema.Int, mode: ZipChoice },
+  Review: {},
+  Extracted: { files },
+  ExtractionFailed: {},
   Open: {},
   Stage: { files },
   SetFiles: { files },
@@ -350,11 +387,78 @@ export const AssetInputMessage = UiSchema.TaggedEnum({
   ...result,
 }).annotate({ identifier: "AssetInputMessage" });
 
+export const isZip = (file: File) =>
+  assetFileMimeType(file) === "application/zip";
+export const hasZip = (input: typeof files.Type) =>
+  input.some((file) => isZip(Redacted.value(file)));
+export const zipAccept = (
+  accept: string | undefined,
+  mode: AssetInputSharedProps["zipMode"],
+  multiple?: boolean,
+) =>
+  accept && multiple && (mode === "extract" || mode === "ask")
+    ? `${accept},.zip,application/zip`
+    : accept;
+
+export const extractAssetFiles = Effect.fn("AssetInput.extractFiles")(
+  function* (input: typeof files.Type, modes: typeof zipModes.Type) {
+    let compressed = zipByteLimit;
+    let remaining = expandedLimit;
+    let count = 256;
+    const output: Redacted.Redacted<File>[] = [];
+    for (const [index, item] of input.entries()) {
+      const file = Redacted.value(item);
+      if (!isZip(file) || modes[index] !== "extract") {
+        output.push(item);
+        continue;
+      }
+      compressed -= file.size;
+      if (compressed < 0) return yield* new InvalidArchive();
+      const buffer = yield* Effect.tryPromise({
+        try: () => file.arrayBuffer(),
+        catch: () => new InvalidArchive(),
+      });
+      const archive = yield* unpack(new Uint8Array(buffer), {
+        limit: remaining,
+        fileLimit: count,
+      });
+      if (!archive.files.length) return yield* new InvalidArchive();
+      for (const { path, bytes, mimeType } of archive.files) {
+        if (mimeType === "application/zip") return yield* new InvalidArchive();
+        remaining -= bytes.length;
+        count--;
+        const name = path.slice(path.lastIndexOf("/") + 1);
+        output.push(
+          Redacted.make(new File([bytes.slice()], name, { type: mimeType })),
+        );
+      }
+    }
+    return output;
+  },
+);
+
+const Extract = Command.make(
+  "AssetInput/Extract",
+  { args: { files, zipModes }, mode: "switch" },
+  ({ files, zipModes }) =>
+    extractAssetFiles(files, zipModes).pipe(
+      Effect.match({
+        onSuccess: (files) => AssetInputMessage.Extracted({ files }),
+        onFailure: () => AssetInputMessage.ExtractionFailed(),
+      }),
+    ),
+);
+
+const zipInitial = { zipModes: [], extracting: false, extractError: false };
+
 export const assetInputOptions = {
   name: "AssetInput",
   props: AssetInputPropsSchema,
   model: Schema.Struct({
     open: Schema.Boolean,
+    zipModes,
+    extracting: Schema.Boolean,
+    extractError: Schema.Boolean,
     files,
     jobs: Schema.Array(AssetUploadJobSchema),
     nextId: Schema.Int,
@@ -369,6 +473,45 @@ type Job = typeof AssetUploadJobSchema.Type;
 type Message = typeof AssetInputMessage.Type;
 type Events = typeof AssetInputEvents.Type;
 type Update = Component.Update<Model, Message, Events, AssetInputSharedProps>;
+export const zipChoices = (multiple?: boolean, replaceId?: string) =>
+  multiple && !replaceId
+    ? (["preserve", "extract", "package"] as const)
+    : (["preserve", "package"] as const);
+export const needsReview = (model: Model) => model.zipModes.includes("extract");
+export const zipPending = (model: Model) =>
+  model.extracting ||
+  model.extractError ||
+  model.files.some(
+    (file, index) => isZip(Redacted.value(file)) && !model.zipModes[index],
+  );
+
+const stageFiles = ($: Update, input: typeof files.Type) => {
+  const files = $.props.multiple ? input : input.slice(0, 1);
+  const previous = new Map(
+    $.model.files.map((file, index) => [
+      Redacted.value(file),
+      $.model.zipModes[index],
+    ]),
+  );
+  return {
+    ...$.model,
+    ...zipInitial,
+    open: true,
+    jobs: $.model.open ? $.model.jobs : [],
+    files,
+    extractError:
+      $.props.zipMode === "extract" &&
+      (!$.props.multiple || !!$.props.replaceId) &&
+      hasZip(files),
+    zipModes: files.map((file) =>
+      !isZip(Redacted.value(file))
+        ? null
+        : $.props.zipMode === "ask"
+          ? (previous.get(Redacted.value(file)) ?? null)
+          : ($.props.zipMode ?? "preserve"),
+    ),
+  };
+};
 const active = (job: Job) =>
   job.phase === "uploading" ||
   job.phase === "scanning" ||
@@ -393,6 +536,7 @@ const issue = (job: Job, publicationPhase: typeof AssetPublicationPhase.Type) =>
   RunAssetUpload.make({
     id: job.id,
     file: job.file,
+    ...(job.zipMode ? { zipMode: job.zipMode } : {}),
     retryPublication: job.retryPublication ?? false,
     publicationPhase,
   });
@@ -404,32 +548,72 @@ const update: (
   definition.update({
     Open: ($) =>
       $.props.uploader && !$.props.disabled && !$.model.open
-        ? { ...$.model, open: true, files: [], jobs: [] }
+        ? { ...$.model, ...zipInitial, open: true, files: [], jobs: [] }
         : $.model,
     Stage: ($, { files }) =>
       $.props.uploader && !$.props.disabled && files.length
-        ? {
-            ...$.model,
-            open: true,
-            jobs: $.model.open ? $.model.jobs : [],
-            files: $.props.multiple ? files : files.slice(0, 1),
-          }
+        ? stageFiles($, files)
         : $.model,
     SetFiles: ($, { files }) =>
       ($.model.open || $.props.uploadMode === "inline") &&
       $.props.uploader &&
       !$.props.disabled
-        ? {
-            ...$.model,
-            open: true,
-            files: $.props.multiple ? files : files.slice(0, 1),
-          }
+        ? stageFiles($, files)
+        : $.model,
+    PickZip: ($, { mode, index }) => {
+      const file = $.model.files[index];
+      if (
+        !$.model.open ||
+        $.props.disabled ||
+        $.props.zipMode !== "ask" ||
+        !file ||
+        !isZip(Redacted.value(file)) ||
+        $.model.extracting
+      )
+        return $.model;
+      if (mode === "extract" && (!$.props.multiple || $.props.replaceId))
+        return $.model;
+      return {
+        ...$.model,
+        extractError: false,
+        zipModes: $.model.zipModes.map((current, i) =>
+          i === index ? mode : current,
+        ),
+      };
+    },
+    Review: ($) => {
+      if (
+        !$.model.open ||
+        !$.props.uploader ||
+        $.props.disabled ||
+        !$.props.multiple ||
+        $.props.replaceId ||
+        zipPending($.model) ||
+        !needsReview($.model)
+      )
+        return $.model;
+      return $.evolve({ extracting: true }).run(
+        Extract.make({ files: $.model.files, zipModes: $.model.zipModes }),
+      );
+    },
+    Extracted: ($, { files }) => {
+      if (!$.model.open || !$.model.extracting) return $.model;
+      return stageFiles($, files);
+    },
+    ExtractionFailed: ($) =>
+      $.model.open && $.model.extracting
+        ? { ...$.model, extracting: false, extractError: true }
         : $.model,
     // Cancel work immediately, but keep the last view intact during the exit.
     Dismiss: ($) =>
-      $.set({ ...$.model, open: false }).run(Command.interrupt(RunAssetUpload)),
+      $.set({ ...$.model, open: false }).run(
+        Command.interrupt(RunAssetUpload),
+        Command.interrupt(Extract),
+      ),
     Closed: ($) =>
-      $.model.open ? $.model : { ...$.model, files: [], jobs: [] },
+      $.model.open
+        ? $.model
+        : { ...$.model, ...zipInitial, files: [], jobs: [] },
     Upload: ($) => {
       if (
         !$.model.open ||
@@ -437,21 +621,30 @@ const update: (
         $.props.disabled ||
         $.model.jobs.length ||
         !$.model.files.length ||
+        zipPending($.model) ||
+        needsReview($.model) ||
         hasInvalidAssetFiles(
           $.model.files,
           $.props.kind,
           $.props.uploader.supportedTypesOnly,
-          $.props.accept,
+          $.props.accept ?? $.props.uploader.accept,
         )
       )
         return $.model;
       const jobs = $.model.files.map((file, offset): Job => ({
         id: $.model.nextId + offset,
         file: Redacted.make(Redacted.value(file)),
+        ...(isZip(Redacted.value(file))
+          ? {
+              zipMode:
+                $.model.zipModes[offset] === "package" ? "package" : "preserve",
+            }
+          : {}),
         phase: "uploading",
       }));
       return $.set({
         ...$.model,
+        ...zipInitial,
         files: [],
         jobs,
         nextId: $.model.nextId + jobs.length,
@@ -524,7 +717,13 @@ const update: (
   });
 
 export const assetInputBehaviours = {
-  init: (): Model => ({ open: false, files: [], jobs: [], nextId: 0 }),
+  init: (): Model => ({
+    ...zipInitial,
+    open: false,
+    files: [],
+    jobs: [],
+    nextId: 0,
+  }),
   update,
 };
 
