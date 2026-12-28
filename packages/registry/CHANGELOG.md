@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.44
+
+### Patch Changes
+
+- 1c8ba7e: Assets schedules durable cleanup for each new upload after 24 hours. Provide the host workflow engine to `beginUpload` and register `assetUploadScanWorkflowLayer` or `assetWorkflowsLayer`. Keep any existing cleanup schedule until uploads started before the upgrade have expired and been cleaned up.
+
 ## 0.11.43
 
 ### Patch Changes
