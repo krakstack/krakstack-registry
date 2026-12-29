@@ -85,6 +85,7 @@ export const useSidebarLayout = () => {
 };
 
 type AppSidebarProps = {
+  classes: ReturnType<typeof resolveSidebarLayoutClasses>;
   collapsible: SidebarCollapsible;
   footer?: React.ReactNode;
   groups: NavGroup[];
@@ -110,7 +111,9 @@ function SidebarLinkTooltip({
   sidebarState: "expanded" | "collapsed";
   render: (labelRef: Ref<HTMLSpanElement>) => ReactElement;
 }) {
-  const [labelElement, setLabelElement] = useState<HTMLSpanElement | null>(null);
+  const [labelElement, setLabelElement] = useState<HTMLSpanElement | null>(
+    null,
+  );
   const [tooltip, setTooltip] = useState({ sidebarState, open: false });
   if (tooltip.sidebarState !== sidebarState)
     setTooltip({ sidebarState, open: false });
@@ -122,9 +125,11 @@ function SidebarLinkTooltip({
           sidebarState,
           open:
             requested &&
-            (collapsed || Boolean(
-              labelElement && labelElement.scrollWidth > labelElement.clientWidth,
-            )),
+            (collapsed ||
+              Boolean(
+                labelElement &&
+                labelElement.scrollWidth > labelElement.clientWidth,
+              )),
         });
       }}
     >
@@ -140,6 +145,7 @@ function SidebarLinkTooltip({
 }
 
 function AppSidebar({
+  classes,
   collapsible,
   footer,
   groups,
@@ -205,7 +211,7 @@ function AppSidebar({
           <SidebarGroup key={group.label()}>
             <SidebarGroupLabel>{group.label()}</SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu aria-label={group.label()}>
+              <SidebarMenu aria-label={group.label()} className={classes.menu}>
                 {group.items.map((item) => {
                   const label = item.label();
                   const render = item.external ? (
@@ -220,11 +226,14 @@ function AppSidebar({
                       render={render}
                     >
                       {item.icon ? <item.icon /> : null}
-                      <span className="min-w-0 truncate" ref={labelRef}>
+                      <span className={classes.menuLabel} ref={labelRef}>
                         {label}
                       </span>
                       {item.badge ? (
-                        <Badge className="ml-auto" variant="secondary">
+                        <Badge
+                          className={classes.menuBadge}
+                          variant="secondary"
+                        >
                           {item.badge()}
                         </Badge>
                       ) : null}
@@ -246,7 +255,7 @@ function AppSidebar({
                       {item.children?.length ? (
                         <SidebarMenuSub
                           aria-label={label}
-                          className="mx-0 ms-3.5 px-0 ps-2.5"
+                          className={classes.submenu}
                         >
                           {item.children.map((child) => (
                             <SidebarMenuSubItem key={child.href}>
@@ -254,12 +263,12 @@ function AppSidebar({
                                 onClick={closeMobileSidebar}
                                 render={navLink(child.href, true)}
                               >
-                                <span className="min-w-0 flex-1 truncate">
+                                <span className={classes.submenuLabel}>
                                   {child.label()}
                                 </span>
                                 {child.badge && (
                                   <Badge
-                                    className="ml-auto shrink-0"
+                                    className={classes.menuBadge}
                                     variant="secondary"
                                   >
                                     {child.badge()}
@@ -354,6 +363,7 @@ export function SidebarLayout({
       className={cn(fullPage && sidebarLayoutClasses.desktopViewport)}
     >
       <AppSidebar
+        classes={sidebarLayoutClasses}
         collapsible={sidebarCollapsible}
         footer={sidebarFooter}
         groups={groups}

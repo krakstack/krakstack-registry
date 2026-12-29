@@ -1,6 +1,13 @@
 import type { SidebarLayoutClassesOverrides } from "./schema";
 
+const menuList = "flex min-w-0 flex-col gap-1";
+
 export const sidebarLayoutClasses = {
+  menu: menuList,
+  submenu: `${menuList} mx-0 ms-3.5 px-0 ps-2.5`,
+  menuLabel: "min-w-0 truncate",
+  submenuLabel: "min-w-0 flex-1 truncate",
+  menuBadge: "ml-auto shrink-0",
   header: "flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between",
   headerMain: "flex flex-col gap-2",
   headerText: "flex flex-col gap-1",

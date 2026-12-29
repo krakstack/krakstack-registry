@@ -248,7 +248,7 @@ export const SidebarLayout = Html.component({
                         ),
                       )
                       .children(group.label),
-                    h.ul.class("grid min-w-0 gap-1").children(
+                    h.ul.class(sidebarLayoutClasses.menu).children(
                       ...group.items.map((item) => {
                         const active = isNavItemActive(currentPath, item);
                         const icon = Predicate.isFunction(item.icon)
@@ -287,13 +287,17 @@ export const SidebarLayout = Html.component({
                                     .children(item.label.slice(0, 1)),
                             h.span
                               .id(labelId)
-                              .class(narrow ? "sr-only" : "min-w-0 truncate")
+                              .class(
+                                narrow
+                                  ? "sr-only"
+                                  : sidebarLayoutClasses.menuLabel,
+                              )
                               .children(item.label),
                             item.badge &&
                               !narrow &&
                               Badge(h, {
                                 variant: "secondary",
-                                class: "ml-auto",
+                                class: sidebarLayoutClasses.menuBadge,
                               }).children(item.badge),
                           );
                         const subitems = item.children ?? [];
@@ -357,7 +361,10 @@ export const SidebarLayout = Html.component({
                             h.ul
                               .attr("aria-label", item.label)
                               .class(
-                                "border-sidebar-border ms-3.5 grid min-w-0 gap-1 border-s py-0.5 ps-2.5",
+                                cn(
+                                  "border-sidebar-border border-s py-0.5",
+                                  sidebarLayoutClasses.submenu,
+                                ),
                               )
                               .children(
                                 subitems.map((child) => {
@@ -387,12 +394,14 @@ export const SidebarLayout = Html.component({
                                       : link
                                     ).children(
                                       h.span
-                                        .class("min-w-0 flex-1 truncate")
+                                        .class(
+                                          sidebarLayoutClasses.submenuLabel,
+                                        )
                                         .children(child.label),
                                       child.badge &&
                                         Badge(h, {
                                           variant: "secondary",
-                                          class: "ml-auto",
+                                          class: sidebarLayoutClasses.menuBadge,
                                         }).children(child.badge),
                                     ),
                                   );

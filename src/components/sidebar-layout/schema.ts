@@ -20,7 +20,16 @@ const NavGroupSchema = Schema.Struct({
   items: Schema.Array(NavItemSchema),
 }).annotate({ identifier: "SidebarNavGroup" });
 export type NavGroup = typeof NavGroupSchema.Type;
-const layoutSlots = ["toolbar", "content", "desktopViewport"] as const;
+const layoutSlots = [
+  "menu",
+  "submenu",
+  "menuLabel",
+  "submenuLabel",
+  "menuBadge",
+  "toolbar",
+  "content",
+  "desktopViewport",
+] as const;
 const SidebarLayoutClassesOverridesSchema = Schema.Record(
   Schema.Literals(Struct.keys(Struct.pick(sidebarLayoutClasses, layoutSlots))),
   Schema.optionalKey(Schema.String),
