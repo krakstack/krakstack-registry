@@ -4,6 +4,6 @@ Ajoutez `animated` pour faire glisser le curseur et estomper le texte et la coul
 
 Par défaut, le curseur est rectangulaire et affiche OUI ou NON. Utilisez `variant="rounded"` pour un curseur circulaire ou `showText={false}` pour masquer le texte dans les deux formes. Associez toujours un libellé stable à l’interrupteur.
 
-Utilisez `checked` et `onCheckedChange` pour contrôler l’état, ou `defaultChecked` et `name` dans un formulaire. Réglez la langue avec `KrakstackProvider` ou `locale`, ou personnalisez le texte avec `labels={{ on, off }}`.
+Utilisez `defaultChecked` pour définir l’état initial et `name` pour envoyer la valeur dans un formulaire. Pour contrôler l’interrupteur, passez `checked` et mettez sa valeur à jour avec `onCheckedChange` dans React ou à la réception de l’événement `CheckedChanged` dans Effect UI HTML (`onEmit`).
 
-Installez le composant avec `bunx shadcn@latest add @krak-stack/switch-react`, puis importez-le depuis `@/components/switch/react`. Pour le paquet npm, utilisez `@krak-stack/registry/switch/react`.
+Réglez la langue avec `KrakstackProvider` ou `locale`, ou précisez les textes `on` et `off` dans `labels`. Utilisez `className` pour compléter les styles de la piste ou `classes` pour remplacer les styles de `root`, `thumb` ou `text`.

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "switch-html",
+  "type": "registry:component",
+  "title": "Switch (Effect UI HTML)",
+  "description": "A rectangular or rounded form switch with optional localized on/off text for Effect UI HTML.",
+  "meta": {
+    "createdAt": "2026-12-29",
+    "updatedAt": "2026-12-29"
+  },
+  "registryDependencies": ["@krak-stack/krakstack-provider-html"],
+  "dependencies": ["effect@^4.2.0"],
+  "files": [
+    {
+      "path": "src/components/switch/html/index.ts",
+      "type": "registry:component",
+      "target": "components/switch/html.ts"
+    },
+    {
+      "path": "src/components/switch/index.ts",
+      "type": "registry:lib",
+      "target": "components/switch/index.ts"
+    },
+    {
+      "path": "src/components/switch/schema.ts",
+      "type": "registry:lib",
+      "target": "components/switch/schema.ts"
+    },
+    {
+      "path": "src/components/switch/classes.ts",
+      "type": "registry:lib",
+      "target": "components/switch/classes.ts"
+    }
+  ]
+}
