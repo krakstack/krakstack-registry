@@ -1,0 +1,84 @@
+name: Publish registry
+
+on:
+  push:
+    branches: [main]
+    paths: [packages/registry/package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry-release
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    if: github.ref == 'refs/heads/main' && github.repository == 'krakstack/registry'
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check for a new stable registry version
+        id: version
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          manifest=packages/registry/package.json
+          version=$(jq -er 'select(.name == "@krak-stack/registry") | .version' "$manifest")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ -n "$BEFORE" ]]; then
+            previous=$(git show "$BEFORE:$manifest" | jq -er .version)
+            if [[ "$version" == "$previous" ]]; then
+              echo "Registry version unchanged."
+              exit 0
+            fi
+            printf '%s\n' "$previous" "$version" | sort -V -C
+          fi
+          latest=$(npm view @krak-stack/registry@latest version)
+          if [[ "$version" == "$latest" ]]; then
+            echo "Registry $version already published."
+            exit 0
+          fi
+          printf '%s\n' "$latest" "$version" | sort -V -C
+          echo "release=true" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@v2
+        if: steps.version.outputs.release == 'true'
+        with:
+          bun-version: 1.4.4
+      - if: steps.version.outputs.release == 'true'
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun pm --cwd packages/registry pack --filename "$RUNNER_TEMP/registry.tgz" --quiet
+          npm publish "$RUNNER_TEMP/registry.tgz" --access public --dry-run
+      - uses: actions/upload-artifact@v4
+        if: steps.version.outputs.release == 'true'
+        with:
+          name: registry
+          path: ${{ runner.temp }}/registry.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    if: needs.pack.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    environment: npm-registry
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: registry
+      - run: npm publish ./registry.tgz --access public --provenance --ignore-scripts
