@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/krakstack/krakstack-registry.git",
+    "url": "git+https://github.com/krakstack/registry.git",
     "directory": "packages/registry"
   },
   "files": [
