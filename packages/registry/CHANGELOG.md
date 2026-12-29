@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.46
+
+### Patch Changes
+
+- 9c211ca: Add an Effect UI HTML Switch with the same shapes, localized labels, animation options, and form settings as React.
+
 ## 0.11.45
 
 ### Patch Changes
