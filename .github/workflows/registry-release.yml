@@ -20,11 +20,11 @@ jobs:
     outputs:
       release: ${{ steps.version.outputs.release }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - name: Check for a new stable registry version
@@ -50,7 +50,7 @@ jobs:
           fi
           printf '%s\n' "$latest" "$version" | sort -V -C
           echo "release=true" >> "$GITHUB_OUTPUT"
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: steps.version.outputs.release == 'true'
         with:
           bun-version: 1.4.4
@@ -59,7 +59,7 @@ jobs:
           bun install --frozen-lockfile --ignore-scripts
           bun pm --cwd packages/registry pack --filename "$RUNNER_TEMP/registry.tgz" --quiet
           npm publish "$RUNNER_TEMP/registry.tgz" --access public --dry-run
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.version.outputs.release == 'true'
         with:
           name: registry
@@ -75,10 +75,10 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: registry
       - run: npm publish ./registry.tgz --access public --provenance --ignore-scripts
