@@ -3,14 +3,14 @@
   "name": "provider-sops",
   "type": "registry:lib",
   "title": "SOPS",
-  "description": "Decrypt SOPS dotenv files into Alchemy stack configuration.",
+  "description": "Load SOPS-encrypted YAML, JSON, dotenv, INI and binary files in Alchemy stacks.",
   "meta": {
     "createdAt": "2026-12-29",
     "updatedAt": "2026-12-29",
     "title": { "en": "SOPS", "fr": "SOPS" },
     "description": {
-      "en": "Decrypt SOPS dotenv files into Alchemy stack configuration.",
-      "fr": "Déchiffrez les fichiers dotenv de SOPS pour configurer une pile Alchemy."
+      "en": "Load SOPS-encrypted YAML, JSON, dotenv, INI and binary files in Alchemy stacks.",
+      "fr": "Chargez des fichiers YAML, JSON, dotenv, INI et binaires chiffrés avec SOPS dans vos piles Alchemy."
     },
     "section": "providers",
     "order": 193,

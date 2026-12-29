@@ -7,7 +7,11 @@ export default Alchemy.Stack(
   {
     providers: Layer.empty,
     state: Alchemy.localState(),
-    secrets: [Sops.DotEnv(({ stage }) => `secrets/${stage}.enc.env`)],
+    secrets: [
+      Sops.File("secrets/shared.enc.json"),
+      Sops.File(({ stage }) => `secrets/${stage}.enc.yaml`),
+      Sops.Binary("secrets/client.enc.bin", "CLIENT_CERT_BASE64"),
+    ],
   },
   Effect.gen(function* () {
     const apiKey = yield* Config.Redacted("API_KEY");
