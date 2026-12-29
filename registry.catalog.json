@@ -118,6 +118,7 @@
     "src/services/clamav/registry-item.json",
     "src/services/cloudflare-ai-gateway/registry-item.json",
     "src/components/switch/react/registry-item.json",
+    "src/components/switch/html/registry-item.json",
     "src/services/workflow-layer/registry-item.json",
     "src/lib/localization/registry-item.json",
     "src/lib/query/registry-item.json",

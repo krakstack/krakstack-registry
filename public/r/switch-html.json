@@ -1,0 +1,39 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "switch-html",
+  "title": "Switch (Effect UI HTML)",
+  "description": "A rectangular or rounded form switch with optional localized on/off text for Effect UI HTML.",
+  "dependencies": ["effect@^4.2.0"],
+  "registryDependencies": ["@krak-stack/krakstack-provider-html"],
+  "files": [
+    {
+      "path": "src/components/switch/html/index.ts",
+      "content": "import { Html } from \"effect/ui/html\";\nimport { Switch as KitSwitch } from \"effect/ui/kit\";\nimport { krakstackLocaleRead } from \"@/components/krakstack-provider/html\";\nimport { resolveSwitchClasses } from \"./classes\";\nimport {\n  switchBehaviours,\n  switchLabels,\n  SwitchMessage,\n  switchOptions,\n} from \"./index\";\n\nexport type { SwitchProps } from \"./schema\";\n\nexport const Switch = Html.component({\n  ...switchOptions,\n  reads: { localeConfig: krakstackLocaleRead },\n}).make({\n  ...switchBehaviours,\n  view: (h, model) => {\n    const props = h.props;\n    const slots = resolveSwitchClasses(props);\n    const text = switchLabels(\n      props.locale ?? h.reads.localeConfig?.locale,\n      props.labels,\n    );\n    return KitSwitch(h, {\n      props: { ...props, checked: props.checked ?? model },\n      onToggle: ({ checked }) => SwitchMessage.Toggled({ checked }),\n      view: (parts) =>\n        parts\n          .root(\n            h.button.class(slots.root).attrs({\n              id: props.id,\n              \"aria-label\": props[\"aria-label\"],\n              \"aria-labelledby\": props[\"aria-labelledby\"],\n              \"aria-describedby\": props[\"aria-describedby\"],\n              \"data-slot\": \"switch\",\n              \"data-variant\": props.variant ?? \"rectangular\",\n            }),\n          )\n          .children(\n            ...(props.showText === false\n              ? []\n              : [\n                  h.span\n                    .attr(\"aria-hidden\", \"true\")\n                    .class(slots.on)\n                    .children(text.on),\n                  h.span\n                    .attr(\"aria-hidden\", \"true\")\n                    .class(slots.off)\n                    .children(text.off),\n                ]),\n            parts.thumb(\n              h.span.attr(\"data-slot\", \"switch-thumb\").class(slots.thumb),\n            ),\n          ),\n    });\n  },\n});\n",
+      "type": "registry:component",
+      "target": "components/switch/html.ts"
+    },
+    {
+      "path": "src/components/switch/index.ts",
+      "content": "import { Schema } from \"effect\";\nimport { Component, UiSchema } from \"effect/ui\";\nimport { SwitchPropsSchema, type SwitchProps } from \"./schema\";\n\nexport const switchLabels = (locale = \"en\", labels?: SwitchProps[\"labels\"]) =>\n  labels ??\n  (locale.split(\"-\")[0]?.toLowerCase() === \"fr\"\n    ? { on: \"OUI\", off: \"NON\" }\n    : { on: \"ON\", off: \"OFF\" });\n\nexport const SwitchMessage = UiSchema.TaggedEnum({\n  Toggled: { checked: Schema.Boolean },\n}).annotate({ identifier: \"SwitchMessage\" });\nconst Events = UiSchema.TaggedEnum({\n  CheckedChanged: { checked: Schema.Boolean },\n}).annotate({ identifier: \"SwitchEvents\" });\n\nexport const switchOptions = {\n  name: \"Switch\",\n  props: SwitchPropsSchema,\n  model: Schema.Boolean,\n  message: SwitchMessage,\n  events: Events,\n  restore: false,\n} as const;\n\ntype Message = typeof SwitchMessage.Type;\ntype Event = typeof Events.Type;\nconst update: (\n  context: Component.Update<boolean, Message, Event, SwitchProps>,\n  message: Message,\n) => Component.Step<boolean, Message, Event> | boolean = Component.define(\n  switchOptions,\n).update({\n  Toggled: ($, { checked }) =>\n    $.set($.props.checked === undefined ? checked : $.model).emit(\n      Events.CheckedChanged({ checked }),\n    ),\n});\n\nexport const switchBehaviours = {\n  init: ({ props }: { props: SwitchProps }) => props.defaultChecked ?? false,\n  update,\n};\n",
+      "type": "registry:lib",
+      "target": "components/switch/index.ts"
+    },
+    {
+      "path": "src/components/switch/schema.ts",
+      "content": "import { Schema } from \"effect\";\n\nexport const SwitchPropsSchema = Schema.Struct({\n  variant: Schema.optional(Schema.Literals([\"rectangular\", \"rounded\"])),\n  showText: Schema.optional(Schema.Boolean),\n  animated: Schema.optional(Schema.Boolean),\n  locale: Schema.optional(Schema.String),\n  labels: Schema.optional(\n    Schema.Struct({\n      on: Schema.String,\n      off: Schema.String,\n    }).annotate({ identifier: \"SwitchLabels\" }),\n  ),\n  className: Schema.optional(Schema.String),\n  classes: Schema.optional(\n    Schema.Struct({\n      root: Schema.optionalKey(Schema.String),\n      thumb: Schema.optionalKey(Schema.String),\n      text: Schema.optionalKey(Schema.String),\n    }).annotate({ identifier: \"SwitchClasses\" }),\n  ),\n  id: Schema.optional(Schema.String),\n  \"aria-label\": Schema.optional(Schema.String),\n  \"aria-labelledby\": Schema.optional(Schema.String),\n  \"aria-describedby\": Schema.optional(Schema.String),\n  checked: Schema.optional(Schema.Boolean),\n  defaultChecked: Schema.optional(Schema.Boolean),\n  disabled: Schema.optional(Schema.Boolean),\n  readOnly: Schema.optional(Schema.Boolean),\n  required: Schema.optional(Schema.Boolean),\n  name: Schema.optional(Schema.String),\n  value: Schema.optional(Schema.String),\n  uncheckedValue: Schema.optional(Schema.String),\n}).annotate({ identifier: \"SwitchProps\" });\n\nexport type SwitchProps = typeof SwitchPropsSchema.Type;\n",
+      "type": "registry:lib",
+      "target": "components/switch/schema.ts"
+    },
+    {
+      "path": "src/components/switch/classes.ts",
+      "content": "import { cn } from \"@/lib/utils\";\nimport type { SwitchProps } from \"./schema\";\n\nexport const resolveSwitchClasses = ({\n  classes,\n  className,\n  animated,\n  variant,\n}: SwitchProps) => {\n  const rounded = variant === \"rounded\";\n  const text = cn(\n    classes?.text ?? \"px-0.5 text-center text-[9px] font-bold\",\n    animated &&\n      \"group-focus-visible/switch:transition-none motion-safe:transition-opacity motion-safe:duration-150\",\n  );\n  return {\n    root: cn(\n      \"group/switch\",\n      classes?.root ??\n        cn(\n          \"bg-muted text-muted-foreground ring-input data-checked:bg-primary data-checked:text-primary-foreground relative inline-grid h-7 min-w-14 shrink-0 grid-cols-2 items-center ring-1 select-none ring-inset\",\n          \"focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2 data-disabled:opacity-50\",\n          rounded ? \"rounded-full\" : \"rounded-[4px]\",\n        ),\n      animated &&\n        \"focus-visible:transition-none motion-safe:transition-colors motion-safe:duration-150\",\n      className,\n    ),\n    on: cn(text, \"opacity-0 group-data-checked/switch:opacity-100\"),\n    off: cn(text, \"group-data-checked/switch:opacity-0\"),\n    thumb: cn(\n      classes?.thumb ??\n        cn(\n          \"bg-background ring-border pointer-events-none absolute start-[3px] top-[3px] size-[22px] shadow-sm ring-1 data-checked:start-[calc(100%-25px)]\",\n          rounded ? \"rounded-full\" : \"rounded-[3px]\",\n        ),\n      animated &&\n        \"group-focus-visible/switch:transition-none motion-safe:transition-[inset-inline-start] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)]\",\n    ),\n  };\n};\n",
+      "type": "registry:lib",
+      "target": "components/switch/classes.ts"
+    }
+  ],
+  "meta": {
+    "createdAt": "2026-12-29",
+    "updatedAt": "2026-12-29"
+  },
+  "type": "registry:component"
+}
