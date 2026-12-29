@@ -18,7 +18,7 @@ jobs:
       - run: bun run registry:generate --check
       - run: bun run kubernetes:types:check
       - run: bun run kubectl:types:check
-      - run: bun --bun vitest run scripts/openapi-import.test.ts scripts/kubernetes-openapi.test.ts src/lib/providers/kubernetes/index.test.ts src/lib/providers/kubectl/index.test.ts
+      - run: bun --bun vitest run scripts/openapi-import.test.ts scripts/kubernetes-openapi.test.ts src/lib/providers/kubernetes/index.test.ts src/lib/providers/kubectl/index.test.ts src/lib/providers/sops/index.test.ts
       - uses: azure/setup-helm@v4
         with:
           version: v4.2.2

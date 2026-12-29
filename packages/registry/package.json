@@ -493,6 +493,10 @@
       "types": "./dist/lib/providers/percona/index.d.ts",
       "import": "./dist/lib/providers/percona/index.js"
     },
+    "./providers/sops": {
+      "types": "./dist/lib/providers/sops/index.d.ts",
+      "import": "./dist/lib/providers/sops/index.js"
+    },
     "./providers/traefik": {
       "types": "./dist/lib/providers/traefik/index.d.ts",
       "import": "./dist/lib/providers/traefik/index.js"

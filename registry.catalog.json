@@ -134,6 +134,7 @@
     "src/lib/providers/cnpg/registry-item.json",
     "src/lib/providers/keel/registry-item.json",
     "src/lib/providers/longhorn/registry-item.json",
+    "src/lib/providers/sops/registry-item.json",
     "src/services/events/registry-item.json",
     "src/components/webhook-delivery-table/react/registry-item.json",
     "src/components/webhook-delivery-table/html/registry-item.json",

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "provider-sops",
+  "title": "SOPS",
+  "description": "Decrypt SOPS dotenv files into Alchemy stack configuration.",
+  "dependencies": ["alchemy@2.0.0-beta.88", "effect@^4.2.1"],
+  "files": [
+    {
+      "path": "src/lib/providers/sops/index.ts",
+      "content": "import { Stage } from \"alchemy\";\nimport { ConfigProvider, Data, Effect, FileSystem, Stream } from \"effect\";\nimport { ChildProcess } from \"effect/process\";\n\nexport class SopsError extends Data.TaggedError(\"SopsError\")<{\n  readonly path: string;\n  readonly reason:\n    \"FileNotFound\" | \"FileUnavailable\" | \"CommandNotFound\" | \"DecryptionFailed\";\n}> {\n  override get message() {\n    return `SOPS ${this.reason}: ${this.path}`;\n  }\n}\n\n/** Decrypt an encrypted dotenv file into the stack's Effect configuration. */\nexport const DotEnv = (\n  source: string | ((context: { readonly stage: string }) => string),\n) =>\n  ConfigProvider.layerAdd(\n    Effect.gen(function* () {\n      const path =\n        typeof source === \"string\" ? source : source({ stage: yield* Stage });\n      const fs = yield* FileSystem.FileSystem;\n      yield* fs.access(path, { readable: true }).pipe(\n        Effect.mapError(\n          ({ reason }) =>\n            new SopsError({\n              path,\n              reason:\n                reason._tag === \"NotFound\" ? \"FileNotFound\" : \"FileUnavailable\",\n            }),\n        ),\n      );\n\n      // Discard diagnostics: SOPS may quote input in a parse error.\n      const failed = new SopsError({ path, reason: \"DecryptionFailed\" });\n      const child = yield* ChildProcess.make(\n        \"sops\",\n        [\"decrypt\", \"--output-type\", \"dotenv\", \"--\", path],\n        { stderr: \"ignore\", stdin: \"ignore\" },\n      ).pipe(\n        Effect.mapError(({ reason }) =>\n          reason._tag === \"NotFound\"\n            ? new SopsError({ path, reason: \"CommandNotFound\" })\n            : failed,\n        ),\n      );\n      const contents = yield* child.stdout.pipe(\n        Stream.decodeText,\n        Stream.mkString,\n        Effect.mapError(() => failed),\n      );\n      const status = yield* child.exitCode.pipe(Effect.mapError(() => failed));\n      if (status !== 0) return yield* failed;\n      return ConfigProvider.fromDotEnvContents(contents, {\n        preserveEmptyStrings: true,\n      });\n    }).pipe(Effect.scoped),\n    { asPrimary: true },\n  );\n",
+      "type": "registry:lib",
+      "target": "lib/providers/sops/index.ts"
+    }
+  ],
+  "meta": {
+    "createdAt": "2026-12-29",
+    "updatedAt": "2026-12-29",
+    "title": {
+      "en": "SOPS",
+      "fr": "SOPS"
+    },
+    "description": {
+      "en": "Decrypt SOPS dotenv files into Alchemy stack configuration.",
+      "fr": "Déchiffrez les fichiers dotenv de SOPS pour configurer une pile Alchemy."
+    },
+    "section": "providers",
+    "order": 193,
+    "install": {
+      "packages": [
+        "@krak-stack/registry",
+        "alchemy@2.0.0-beta.88",
+        "effect@^4.2.1"
+      ],
+      "registryItem": "provider-sops",
+      "imports": {
+        "@/lib/providers/sops": "@krak-stack/registry/providers/sops"
+      }
+    }
+  },
+  "type": "registry:lib"
+}

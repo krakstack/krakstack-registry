@@ -1,0 +1,37 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "provider-sops",
+  "type": "registry:lib",
+  "title": "SOPS",
+  "description": "Decrypt SOPS dotenv files into Alchemy stack configuration.",
+  "meta": {
+    "createdAt": "2026-12-29",
+    "updatedAt": "2026-12-29",
+    "title": { "en": "SOPS", "fr": "SOPS" },
+    "description": {
+      "en": "Decrypt SOPS dotenv files into Alchemy stack configuration.",
+      "fr": "Déchiffrez les fichiers dotenv de SOPS pour configurer une pile Alchemy."
+    },
+    "section": "providers",
+    "order": 193,
+    "install": {
+      "packages": [
+        "@krak-stack/registry",
+        "alchemy@2.0.0-beta.88",
+        "effect@^4.2.1"
+      ],
+      "registryItem": "provider-sops",
+      "imports": {
+        "@/lib/providers/sops": "@krak-stack/registry/providers/sops"
+      }
+    }
+  },
+  "dependencies": ["alchemy@2.0.0-beta.88", "effect@^4.2.1"],
+  "files": [
+    {
+      "path": "src/lib/providers/sops/index.ts",
+      "type": "registry:lib",
+      "target": "lib/providers/sops/index.ts"
+    }
+  ]
+}
