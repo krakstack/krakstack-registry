@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.45
+
+### Patch Changes
+
+- 42958ca: Load SOPS-encrypted YAML, JSON, dotenv, INI and binary files in Alchemy stacks with `@krak-stack/registry/providers/sops` or the `@krak-stack/provider-sops` shadcn item. Use `File` for format detection or select the format explicitly. All providers accept fixed paths and stage callbacks.
+
 ## 0.11.44
 
 ### Patch Changes
