@@ -55,6 +55,11 @@ on:
         description: "Krak project slug"
         required: true
         type: string
+      krak_organization_id:
+        description: "Release organization (defaults to the hosted Krak Admin organization for the standard endpoint)"
+        required: false
+        type: string
+        default: ""
       krak_admin_url:
         description: "Public Krak Admin API URL"
         required: false
@@ -139,8 +144,18 @@ jobs:
     steps:
       - name: Release
         run: |
+          set -euo pipefail
+          : "${KRAK_RELEASE_TOKEN:?Missing Krak release token}"
+          # Scope CI to the admin organization independently of the key owner's browser sessions.
+          if [[ -z "$KRAK_ORGANIZATION_ID" && "${KRAK_ADMIN_URL%/}" == https://admin.krakconsultants.net ]]; then
+            KRAK_ORGANIZATION_ID=SFriMuzEgwvtPV0acbQMLMmCW7pOIMGV
+          fi
+          headers=(-H "x-api-key: $KRAK_RELEASE_TOKEN")
+          if [[ -n "$KRAK_ORGANIZATION_ID" ]]; then
+            headers+=(-H "x-organization-id: $KRAK_ORGANIZATION_ID")
+          fi
           response="$(curl --connect-timeout 10 --max-time 60 -fsS \
-            -H "x-api-key: $KRAK_RELEASE_TOKEN" \
+            "${headers[@]}" \
             -H "Content-Type: application/json" \
             -X POST \
             "$KRAK_ADMIN_URL/api/projects/$KRAK_PROJECT_SLUG/releases?group=$KRAK_GROUP&task=$KRAK_TASK" \
@@ -153,7 +168,7 @@ jobs:
           # an asset-publication or rollout failure.
           for attempt in {1..150}; do
             action="$(curl --connect-timeout 10 --max-time 30 --retry 3 -fsS \
-              -H "x-api-key: $KRAK_RELEASE_TOKEN" \
+              "${headers[@]}" \
               "$KRAK_ADMIN_URL/api/projects/$KRAK_PROJECT_SLUG/releases" \
               | jq -ec --arg id "$action_id" \
                 '[.[] | select(.id == $id)] | if length == 1 then .[0] else error("Release action not found") end')"
@@ -183,6 +198,7 @@ jobs:
         env:
           KRAK_ADMIN_URL: ${{ inputs.krak_admin_url }}
           KRAK_RELEASE_TOKEN: ${{ secrets.KRAK_RELEASE_TOKEN }}
+          KRAK_ORGANIZATION_ID: ${{ inputs.krak_organization_id }}
           KRAK_PROJECT_SLUG: ${{ inputs.project_slug }}
           KRAK_GROUP: ${{ inputs.krak_group }}
           KRAK_TASK: ${{ inputs.krak_task }}
