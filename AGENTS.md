@@ -23,9 +23,37 @@
 - Keep failures in optional widgets local so the surrounding page remains usable. Show an explicit error and retry when the page requires the failing dependency.
 - Build backend features as [Effect services](#services). Follow the [database](#database), [workflow](#workflows), and [API](#api) rules where applicable. Use Effect HttpServer and OpenTelemetry at runtime boundaries.
 
-## Multi-platform Components
+## Folder Structure
 
-Follow the host project's directory structure. For components shared across renderers, colocate the model in `index.ts`, prop schemas in `schema.ts`, and views in `react/index.tsx` and `html/index.ts`. Add `classes.ts` only for shared styles.
+Follow the host project's directory structure. Use this layout for new projects:
+
+- `public/` contains static assets.
+- `scripts/` contains build and utility scripts.
+- `tmp/` contains local temporary files that should not be committed.
+- `src/components/` contains UI components.
+- `src/db/` contains the Effect SQL migration runner.
+- `src/db/migrations/` contains versioned SQL migrations.
+- `src/lib/` contains shared utilities.
+- `src/messages/` contains i18n source files.
+- `src/paraglide/` contains the generated i18n runtime. Do not edit it directly.
+- `src/routes/` contains route-level page components.
+- `src/router.ts` defines routes for pages in `src/routes/`.
+- `src/services/` contains [Effect services](#services), API handlers, schemas, and client integrations.
+- `src/api.ts` defines the [root Effect API](#api).
+- `src/api-client.ts` defines the application-wide API client.
+
+### Multi-platform Components
+
+Keep shared code and platform views in one component directory. Add only the files the component needs.
+
+```text
+src/components/<name>/
+├── index.ts        # Shared model, behavior, and localized defaults
+├── schema.ts       # Shared Effect prop schemas and inferred types
+├── react/index.tsx # React view
+├── html/index.ts   # Effect UI HTML view
+└── classes.ts      # Shared Tailwind classes, when needed
+```
 
 Keep renderer-specific rendering and event wiring in the platform files. Export the same component name from each platform module and let the import path select the renderer. If a caller needs both, alias them at the import site.
 
