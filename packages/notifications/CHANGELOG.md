@@ -1,5 +1,15 @@
 # @krak-stack/notifications
 
+## 0.4.10
+
+### Patch Changes
+
+- f3ad1e8: Require OpenAPI titles and descriptions on Effect APIs and groups, and summaries and descriptions on endpoints in the shared Oxlint preset. Add missing annotations to service and notification contracts.
+- f3ad1e8: Require stable span names and named Effect service operations in the shared Oxlint preset. Enable Effect's console diagnostics and add tracing to existing service and notification operations.
+- Updated dependencies [f3ad1e8]
+- Updated dependencies [f3ad1e8]
+  - @krak-stack/registry@0.11.50
+
 ## 0.4.9
 
 ### Patch Changes
