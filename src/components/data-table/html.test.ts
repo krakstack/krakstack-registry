@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { UiSchema } from "effect/ui";
+import type { Component } from "effect/ui";
+import { expectTypeOf } from "vitest";
+import type { AuditLogTable } from "../audit-log-table/html";
+import type { WebhookDeliveryTable } from "../webhook-delivery-table/html";
 import { Html } from "effect/ui/html";
 import { TestClock } from "effect/testing";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -10,6 +14,14 @@ import { DataTable, DataTableEdit, DataTableEvents } from "./html";
 import { DataTableMessage } from "./index";
 import { Preview } from "./html/preview";
 import type { DataTableProps } from "./schema";
+
+it("requires no host services to render tables with supplied rows", () => {
+  expectTypeOf<Component.Requirements<typeof DataTable>>().toBeNever();
+  expectTypeOf<Component.Requirements<typeof AuditLogTable>>().toBeNever();
+  expectTypeOf<
+    Component.Requirements<typeof WebhookDeliveryTable>
+  >().toBeNever();
+});
 
 const props: DataTableProps = {
   label: "Projects",

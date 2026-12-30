@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.48
+
+### Patch Changes
+
+- Fix Effect UI HTML service inference for DataTable, AuditLogTable, and WebhookDeliveryTable. Rendering supplied rows no longer widens the host's requirements to `any`.
+
 ## 0.11.47
 
 ### Patch Changes

@@ -6271,7 +6271,7 @@
       "description": "A schema-backed data table with search, filtering, pagination, grouping, gallery view, export, editable cells, and row reordering.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-29",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/button-group",

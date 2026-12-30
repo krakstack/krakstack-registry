@@ -1559,7 +1559,7 @@ export const DataTable = Html.component({
       depth: number,
       parent: string,
       parentTarget?: GroupDropTarget,
-    ): View.Children<typeof Message.Type> => {
+    ): View.Children<typeof Message.Type, never> => {
       const field = grouping[depth];
       if (!field)
         return members.map((row) =>

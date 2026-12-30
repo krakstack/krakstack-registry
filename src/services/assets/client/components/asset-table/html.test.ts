@@ -4,6 +4,7 @@ import { Query } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 import { AssetTable, AssetTableEvents } from "./html";
+import { RunAssetUpload } from "../asset-input";
 import { assets, previewExamples } from "./index.preview";
 import {
   AssetLibraryActions,
@@ -11,24 +12,29 @@ import {
   disabledAssetListLayer,
 } from "../../library";
 
+const host = Layer.merge(TestHost.layer(), Layer.mock(RunAssetUpload, {}));
+const staticRows = Layer.mergeAll(
+  host,
+  Query.layer(),
+  disabledAssetListLayer,
+  Layer.mock(AssetLibraryActions, {}),
+);
+
 it.effect("renders filenames and localized file sizes in Effect HTML", () =>
   Effect.gen(function* () {
-    // DataTable currently exports an inferred `any` requirement through its HTML view.
-    // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context
     const play = yield* HtmlPlay.make(AssetTable, { assets, locale: "fr" });
     yield* play
       .expect(HtmlLocator.role("cell", { name: "Guide.pdf" }))
       .toExist();
     yield* play.expect(HtmlLocator.role("cell", { name: "FAQ.txt" })).toExist();
     yield* play.expect(HtmlLocator.role("cell", { name: "8,2 ko" })).toExist();
-  }).pipe(Effect.provide(TestHost.layer())),
+  }).pipe(Effect.provide(staticRows)),
 );
 
 it.effect(
   "opens and dismisses the package file list without selecting an asset",
   () =>
     Effect.gen(function* () {
-      // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context
       const play = yield* HtmlPlay.make(AssetTable, {
         access: previewExamples[0]!.access,
         locale: "en",
@@ -44,15 +50,11 @@ it.effect(
       yield* play.click(HtmlLocator.role("button", { name: "Close" }));
       yield* play.expect(Locator.text("cover.png")).toBeAbsent();
       expect(play.root.emitted).toHaveLength(0);
-    }).pipe(
-      Effect.provide(Layer.merge(TestHost.layer(), previewExamples[0]!.layer)),
-    ),
+    }).pipe(Effect.provide(Layer.merge(host, previewExamples[0]!.layer))),
 );
 
 it.effect("routes row actions to the host with the asset ID", () =>
   Effect.gen(function* () {
-    // DataTable currently exports an inferred `any` requirement through its HTML view.
-    // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context
     const play = yield* HtmlPlay.make(AssetTable, {
       assets: assets.slice(1, 2),
       locale: "en",
@@ -65,13 +67,11 @@ it.effect("routes row actions to the host with the asset ID", () =>
     expect(play.root.emitted).toContainEqual(
       AssetTableEvents.ActionRequested({ action: "edit", assetId: "2" }),
     );
-  }).pipe(Effect.provide(TestHost.layer())),
+  }).pipe(Effect.provide(staticRows)),
 );
 
 it.effect("offers built-in actions only on rows with valid URLs", () =>
   Effect.gen(function* () {
-    // DataTable currently exports an inferred `any` requirement through its HTML view.
-    // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context
     const play = yield* HtmlPlay.make(AssetTable, { assets, locale: "en" });
     yield* play
       .expect(HtmlLocator.role("button", { name: "Actions: Guide.pdf" }))
@@ -85,12 +85,11 @@ it.effect("offers built-in actions only on rows with valid URLs", () =>
     yield* play
       .expect(HtmlLocator.role("menuitem", { name: "Preview" }))
       .toBeAbsent();
-  }).pipe(Effect.provide(TestHost.layer())),
+  }).pipe(Effect.provide(staticRows)),
 );
 
 it.effect("stages files dropped on the table for review", () =>
   Effect.gen(function* () {
-    // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context
     const play = yield* HtmlPlay.make(AssetTable, {
       access: { scopeKey: "test", permissions: ["create"] },
     });
@@ -105,16 +104,7 @@ it.effect("stages files dropped on the table for review", () =>
       .toExist();
     yield* play.expect(Locator.text("One.pdf")).toExist();
     yield* play.expect(Locator.text("Two.pdf")).toExist();
-  }).pipe(
-    Effect.provide(
-      Layer.mergeAll(
-        TestHost.layer(),
-        Query.layer(),
-        disabledAssetListLayer,
-        Layer.mock(AssetLibraryActions, {}),
-      ),
-    ),
-  ),
+  }).pipe(Effect.provide(staticRows)),
 );
 
 it.effect(
@@ -124,7 +114,6 @@ it.effect(
     let name = asset.name;
     const attempts: string[] = [];
     return Effect.gen(function* () {
-      // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context
       const play = yield* HtmlPlay.make(AssetTable, {
         access: { scopeKey: "test", permissions: ["list", "update", "create"] },
       });
@@ -156,7 +145,7 @@ it.effect(
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          TestHost.layer(),
+          host,
           Query.layer(),
           AssetList.toLayer(() =>
             Effect.sync(() => ({
