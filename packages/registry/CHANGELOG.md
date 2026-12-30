@@ -1,5 +1,13 @@
 # @krak-stack/registry
 
+## 0.11.49
+
+### Patch Changes
+
+- 41361e5: Accept prop-free Effect UI components directly in sidebar and data table icon fields. MessageLog records Lucide icons as SVG nodes and custom components by name.
+- 41361e5: Use EffectCN menu and combobox parts in HTML components. The `prefer-effectcn` lint rule now identifies direct calls to kit methods that have equivalent EffectCN parts in inline menu and combobox views.
+- 41361e5: Export the KrakStack Oxlint preset from `@krak-stack/registry/oxlint` and its standalone plugin from `@krak-stack/registry/oxlint/plugin`.
+
 ## 0.11.48
 
 ### Patch Changes
