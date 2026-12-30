@@ -52,7 +52,7 @@ it("generates matching usage for each supported service install method", async (
     );
     expect(setup("workflow-layer")?.packageCommand).toBeUndefined();
     expect(setup("docs")?.sourceCommands).toEqual([
-      "bunx shadcn@latest add @krak-stack/docs",
+      "bunx shadcn@latest add @krak-stack/docs-react",
       "bunx shadcn@latest add @krak-stack/docs-html",
     ]);
   }
@@ -97,17 +97,28 @@ it.effect(
         code: "@krak-stack/registry/markdown/html",
         language: "text",
       });
-      expect(page.html).not.toContain(
-        'href="https://www.npmjs.com/package/parse5"',
+      const dependencies = tabs.filter((tab) =>
+        tab.html?.includes("<strong>Packages</strong>"),
       );
-      expect(
-        page.html.match(/href="https:\/\/www\.npmjs\.com\/package\/effect"/g),
-      ).toHaveLength(1);
-      expect(page.html).toContain('href="/en/docs/code-block-html"');
-      expect(page.html).toContain(
+      expect(dependencies.map((tab) => tab.platform)).toEqual([
+        "react",
+        "html",
+      ]);
+      for (const { html } of dependencies) {
+        expect(html).not.toContain(
+          'href="https://www.npmjs.com/package/parse5"',
+        );
+        expect(
+          html?.match(/href="https:\/\/www\.npmjs\.com\/package\/effect"/g),
+        ).toHaveLength(1);
+        expect(html).not.toContain("<strong>Runtime</strong>");
+      }
+      expect(dependencies[1]?.html).toContain(
+        'href="/en/docs/code-block-html"',
+      );
+      expect(dependencies[0]?.html).toContain(
         'href="https://ui.shadcn.com/docs/components/tabs"',
       );
-      expect(page.html).not.toContain("<strong>Runtime</strong>");
       expect(
         page.headings
           .slice(page.headings.findIndex(({ id }) => id === "dependencies"))

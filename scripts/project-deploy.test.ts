@@ -45,6 +45,7 @@ esac
         ...process.env,
         PATH: `${directory}:${process.env.PATH}`,
         KRAK_ADMIN_URL: "https://admin.example.com",
+        KRAK_ORGANIZATION_ID: "",
         KRAK_PROJECT_SLUG: "test-project",
         KRAK_GROUP: "app",
         KRAK_TASK: "site",
