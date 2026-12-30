@@ -45,7 +45,12 @@ it.effect(
         yield* Effect.promise(async () => {
           const view = within(target);
           fireEvent.click(
-            await view.findByRole("button", { name: "Before: 0" }),
+            // The initial mount loads react-dom/client through Vite on demand.
+            await view.findByRole(
+              "button",
+              { name: "Before: 0" },
+              { timeout: 5_000 },
+            ),
           );
           await view.findByRole("button", { name: "Before: 1" });
           fireEvent.click(view.getByRole("button", { name: "Rename" }));
