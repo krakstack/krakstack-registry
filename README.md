@@ -31,7 +31,7 @@ For service structure and app integration, see [End-to-end services](docs/end-to
 
 ## Getting Started
 
-Install dependencies and start the development server with Bun:
+Install dependencies and start the development server with Bun 1.5.0:
 
 ```bash
 bun install --frozen-lockfile
@@ -48,7 +48,7 @@ Build once with Bun, then choose a host:
 
 ```bash
 bun run build
-bun run start       # Bun 1.4.4
+bun run start       # Bun 1.5.0
 npm run start:node  # Node 24
 ```
 
