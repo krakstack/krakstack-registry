@@ -4,6 +4,7 @@ import {
   Context,
   DateTime,
   Effect,
+  flow,
   Layer,
   Option,
   Predicate,
@@ -376,20 +377,23 @@ export class Events extends Context.Service<Events>()(
               };
             })
           : undefined;
-        const resolveGeolocation = Effect.fnUntraced(
-          function* (request: HttpServerRequest.HttpServerRequest) {
-            const location =
-              configuration.geolocation === "cloudflare"
-                ? cloudflareGeolocation(request.headers)
-                : configuration.geolocation
-                  ? yield* configuration.geolocation(request)
-                  : null;
-            return yield* Schema.decodeEffect(Schema.NullOr(EventGeolocation))(
-              location,
-            );
-          },
+        const geolocation: EventGeolocationResolver =
+          configuration.geolocation === "cloudflare"
+            ? (request) =>
+                Effect.succeed(cloudflareGeolocation(request.headers))
+            : (configuration.geolocation ?? (() => Effect.succeed(null)));
+        const resolveGeolocation = flow(
+          geolocation,
+          Effect.flatMap(Schema.decodeEffect(Schema.NullOr(EventGeolocation))),
           Effect.mapError(() => new EventGeolocationError({})),
         );
+        const resolveIdentity =
+          options.identity &&
+          flow(
+            options.identity,
+            Effect.flatMap(Schema.decodeEffect(Schema.NullOr(EventIdentity))),
+            Effect.mapError(() => new OtlpProcessingError({ status: 503 })),
+          );
         // Both callers run this inside their insertion transaction: one visitor
         // lock coordinates browser and server arrivals, even across instances.
         const resolveRequestContext = Effect.fnUntraced(function* (
@@ -984,26 +988,16 @@ export class Events extends Context.Service<Events>()(
             "organization.id",
             ...actorAttributeKeys,
           ].some((key) => annotations[key] !== undefined);
-          const trustedIdentity = yield* (
-            hasIdentity
-              ? Schema.decodeUnknownEffect(EventIdentity)({
-                  userId: annotations["user.id"],
-                  organizationId: annotations["organization.id"],
-                })
-              : options.identity
-                ? options
-                    .identity(request)
-                    .pipe(
-                      Effect.flatMap(
-                        Schema.decodeUnknownEffect(
-                          Schema.NullOr(EventIdentity),
-                        ),
-                      ),
-                    )
-                : Effect.succeed(null)
-          ).pipe(
-            Effect.mapError(() => new OtlpProcessingError({ status: 503 })),
-          );
+          const trustedIdentity = hasIdentity
+            ? yield* Schema.decodeUnknownEffect(EventIdentity)({
+                userId: annotations["user.id"],
+                organizationId: annotations["organization.id"],
+              }).pipe(
+                Effect.mapError(() => new OtlpProcessingError({ status: 503 })),
+              )
+            : resolveIdentity
+              ? yield* resolveIdentity(request)
+              : null;
           const trustedActor = actorAttributeKeys.some(
             (key) => annotations[key] !== undefined,
           )

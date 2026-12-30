@@ -32,7 +32,7 @@
       {
         "name": "@effect/language-service",
         "diagnostics": false,
-        "allowedExperimentalApis": ["effect/net/Dns", "effect/ui"]
+        "allowedExperimentalApis": ["effect", "@effect"]
       }
     ]
   }

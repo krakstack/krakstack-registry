@@ -70,27 +70,5 @@ export default {
         "krak-stack/no-manual-effect-runtime-in-tests": "off",
       },
     },
-    {
-      files: [
-        "e2e/data-table.spec.ts",
-        "scripts/documented-schema-types.ts",
-        "scripts/generate-{helm,kubectl,kubernetes}-types.ts",
-        "scripts/runtime-schema-source.ts",
-        "scripts/runtime-schema-source.test.ts",
-        "scripts/schema-codegen.ts",
-        "src/components/export/index.test.ts",
-        "src/components/export/xlsx.ts",
-        "src/components/registry-previews/react-preview-devtools.tsx",
-        "src/services/assets/archive.ts",
-        "src/services/assets/client/components/asset-input/html.test.ts",
-        "src/services/assets/storage.test.ts",
-        "src/services/assets/workerd.test.ts",
-        "src/services/assets/zip.test.ts",
-        "src/site-client.ts",
-      ],
-      rules: {
-        "effecttsgo/experimental-api-usage": "off",
-      },
-    },
   ],
 } satisfies OxlintConfig;
