@@ -11,6 +11,7 @@ export const makeTestS3 = () => {
   const objects = new Map<string, ArrayBuffer>();
   const aborted = new Set<string>();
   const failDelete = new Set<string>();
+  const failedDeletes = new Set<string>();
   const serve = async (request: Request) => {
     const url = new URL(request.url);
     if (
@@ -38,11 +39,13 @@ export const makeTestS3 = () => {
         aborted.add(key);
         return new Response(null, { status: 204 });
       }
-      if (failDelete.has(key))
+      if (failDelete.has(key)) {
+        failedDeletes.add(key);
         return new Response("<Error><Code>AccessDenied</Code></Error>", {
           status: 403,
           headers: { "content-type": "application/xml" },
         });
+      }
       objects.delete(key);
       return new Response(null, { status: 204 });
     }
@@ -55,5 +58,5 @@ export const makeTestS3 = () => {
       serve(new Request(input, init)),
     { preconnect: () => {} },
   );
-  return { objects, fetchS3, aborted, failDelete };
+  return { objects, fetchS3, aborted, failDelete, failedDeletes };
 };

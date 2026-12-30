@@ -31,14 +31,16 @@ For service structure and app integration, see [End-to-end services](docs/end-to
 
 ## Getting Started
 
-Install dependencies and start the development server:
+Install dependencies and start the development server with Bun:
 
 ```bash
-bun install
-bun --bun run dev
+bun install --frozen-lockfile
+bun run dev
 ```
 
-The dev server runs on port `3003` by default.
+The command builds the registry packages and docs, then runs [Alchemy](alchemy.run.ts) on the `local` stage. Open [localhost:3003](http://localhost:3003) or choose a port with `PORT=3103 bun run dev`. Alchemy generates the server secret and supplies the local site URL. Development needs no `.env`, Docker, or Auth server. Keep `.alchemy/` private. `bun alchemy destroy --stage local` removes the local stack.
+
+Start Docker for `bun run test`. [Vitest setup](tests/database.ts) provisions PostgreSQL 18 on a free loopback port for each run and removes it afterward. The separate `services:test:matrix` and `assets:test:matrix` commands continue to use their externally supplied PostgreSQL and MySQL fixtures.
 
 ### Run the production build
 

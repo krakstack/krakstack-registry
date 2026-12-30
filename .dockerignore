@@ -1,4 +1,5 @@
 .git
+.alchemy
 .DS_Store
 **/.env
 **/.env.*

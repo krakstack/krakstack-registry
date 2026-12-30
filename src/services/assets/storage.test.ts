@@ -190,24 +190,27 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
           yield* uploadFile(fixture, uploadUrl);
           const key = new URL(uploadUrl).pathname;
           expect(fixture.objects.has(key)).toBe(true);
-          // External databases can finish each query after adjust returns.
-          const waitForRetry = TestClock.testClockWith((clock) =>
-            clock.withLive(
-              Effect.sleep("5 millis").pipe(
-                Effect.repeat({
-                  until: () => {
-                    const { timestamp, sleeps } = clock.stateUnsafe();
-                    return sleeps.some(
-                      ([deadline]) => deadline === timestamp + 300_000,
-                    );
-                  },
-                }),
-                Effect.timeout("2 seconds"),
+          // The detached workflow may still be scheduling its first timer when
+          // the upload completes. Wait for each timer before advancing the clock.
+          const waitForTimer = (delay: number) =>
+            TestClock.testClockWith((clock) =>
+              clock.withLive(
+                Effect.sleep("5 millis").pipe(
+                  Effect.repeat({
+                    until: () => {
+                      const { timestamp, sleeps } = clock.stateUnsafe();
+                      return sleeps.some(
+                        ([deadline]) => deadline === timestamp + delay,
+                      );
+                    },
+                  }),
+                  Effect.timeout("2 seconds"),
+                ),
               ),
-            ),
-          );
+            );
+          yield* waitForTimer(86_400_000);
           yield* TestClock.adjust("24 hours");
-          yield* waitForRetry;
+          yield* waitForTimer(300_000);
           expect(fixture.objects.has(key)).toBe(true);
           // SQL uses the database clock, independently of the workflow clock.
           const expired = sql.onDialect({
@@ -221,7 +224,13 @@ for (const { name, layer: database, enabled } of transformedDatabases) {
           WHERE organization_id=${actor.organizationId} AND upload_token=${uploadToken}`;
           fixture.failDelete.add(key);
           yield* TestClock.adjust("5 minutes");
-          yield* waitForRetry;
+          yield* TestClock.withLive(
+            Effect.sleep("5 millis").pipe(
+              Effect.repeat({ until: () => fixture.failedDeletes.has(key) }),
+              Effect.timeout("5 seconds"),
+            ),
+          );
+          yield* waitForTimer(300_000);
           expect(fixture.objects.has(key)).toBe(true);
           fixture.failDelete.clear();
           yield* TestClock.adjust("5 minutes");
