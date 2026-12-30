@@ -51,7 +51,10 @@ import {
   previewPeople,
   previewRows,
   previewRefreshDelay,
+  previewStateButtons,
+  previewStatus,
   projectMembers,
+  showPreviewRows,
   togglePreviewTableState,
   type PreviewRow,
   type PreviewTableState,
@@ -246,18 +249,9 @@ const rowActions: DataTableRowAction<Project>[] = [
   },
 ];
 
-export function AdvancedPreview({
-  search,
-  onQueryChange,
-}: {
-  search: DataTablePublicState;
-  onQueryChange: (query: DataTablePublicState) => void;
-}) {
+const usePreviewMode = () => {
   const [mode, setMode] = useState<PreviewTableState>("ready");
   const simulateErrorButton = useRef<HTMLButtonElement>(null);
-  const loading = mode === "loading";
-  const empty = mode === "empty";
-  const error = mode === "error";
   const refreshPending = isPreviewRefreshPending(mode);
   useEffect(() => {
     if (!refreshPending) return;
@@ -267,6 +261,25 @@ export function AdvancedPreview({
       ),
     );
   }, [refreshPending]);
+  const refresh = () => {
+    if (mode === "error") simulateErrorButton.current?.focus();
+    setMode(beginPreviewRefresh);
+  };
+  return { mode, setMode, simulateErrorButton, refreshPending, refresh };
+};
+
+export function AdvancedPreview({
+  search,
+  onQueryChange,
+}: {
+  search: DataTablePublicState;
+  onQueryChange: (query: DataTablePublicState) => void;
+}) {
+  const { mode, setMode, simulateErrorButton, refreshPending, refresh } =
+    usePreviewMode();
+  const loading = mode === "loading";
+  const empty = mode === "empty";
+  const error = mode === "error";
   const [previewProjects, setPreviewProjects] = useState(projects);
   const [memberAction, setMemberAction] = useState<{
     action: string;
@@ -338,21 +351,10 @@ export function AdvancedPreview({
         state={search}
         onStateChange={onQueryChange}
         getRowId={(project) => project.id}
-        rowData={
-          mode === "ready" || mode === "refreshing" ? previewProjects : []
-        }
-        status={{
-          loading: loading || refreshPending,
-          estimatedRows: projects.length,
-          error: error ? m.data_table_preview_error_message() : undefined,
-        }}
+        rowData={showPreviewRows(mode) ? previewProjects : []}
+        status={previewStatus(mode)}
         features={{
-          refresh: () => {
-            if (error) {
-              simulateErrorButton.current?.focus();
-            }
-            setMode(beginPreviewRefresh);
-          },
+          refresh,
           reordering: {
             getRowLabel: (project) => project.name,
             onReorder: setPreviewProjects,
@@ -382,7 +384,7 @@ export function AdvancedPreview({
               ],
             },
           },
-          grouping: empty
+          grouping: !showPreviewRows(mode)
             ? undefined
             : {
                 initial: ["status"],
@@ -434,6 +436,8 @@ function CommonPreview() {
   const copy = previewLabels(locale);
   const actions = previewActions(copy);
   const [rows, setRows] = useState(previewRows);
+  const { mode, setMode, simulateErrorButton, refreshPending, refresh } =
+    usePreviewMode();
   const archive = (rowIds: readonly string[]) =>
     setRows((current) => archivePreviewRows(current, rowIds));
   const edit = (rowId: string, edit: typeof Edit.Type) =>
@@ -485,15 +489,37 @@ function CommonPreview() {
   );
   return (
     <section aria-label={copy.title} className="grid min-w-0 gap-3">
-      <h3 className="font-medium">{copy.title}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-medium">{copy.title}</h3>
+        <div className="flex flex-wrap gap-2">
+          {previewStateButtons.map(({ mode: target, label }) => (
+            <Button
+              key={target}
+              ref={target === "error" ? simulateErrorButton : undefined}
+              aria-disabled={refreshPending || undefined}
+              type="button"
+              size="sm"
+              variant={mode === target ? "secondary" : "outline"}
+              aria-pressed={mode === target}
+              onClick={() =>
+                setMode((current) => togglePreviewTableState(current, target))
+              }
+            >
+              {label()}
+            </Button>
+          ))}
+        </div>
+      </div>
       <p className="text-muted-foreground text-sm">{copy.description}</p>
       <DataTable
         columnDefs={columns}
         getRowId={(row) => row.id}
         locale={locale}
-        rowData={rows}
+        rowData={showPreviewRows(mode) ? rows : []}
+        status={previewStatus(mode)}
         initialState={{ pageSize: previewPageSizes[0] }}
         features={{
+          refresh,
           search: true,
           pagination: { mode: "client", pageSizes: previewPageSizes },
           rowActions: {

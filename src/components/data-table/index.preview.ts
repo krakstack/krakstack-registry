@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import * as m from "@/paraglide/messages";
 import type { DataTableAction, DataTableColumn } from "./schema";
 import type { DataTableEdit } from "./index";
 
@@ -42,6 +43,13 @@ export const previewRows: readonly PreviewRow[] = [
     members: ["hedy"],
     updated: "2026-11-30",
   },
+  {
+    id: "api",
+    title: "API",
+    enabled: true,
+    members: ["ada", "grace"],
+    updated: "2026-12-01",
+  },
 ];
 
 const labels = {
@@ -84,10 +92,24 @@ export const PreviewTableState = Schema.Literals([
 ]).annotate({ identifier: "DataTablePreviewState" });
 export type PreviewTableState = typeof PreviewTableState.Type;
 
+export const previewStateButtons = [
+  { mode: "loading", label: m.data_table_preview_loading },
+  { mode: "empty", label: m.data_table_preview_empty },
+  { mode: "error", label: m.data_table_preview_error },
+] as const;
+
+export const previewStatus = (mode: PreviewTableState) => ({
+  loading: mode === "loading" || isPreviewRefreshPending(mode),
+  ...(mode === "error" ? { error: m.data_table_preview_error_message() } : {}),
+});
+
 export const previewRefreshDelay = "1500 millis";
 
 export const isPreviewRefreshPending = (mode: PreviewTableState) =>
   mode === "refreshing" || mode === "retrying";
+
+export const showPreviewRows = (mode: PreviewTableState) =>
+  mode === "ready" || mode === "refreshing";
 
 export const beginPreviewRefresh = (
   mode: PreviewTableState,

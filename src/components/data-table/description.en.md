@@ -28,7 +28,7 @@ Both platforms show **Manage projects** and **Kitchen sink**. Use the Kitchen si
 
 In HTML, enable `features.grouping`, `features.gallery`, `features.export`, or `features.reordering` to add those controls. Provide group membership in each row’s `groups` record. Apply `RowsReordered` and `GroupMoveRequested` in the host; the table never mutates the supplied rows. List columns can expose `itemActions`, which emit `ItemActionRequested`.
 
-Set `status.loading` while fetching rows. With no rows to display, the table shows three skeleton rows by default; set `status.estimatedRows` when you have a better estimate. Keep passing existing `rowData` during a refresh to keep those rows visible. When enabled, the **Refresh** button shows a spinner while loading. In HTML, set `features.rowActions: true` to reserve the actions column before the rows arrive.
+Set `status.loading` while fetching rows. With no rows to display, the table shows four skeleton rows by default; set `status.estimatedRows` when you have a better estimate. Keep passing existing `rowData` during a refresh to keep those rows visible. When enabled, the **Refresh** button shows a spinner while loading. In HTML, set `features.rowActions: true` to reserve the actions column before the rows arrive.
 
 An empty table uses localized text by default. Set `status.emptyDescription` to customize its description or pass `""` to hide it. To replace the decorative icon, pass `status.emptyIcon` as a React node or an Effect UI HTML icon renderer; `null` hides the icon. Place an action below the message with `status.emptyContent` in React, or pass `slots: { emptyContent: ... }` with `props.status.showEmptyContent: true` in HTML. These additions are not shown when a search or filter returns no matches.
 

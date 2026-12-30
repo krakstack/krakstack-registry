@@ -2282,7 +2282,7 @@ export const DataTable = Html.component({
                         ? h.tr.children(
                             h.td
                               .attr("colspan", String(span))
-                              .class("py-8 text-center")
+                              .class(tableEmptyClasses.cell)
                               .children(
                                 h.div
                                   .class(tableEmptyClasses.viewport)
@@ -2329,9 +2329,7 @@ export const DataTable = Html.component({
                 },
                 view: (list) =>
                   virtual.scroll === "page"
-                    ? h.div
-                        .class(tableClasses.viewport)
-                        .children(renderTable(list))
+                    ? viewport().children(renderTable(list))
                     : list
                         .viewport(
                           fillHeight

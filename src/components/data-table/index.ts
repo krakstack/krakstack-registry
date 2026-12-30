@@ -910,7 +910,7 @@ export const tableVirtualization = (
     | undefined,
   flat: boolean,
 ) => {
-  if (!flat || (options === undefined ? count < 100 : !options)) return;
+  if (!flat || !count || options === false) return;
   const config = typeof options === "object" ? options : undefined;
   const height = config?.height ?? 480;
   const itemSize = config?.estimateRowHeight ?? 64;
@@ -920,7 +920,7 @@ export const tableVirtualization = (
     itemSize,
     overscan,
     initialCount: Math.min(count, Math.ceil(height / itemSize) + overscan),
-    scroll: config?.scroll ?? "table",
+    scroll: config?.scroll ?? "page",
   };
 };
 
@@ -1070,7 +1070,7 @@ export const tableLoadingGroupRows = (
         : [header, ...visit(depth + 1, key, childRows)];
     });
   };
-  return visit(0, "", Math.min(100, Math.max(1, estimatedRows ?? 3)));
+  return visit(0, "", Math.min(100, Math.max(1, estimatedRows ?? 4)));
 };
 
 const reorderRows = (

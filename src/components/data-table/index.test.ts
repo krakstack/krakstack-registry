@@ -24,8 +24,8 @@ import {
 import type { DataTableColumn, DataTableRow } from "./schema";
 
 describe("DataTable model", () => {
-  it("defaults to three skeleton rows and accepts an explicit estimate", () => {
-    expect(tableLoadingGroupRows([], {})).toHaveLength(3);
+  it("defaults to four skeleton rows and accepts an explicit estimate", () => {
+    expect(tableLoadingGroupRows([], {})).toHaveLength(4);
     expect(tableLoadingGroupRows([], {}, 20)).toHaveLength(20);
     expect(tableLoadingGroupRows([], {}, 0)).toHaveLength(1);
   });
@@ -55,6 +55,7 @@ describe("DataTable model", () => {
       { kind: "group", id: "Done", depth: 0, collapsed: false },
       { kind: "group", id: "Ada", depth: 1, collapsed: false },
       { kind: "row" },
+      { kind: "row" },
     ]);
     expect(tableLoadingGroupRows([{ id: "status" }, fields[1]!], {})).toEqual([
       { kind: "group", depth: 0, collapsed: false },
@@ -63,6 +64,7 @@ describe("DataTable model", () => {
       { kind: "row" },
       { kind: "group", depth: 0, collapsed: false },
       { kind: "group", depth: 1, collapsed: false },
+      { kind: "row" },
       { kind: "row" },
     ]);
   });
@@ -299,9 +301,13 @@ describe("DataTable model", () => {
       initialCount: 2,
     });
     expect(tableVirtualization(200, config, false)).toBeUndefined();
-    expect(tableVirtualization(99, undefined, true)).toBeUndefined();
-    expect(tableVirtualization(100, undefined, true)).toMatchObject({
+    expect(tableVirtualization(0, undefined, true)).toBeUndefined();
+    expect(tableVirtualization(100, false, true)).toBeUndefined();
+    expect(tableVirtualization(1, undefined, true)?.scroll).toBe("page");
+    expect(tableVirtualization(100, undefined, true)?.scroll).toBe("page");
+    expect(tableVirtualization(100, true, true)).toMatchObject({
       itemSize: 64,
+      scroll: "page",
     });
   });
   it("sorts numeric cells stably with a secondary key and keeps missing values last in descending order", () => {

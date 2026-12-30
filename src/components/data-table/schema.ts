@@ -392,7 +392,7 @@ const GroupField = Schema.Struct({
 
 export const DataTableStatusSchema = Schema.Struct({
   loading: Schema.optionalKey(Schema.Boolean),
-  /** Estimated visible rows for the initial skeleton. Defaults to 3. */
+  /** Estimated visible rows for the initial skeleton. Defaults to 4. */
   estimatedRows: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   ),

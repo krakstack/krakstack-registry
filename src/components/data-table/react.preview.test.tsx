@@ -79,40 +79,40 @@ describe("DataTable preview", () => {
     const toggle = screen.getByRole("button", { name: "Simulate loading" });
     const empty = screen.getByRole("button", { name: "Simulate empty state" });
     const error = screen.getByRole("button", { name: "Simulate error" });
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("Signup funnel")).toBeTruthy();
+    const table = () => screen.getByRole("table");
+    expect(within(table()).getByText("Signup funnel")).toBeTruthy();
 
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
-    expect(table.getAttribute("aria-busy")).toBe("true");
-    expect(within(table).queryByText("Signup funnel")).toBeNull();
+    expect(table().getAttribute("aria-busy")).toBe("true");
+    expect(within(table()).queryByText("Signup funnel")).toBeNull();
 
     fireEvent.click(empty);
     expect(empty.getAttribute("aria-pressed")).toBe("true");
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
-    expect(table.hasAttribute("aria-busy")).toBe(false);
-    expect(within(table).getByText("No results found")).toBeTruthy();
+    expect(table().hasAttribute("aria-busy")).toBe(false);
+    expect(within(table()).getByText("No results found")).toBeTruthy();
 
     fireEvent.click(error);
     expect(error.getAttribute("aria-pressed")).toBe("true");
     expect(empty.getAttribute("aria-pressed")).toBe("false");
-    const alert = within(table).getByRole("alert");
+    const alert = within(table()).getByRole("alert");
     expect(within(alert).getByText("Could not load projects.")).toBeTruthy();
-    expect(within(table).queryByText("Signup funnel")).toBeNull();
+    expect(within(table()).queryByText("Signup funnel")).toBeNull();
 
     fireEvent.click(error);
     expect(error.getAttribute("aria-pressed")).toBe("false");
-    expect(within(table).getByText("Signup funnel")).toBeTruthy();
+    expect(within(table()).getByText("Signup funnel")).toBeTruthy();
 
     fireEvent.click(error);
-    const retry = within(table).getByRole("button", { name: "Try again" });
+    const retry = within(table()).getByRole("button", { name: "Try again" });
     retry.focus();
     fireEvent.click(retry);
-    expect(table.getAttribute("aria-busy")).toBe("true");
-    expect(within(table).queryByText("Signup funnel")).toBeNull();
-    expect(within(table).queryByRole("alert")).toBeNull();
+    expect(table().getAttribute("aria-busy")).toBe("true");
+    expect(within(table()).queryByText("Signup funnel")).toBeNull();
+    expect(within(table()).queryByRole("alert")).toBeNull();
     expect(document.activeElement).toBe(error);
-    await within(table).findByText("Signup funnel", {}, { timeout: 3000 });
+    await screen.findByText("Signup funnel", {}, { timeout: 3000 });
     expect(screen.getByDisplayValue("Signup")).toBeTruthy();
   });
 

@@ -139,7 +139,6 @@ export const AuditLogTable = ({
         features={{
           filtering: !!onStateChange,
           pagination: { mode: "server", rowCount },
-          virtualization: { scroll: "internal" },
         }}
         columnDefs={columns}
         rowData={entries}

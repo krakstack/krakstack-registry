@@ -81,7 +81,7 @@ it("shows decorative placeholders without rows and keeps real rows during refres
   const skeletons = table.querySelectorAll<HTMLTableRowElement>(
     'tr[data-table-slot="loading"][aria-hidden="true"]',
   );
-  expect(skeletons).toHaveLength(3);
+  expect(skeletons).toHaveLength(4);
   expect([...skeletons].every(({ cells }) => cells.length === 3)).toBe(true);
   expect(within(table).getAllByRole("row")).toHaveLength(1);
   expect(table.getAttribute("aria-busy")).toBe("true");
@@ -176,7 +176,7 @@ describe("DataTable selection", () => {
 });
 
 describe("DataTable virtualization", () => {
-  it("virtualizes from 100 displayed rows unless explicitly disabled", async () => {
+  it("virtualizes with page scrolling by default unless disabled", async () => {
     const rows = Array.from({ length: 100 }, (_, index) => ({
       id: String(index),
       name: `Record ${index}`,
@@ -184,11 +184,20 @@ describe("DataTable virtualization", () => {
     }));
     const props = { columnDefs: columns, getRowId: (row: Row) => row.id };
     const { container, rerender } = render(
-      <DataTable {...props} rowData={rows.slice(1)} />,
+      <DataTable {...props} rowData={rows.slice(0, 2)} />,
     );
-    await screen.findByText("Record 99");
+    await screen.findByText("Record 0");
+    expect(
+      container.querySelector("[data-table-page-virtualization]"),
+    ).not.toBeNull();
     expect(container.querySelector("[data-table-virtual-viewport]")).toBeNull();
-    rerender(<DataTable {...props} rowData={rows} />);
+    rerender(
+      <DataTable
+        {...props}
+        rowData={rows}
+        features={{ virtualization: { scroll: "internal" } }}
+      />,
+    );
     await waitFor(() =>
       expect(
         container.querySelector("[data-table-virtual-viewport]"),
@@ -202,6 +211,9 @@ describe("DataTable virtualization", () => {
       />,
     );
     await screen.findByText("Record 99");
+    expect(
+      container.querySelector("[data-table-page-virtualization]"),
+    ).toBeNull();
     expect(container.querySelector("[data-table-virtual-viewport]")).toBeNull();
   });
 
@@ -225,7 +237,7 @@ describe("DataTable virtualization", () => {
         features={{
           pagination: false,
           selection: { onSelectionChange },
-          virtualization: { height: 256, overscan: 2 },
+          virtualization: { scroll: "table", height: 256, overscan: 2 },
         }}
         getRowId={(row) => row.id}
         rowData={rows}

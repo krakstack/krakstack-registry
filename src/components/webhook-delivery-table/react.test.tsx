@@ -57,7 +57,7 @@ describe("Webhook delivery activity", () => {
       (await screen.findByRole("dialog", { name: "Payload" })).textContent,
     ).toContain("deleted-organization");
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Filters" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Filters" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Status" }));
     fireEvent.click(
       await screen.findByRole("menuitemcheckbox", { name: "Failed" }),

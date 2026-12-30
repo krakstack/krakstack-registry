@@ -45,13 +45,16 @@ it.effect(
         const row = yield* Effect.promise(() =>
           view.findByRole("row", { name: "Alpha" }),
         );
-        expect(table.hasAttribute("aria-busy")).toBe(false);
-        expect(table.querySelector('[data-table-slot="loading"]')).toBeNull();
+        const readyTable = view.getByRole("table", { name: "Projects" });
+        expect(readyTable.hasAttribute("aria-busy")).toBe(false);
+        expect(
+          readyTable.querySelector('[data-table-slot="loading"]'),
+        ).toBeNull();
 
         root.setProps(ready);
         yield* Effect.promise(() => view.findByText("Updating…"));
         expect(view.getByRole("row", { name: "Alpha" })).toBe(row);
-        expect(table.getAttribute("aria-busy")).toBe("true");
+        expect(readyTable.getAttribute("aria-busy")).toBe("true");
       }),
     ),
 );
@@ -166,7 +169,9 @@ it.effect(
         );
         const field =
           within(target).getByDisplayValue<HTMLInputElement>("Signup");
-        const view = within(target);
+        const view = within(
+          within(target).getByRole("region", { name: "Kitchen sink" }),
+        );
         const toggle = view.getByRole("button", { name: "Simulate loading" });
         const empty = view.getByRole("button", {
           name: "Simulate empty state",

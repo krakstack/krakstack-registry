@@ -689,7 +689,7 @@ export type DataTablePaginationFeature =
   | { mode: "server"; rowCount: number; pageSizes?: readonly number[] };
 
 export interface DataTableVirtualizationOptions {
-  /** "page" uses window scrolling; "internal" fills a height-constrained flex column. Defaults to "table" (capped viewport). */
+  /** Defaults to "page" (window scrolling). "internal" fills a constrained flex column; "table" caps the viewport height. */
   scroll?: "table" | "internal" | "page";
   /** Maximum viewport height in pixels for "table" mode only. Defaults to 480. */
   height?: number;
@@ -745,7 +745,7 @@ export interface DataTableFeatures<TData> extends DataTableCommonFeatures {
   /** Disabled by default. Opt in to client- or server-side pagination. */
   pagination?: DataTablePaginationFeature;
   /** Opt in to windowing flat table rows. Gallery, grouping, and drag keep their normal rendering. */
-  /** Defaults to automatic virtualization at 100 displayed rows. Set false to opt out. */
+  /** Virtualizes with page scrolling by default. Set false to render all rows. */
   virtualization?: boolean | DataTableVirtualizationOptions;
   selection?:
     | false
@@ -3408,7 +3408,7 @@ const DataTableBody = <TData extends RowData>({
           <TableCell
             data-table-slot={store.config.status.error ? "error" : "empty"}
             className={cn(
-              "h-24 text-center",
+              tableEmptyClasses.cell,
               store.config.status.error
                 ? styles?.feedback?.error
                 : styles?.feedback?.empty,
@@ -4233,28 +4233,11 @@ const DataTableContent = <TData extends RowData>({
       (canDragRows(store) ? 1 : 0),
   );
   const virtualization = store.config.features.virtualization;
-  const fields = getActiveGrouping(store);
-  const visibleCount = (sections: GroupSection<TData>[]): number =>
-    sections.reduce(
-      (count, section) =>
-        count +
-        1 +
-        (store.state.collapsedGroups[section.key]
-          ? 0
-          : section.children.length
-            ? visibleCount(section.children)
-            : Math.max(1, section.rows.length)),
-      0,
-    );
-  const automaticallyVirtualize =
-    virtualization === undefined &&
-    !store.config.status.error &&
-    (fields.length
-      ? visibleCount(groupDataTableRows(model.sortedRows, fields))
-      : model.pageRows.length) >= 100;
-  if ((virtualization || automaticallyVirtualize) && !canDragRows(store)) {
-    const options =
-      virtualization && virtualization !== true ? virtualization : {};
+  if (virtualization !== false && !canDragRows(store)) {
+    const options: DataTableVirtualizationOptions = {
+      scroll: "page",
+      ...(typeof virtualization === "object" ? virtualization : {}),
+    };
     const rowCount =
       !getActiveGrouping(store).length &&
       model.pageRows.length &&

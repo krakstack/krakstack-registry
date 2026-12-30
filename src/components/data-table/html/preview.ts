@@ -25,7 +25,10 @@ import {
   previewPageSizes,
   previewRows,
   previewRefreshDelay,
+  previewStateButtons,
+  previewStatus,
   projectMembers,
+  showPreviewRows,
   togglePreviewTableState,
 } from "../index.preview";
 import {
@@ -40,6 +43,9 @@ import { DataTableQuerySchema } from "../schema";
 import { tablePreviewQuery } from "../query.preview";
 
 const Message = UiSchema.TaggedEnum({
+  RefreshRequested: {},
+  RefreshCompleted: {},
+  StateToggled: { target: Schema.Literals(["loading", "empty", "error"]) },
   Selected: { ids: Schema.Array(Schema.String) },
   Edited: { id: Schema.String, edit: DataTableEdit },
   Archived: { ids: Schema.Array(Schema.String) },
@@ -52,16 +58,41 @@ const statusIcons = {
   Shipped: CircleCheck,
 };
 
+const SimulateErrorButton = Html.ref("DataTablePreviewSimulateError", "button");
+const SimulateRefresh = Command.make(
+  "DataTablePreview/SimulateRefresh",
+  {},
+  () =>
+    Effect.sleep(previewRefreshDelay).pipe(
+      Effect.as(Message.RefreshCompleted()),
+    ),
+);
+
 const CommonPreview = Html.component({
   name: "DataTablePreview",
   model: Schema.Struct({
     rows: Schema.Array(PreviewRow),
+    mode: PreviewTableState,
     selected: Schema.Array(Schema.String),
   }).annotate({ identifier: "DataTablePreviewModel" }),
   message: Message,
 }).make({
-  init: () => ({ rows: previewRows, selected: [] }),
+  init: () => ({ rows: previewRows, selected: [], mode: "ready" }),
   update: {
+    StateToggled: ($, { target }) =>
+      $.evolve({ mode: togglePreviewTableState($.model.mode, target) }),
+    RefreshRequested: ($) => {
+      const { mode } = $.model;
+      const next = beginPreviewRefresh(mode);
+      if (next === mode) return $.model;
+      const refreshing = $.evolve({ mode: next }).run(SimulateRefresh.make({}));
+      return mode === "error"
+        ? refreshing.run(
+            HtmlCommand.focus(SimulateErrorButton, () => Component.noop),
+          )
+        : refreshing;
+    },
+    RefreshCompleted: ($) => $.evolve({ mode: "ready" }),
     Selected: ($, { ids }) => $.evolve({ selected: ids }),
     Edited: ($, { id, edit }) =>
       $.evolve({ rows: (rows) => editPreviewRows(rows, id, edit) }),
@@ -80,7 +111,33 @@ const CommonPreview = Html.component({
       .attr("aria-label", title)
       .class("grid min-w-0 gap-3")
       .children(
-        h.h3.class("font-medium").children(title),
+        h.div
+          .class("flex flex-wrap items-center justify-between gap-2")
+          .children(
+            h.h3.class("font-medium").children(title),
+            h.div.class("flex flex-wrap gap-2").children(
+              previewStateButtons.map(({ mode: target, label }) => {
+                const button = Button(h, {
+                  size: "sm",
+                  props: {
+                    disabled: isPreviewRefreshPending(model.mode),
+                    focusableWhenDisabled: target === "error",
+                  },
+                  variant: model.mode === target ? "secondary" : "outline",
+                  onPress: Message.StateToggled({ target }),
+                })
+                  .key(target)
+                  .attr(
+                    "aria-pressed",
+                    model.mode === target ? "true" : "false",
+                  )
+                  .children(label());
+                return target === "error"
+                  ? button.ref(SimulateErrorButton)
+                  : button;
+              }),
+            ),
+          ),
         h.p.class("text-muted-foreground text-sm").children(copy.description),
         DataTable(h, {
           props: {
@@ -89,20 +146,24 @@ const CommonPreview = Html.component({
             columnDefs: previewColumns(copy),
             initialState: { pageSize: previewPageSizes[0] },
             features: {
+              refresh: true,
               pagination: { mode: "client", pageSizes: previewPageSizes },
               rowActions: true,
             },
-            rowData: model.rows.map((row) => ({
-              id: row.id,
-              label: row.title,
-              cells: {
-                title: row.title,
-                enabled: row.enabled,
-                members: projectMembers(row.members),
-                updated: row.updated,
-              },
-              actions: [actions.row],
-            })),
+            status: previewStatus(model.mode),
+            rowData: (showPreviewRows(model.mode) ? model.rows : []).map(
+              (row) => ({
+                id: row.id,
+                label: row.title,
+                cells: {
+                  title: row.title,
+                  enabled: row.enabled,
+                  members: projectMembers(row.members),
+                  updated: row.updated,
+                },
+                actions: [actions.row],
+              }),
+            ),
             selection: {
               selectedRowIds: model.selected,
               bulkActions: [actions.bulk],
@@ -111,7 +172,7 @@ const CommonPreview = Html.component({
           onEmit: {
             RowActivated: () => undefined,
             ItemActionRequested: () => undefined,
-            RefreshRequested: () => undefined,
+            RefreshRequested: () => Message.RefreshRequested(),
             ExportRequested: () => undefined,
             GroupActionRequested: () => undefined,
             GroupMoveRequested: () => undefined,
@@ -145,15 +206,6 @@ const AdvancedMessage = UiSchema.TaggedEnum({
   Report: { text: Schema.String },
   Edited: { id: Schema.String, edit: DataTableEdit },
 }).annotate({ identifier: "DataTableAdvancedPreviewMessage" });
-const SimulateErrorButton = Html.ref("DataTablePreviewSimulateError", "button");
-const SimulateRefresh = Command.make(
-  "DataTablePreview/SimulateRefresh",
-  {},
-  () =>
-    Effect.sleep(previewRefreshDelay).pipe(
-      Effect.as(AdvancedMessage.RefreshCompleted()),
-    ),
-);
 const isQuery = Schema.is(DataTableQuerySchema);
 const RouteQuery = Mount.makeStream(
   "DataTablePreview/RouteQuery",
@@ -399,15 +451,11 @@ const AdvancedPreview = Html.component({
             rowActivation: true,
             locale,
             columnDefs: columns,
-            status: {
-              loading: loading || refreshPending,
-              estimatedRows: projects.length,
-              ...(error ? { error: m.data_table_preview_error_message() } : {}),
-            },
+            status: previewStatus(model.mode),
             ...(model.query ? { state: model.query } : {}),
             features: {
               refresh: true,
-              grouping: empty
+              grouping: !showPreviewRows(model.mode)
                 ? undefined
                 : {
                     initial: ["status"],
@@ -444,61 +492,60 @@ const AdvancedPreview = Html.component({
                   ]
                 : [],
             },
-            rowData:
-              model.mode !== "ready" && model.mode !== "refreshing"
-                ? []
-                : model.ids.flatMap((id) => {
-                    const project = byId.get(id);
-                    if (!project) return [];
-                    const { name, summary, status, owner, score, updated } =
-                      project;
-                    const members = model.members[id];
-                    return [
-                      {
-                        id,
-                        label: name,
-                        groups: { status: [status], owner: [owner] },
-                        actions: [
-                          { id: "open", name: "Open" },
-                          { id: "edit", name: "Edit" },
-                          ...(status === "Shipped"
-                            ? []
-                            : [
-                                {
-                                  id: "archive",
-                                  name: copy.archive,
-                                  variant: "destructive" as const,
-                                },
-                              ]),
-                        ],
-                        cells: {
-                          name: { label: name, description: id },
-                          summary,
-                          status,
-                          categories: getProjectCategories(project),
-                          score,
-                          updated,
-                          ownerProfile: {
-                            label: owner,
-                            description: `${owner.toLowerCase()}@example.com`,
-                            imageSrc:
-                              owner === "Hedy" ? null : "/demo-member.svg",
-                          },
-                          owner: [{ value: owner, label: owner }],
-                          members: members
-                            ? members.flatMap(
-                                (value) =>
-                                  exampleMembers.find(
-                                    (item) => item.value === value,
-                                  ) ?? [],
-                              )
-                            : getProjectMembers(project),
-                          shipped: status === "Shipped",
-                          updatedAt: `${updated}T14:30:00Z`,
+            rowData: !showPreviewRows(model.mode)
+              ? []
+              : model.ids.flatMap((id) => {
+                  const project = byId.get(id);
+                  if (!project) return [];
+                  const { name, summary, status, owner, score, updated } =
+                    project;
+                  const members = model.members[id];
+                  return [
+                    {
+                      id,
+                      label: name,
+                      groups: { status: [status], owner: [owner] },
+                      actions: [
+                        { id: "open", name: "Open" },
+                        { id: "edit", name: "Edit" },
+                        ...(status === "Shipped"
+                          ? []
+                          : [
+                              {
+                                id: "archive",
+                                name: copy.archive,
+                                variant: "destructive" as const,
+                              },
+                            ]),
+                      ],
+                      cells: {
+                        name: { label: name, description: id },
+                        summary,
+                        status,
+                        categories: getProjectCategories(project),
+                        score,
+                        updated,
+                        ownerProfile: {
+                          label: owner,
+                          description: `${owner.toLowerCase()}@example.com`,
+                          imageSrc:
+                            owner === "Hedy" ? null : "/demo-member.svg",
                         },
+                        owner: [{ value: owner, label: owner }],
+                        members: members
+                          ? members.flatMap(
+                              (value) =>
+                                exampleMembers.find(
+                                  (item) => item.value === value,
+                                ) ?? [],
+                            )
+                          : getProjectMembers(project),
+                        shipped: status === "Shipped",
+                        updatedAt: `${updated}T14:30:00Z`,
                       },
-                    ];
-                  }),
+                    },
+                  ];
+                }),
           },
           onEmit: (event) => {
             switch (event._tag) {

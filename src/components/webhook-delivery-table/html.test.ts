@@ -33,7 +33,7 @@ describe("HTML WebhookDeliveryTable", () => {
       yield* root.adopted;
       yield* Effect.promise(async () => {
         const view = within(host);
-        fireEvent.click(view.getByRole("menuitem", { name: "Filters" }));
+        fireEvent.click(view.getByRole("button", { name: "Filters" }));
         fireEvent.keyDown(
           await view.findByRole("menuitem", { name: "Status" }),
           { key: "ArrowRight" },
@@ -54,7 +54,7 @@ describe("HTML WebhookDeliveryTable", () => {
         ).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Close" }));
         await view.findByRole("button", { name: "View JSON: delivery-2" });
-        fireEvent.click(await view.findByRole("menuitem", { name: "Filters" }));
+        fireEvent.click(await view.findByRole("button", { name: "Filters" }));
         fireEvent.keyDown(
           await view.findByRole("menuitem", { name: "Status" }),
           { key: "ArrowRight" },

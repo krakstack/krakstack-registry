@@ -6,7 +6,7 @@
   "description": "Display recorded actions, actors, targets and authentication methods.",
   "meta": {
     "createdAt": "2026-12-03",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-29",
     "title": {
       "en": "Audit Log Table",
       "fr": "Tableau du journal d’audit"

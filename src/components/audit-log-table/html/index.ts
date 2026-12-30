@@ -134,7 +134,6 @@ export const AuditLogTable = Html.component({
             features: {
               filtering: state !== undefined,
               pagination: { mode: "server", rowCount },
-              virtualization: { scroll: "internal" },
             },
             rowData: entries.map((entry) => {
               const actor = auditActor(entry, labels);
