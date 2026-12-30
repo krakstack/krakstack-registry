@@ -6,7 +6,7 @@
   "description": "Inspect delivery status, retries and JSON payloads in Effect UI HTML.",
   "meta": {
     "createdAt": "2026-12-03",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-30"
   },
   "registryDependencies": ["@krak-stack/data-table-html"],
   "dependencies": ["effect@^4.2.0"],

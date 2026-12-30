@@ -1,3 +1,4 @@
+import { testRuntime } from "../environment.js";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { NotificationService } from "@krak-stack/notifications";
@@ -51,7 +52,7 @@ const accepted = Effect.fnUntraced(function* (
   };
 });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)(
   "delivery feedback persistence",
   () => {
     it.effect(

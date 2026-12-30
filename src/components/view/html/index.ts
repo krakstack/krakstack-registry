@@ -4,6 +4,7 @@ import { Menu } from "effect/ui/kit";
 import {
   MenuCheckboxItem,
   MenuItem,
+  MenuList,
   MenuPopup,
   MenuPositioner,
   MenuRadioItem,
@@ -129,11 +130,9 @@ export const ViewButton = Html.component({
                 ),
                 MenuPositioner(h, sub).children(
                   MenuPopup(h, sub).children(
-                    sub
-                      .list(h.div)
-                      .children(
-                        entry.children.map((item) => renderItem(sub, item)),
-                      ),
+                    MenuList(h, sub).children(
+                      entry.children.map((item) => renderItem(sub, item)),
+                    ),
                   ),
                 ),
               ),
@@ -197,7 +196,7 @@ export const ViewButton = Html.component({
             ),
           MenuPositioner(h, menu).children(
             MenuPopup(h, menu).children(
-              menu.list(h.div).children(
+              MenuList(h, menu).children(
                 sections.map(({ id, label, entries }, index) =>
                   h.div.key(id).children(
                     index > 0 && MenuSeparator(h, menu),

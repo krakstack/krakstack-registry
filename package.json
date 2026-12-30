@@ -1,7 +1,6 @@
 {
   "name": "site",
   "private": true,
-  "packageManager": "bun@1.5.0",
   "workspaces": [
     "packages/*"
   ],
@@ -22,7 +21,8 @@
     "start": "bun run server.ts",
     "start:node": "node --env-file-if-exists=.env server.node.ts",
     "preview": "bun --bun vite preview",
-    "test": "bun run registry:package:build && bun --bun vitest run --config vitest.alchemy.ts --exclude 'e2e/**' --exclude 'tmp/**'",
+    "test": "bun run registry:package:build && bun run test:lint && bun --bun vitest run --config vitest.alchemy.ts --exclude 'src/lib/oxlint/rules/**' --exclude 'e2e/**' --exclude 'tmp/**'",
+    "test:lint": "node node_modules/vitest/vitest.mjs run src/lib/oxlint/rules --maxWorkers=1 --no-isolate",
     "test:e2e": "playwright test",
     "test:production": "playwright test --config playwright.production.config.ts",
     "test:support-migration": "bun run registry:build && TEST_SUPPORT_INSTALLS=1 playwright test e2e/support-migration.spec.ts",
@@ -43,7 +43,7 @@
     "services:test": "bun run assets:test && bun --bun vitest run src/services/events src/services/webhooks src/services/persistence.test.ts --testTimeout 30000 --exclude 'tmp/**' && node node_modules/vitest/vitest.mjs run src/services/events/persistence.test.ts src/services/events/reporting.test.ts src/services/persistence.test.ts src/services/persistence-workerd.test.ts --testTimeout 30000 --exclude 'tmp/**'",
     "changeset": "changeset",
     "version:packages": "changeset version",
-    "lint": "oxlint",
+    "lint": "GOMAXPROCS=2 GOMEMLIMIT=3GiB oxlint --threads=2",
     "prepare": "bun run registry:package:build && effect-tsgo patch --oxlint",
     "shadcn:update": "for file in src/components/ui/*.tsx; do item=$(basename \"$file\" .tsx); if [ \"$item\" != select ]; then bunx shadcn@latest add -y -o \"$item\"; fi; done"
   },
@@ -63,8 +63,8 @@
     "@krak-stack/registry": "workspace:*",
     "@lucas-barake/effect-form-react": "1.1.0",
     "@react-email/editor": "^1.8.13",
-    "@tanstack/charts": "^1.5.0",
     "@shadcn/react": "^0.2.1",
+    "@tanstack/charts": "^1.5.0",
     "@tanstack/highlight": "^0.0.10",
     "@tanstack/react-form": "^1.33.0",
     "@tanstack/react-virtual": "^3.14.5",
@@ -108,6 +108,7 @@
     "@effect/vitest": "4.2.1",
     "@effect/wa-sqlite": "0.1.2",
     "@krak-stack/auth": "0.6.2",
+    "@oxlint/plugins": "1.90.0",
     "@playwright/test": "^1.65.0",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.1",
@@ -132,5 +133,6 @@
     "typescript": "7.0.2",
     "vite": "^8.1.6",
     "vitest": "^5.0.3"
-  }
+  },
+  "packageManager": "bun@1.5.0"
 }

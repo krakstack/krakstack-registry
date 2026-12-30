@@ -5,7 +5,42 @@
 ## Fichiers inclus
 
 - `bunfig.toml` — formatage sur 80 colonnes, tri des clés du manifeste de paquet et tri des classes Tailwind CSS
-- `.oxlintrc.json` — configuration pour React, TypeScript, les navigateurs et Node.js
+- `.oxlintrc.json` — configuration du projet qui étend `./oxlint.krakstack.json` et indique les chemins à ignorer
+- `oxlint.krakstack.json` — configuration commune pour Effect, TypeScript et React
+- `oxlint.plugin.mjs` — règles locales pour la portabilité, Effect et Effect UI HTML
+
+## Règles de lint KrakStack
+
+Le paquet et l’installation via shadcn activent les mêmes neuf règles personnalisées. Les niveaux indiqués sont ceux par défaut. Utilisez le nom complet de la règle avec le préfixe `krak-stack/` dans les surcharges du projet et les commentaires de désactivation.
+
+### Tous les fichiers, y compris les tests
+
+- **Erreur — `krak-stack/no-runtime-globals`** signale les accès aux variables globales `process` et `Bun`, y compris `globalThis.Bun`. Lisez les paramètres avec `Config` et injectez les services propres à l’environnement. Par exemple, utilisez `Config.String("PORT")` pour lire une chaîne à la place de `process.env.PORT`.
+- **Erreur — `krak-stack/no-runtime-imports`** signale les modules intégrés de Node comme `fs` et `node:path`, ainsi que `bun` et `bun:*`. La règle vérifie les imports, les réexportations, les imports dynamiques et les appels à la fonction globale `require`. Utilisez `FileSystem` et `Path` d’Effect dans le code partagé. Limitez les exceptions aux adaptateurs.
+- **Avertissement — `krak-stack/require-suppression-reason`** signale les désactivations de diagnostics Oxlint, ESLint et TypeScript sans justification. Ajoutez `-- raison` après la règle de lint, indiquez la raison après `@ts-expect-error` ou expliquez-la à la ligne précédente.
+
+```ts
+// oxlint-disable-next-line krak-stack/no-runtime-imports -- Cet adaptateur Node crée le serveur HTTP.
+import { createServer } from "node:http";
+```
+
+### Code applicatif et scripts
+
+Ces cinq règles couvrent les fichiers `.ts` et `.tsx` de `src/` et `packages/*/src/`, ainsi que les fichiers `.ts` de `scripts/`. Elles ignorent `components/effectcn/`, `components/ui/`, `paraglide/` et `*.generated.ts`.
+
+- **Erreur — `krak-stack/no-react-primitives-in-html`** signale les imports de composants React dans les vues HTML d’Effect UI, notamment les composants shadcn et les exports `/react` de KrakStack. Utilisez EffectCN ou l’export `/html` correspondant. Les imports de types seuls sont autorisés.
+- **Avertissement — `krak-stack/prefer-effectcn`** signale les contrôles du kit utilisés sans leurs composants EffectCN correspondants. Dans les vues définies directement dans `Menu` et `Combobox`, la règle repère aussi les listes, les éléments de liste, les déclencheurs de menu, les champs de saisie et les groupes créés manuellement. Par exemple, remplacez `menu.list(h.div)` par `MenuList(h, menu)` de `@/components/effectcn/menu`. Les déclencheurs personnalisés de `Combobox`, les références aux composants pour les événements et `VirtualList` sont autorisés.
+- **Avertissement — `krak-stack/prefer-effect-http`** signale les appels à la fonction globale `fetch()`. Utilisez `HttpClient` d’Effect et fournissez `FetchHttpClient.layer` au point d’entrée pour pouvoir remplacer le client dans les tests.
+- **Avertissement — `krak-stack/prefer-schema-json`** signale les appels à `JSON.parse()`. Décodez le texte avec `Schema.decodeUnknownEffect(Schema.fromJsonString(MySchema))(text)` ou validez une réponse HTTP avec `HttpClientResponse.schemaBodyJson(MySchema)`.
+- **Avertissement — `krak-stack/prefer-redacted-config`** signale les appels à `Config.String` et `Config.NonEmptyString` quand une clé littérale semble désigner un secret, comme `API_KEY` ou `DATABASE_PASSWORD`. Utilisez `Config.Redacted("API_KEY")` pour éviter de journaliser la valeur. La règle examine les noms : vérifiez séparément les clés définies dynamiquement.
+
+### Fichiers de test
+
+- **Avertissement — `krak-stack/no-manual-effect-runtime-in-tests`** signale `Effect.runPromise`, `Effect.runSync`, leurs variantes `Exit` et `ManagedRuntime.make` dans les fichiers `.test.ts`, `.test.tsx`, `.spec.ts` et `.spec.tsx`. Utilisez `it.effect` de `@effect/vitest` et fournissez les couches de test avec `Effect.provide`.
+
+### Autres vérifications
+
+La configuration utilise également les restrictions intégrées d’Oxlint pour interdire les imports de Zod et `onDialectOrElse`. Utilisez `Schema` d’Effect et traitez chaque dialecte SQL explicitement avec `sql.onDialect`. Les [règles recommandées par Effect](https://effect.website/docs/v4/getting-started/devtools#oxlint) ajoutent des diagnostics fondés sur les types.
 
 ## Choix de configuration
 
@@ -17,13 +52,26 @@
 
 ## Utilisation
 
+Si vous utilisez `@krak-stack/registry`, vous pouvez charger la même configuration Oxlint depuis le paquet. Installez `oxlint@1.90.0`, `oxlint-tsgolint@7.0.2005` et `@effect/tsgo@0.63.0` comme dépendances de développement, exécutez `bunx effect-tsgo patch --oxlint` et utilisez ce fichier `oxlint.config.ts` :
+
+```ts
+export { default } from "@krak-stack/registry/oxlint";
+```
+
+Le paquet expose aussi le module à l’adresse `@krak-stack/registry/oxlint/plugin`. Pour installer les fichiers modifiables et les réglages du formateur Bun, utilisez l’élément du registre ci-dessous.
+
 Utilisez Bun 1.4.4 ou une version ultérieure. Installez l’élément du registre :
 
 ```bash
 bunx shadcn@latest add @krak-stack/lint-format
+bunx effect-tsgo patch --oxlint
 ```
 
-Si vous avez déjà un fichier `bunfig.toml`, fusionnez sa configuration avec la section `[fmt]` fournie sans remplacer les autres réglages.
+Appliquez le correctif après chaque installation des dépendances, par exemple dans `prepare`. Si vous avez déjà un fichier `bunfig.toml`, fusionnez sa configuration avec la section `[fmt]` fournie sans remplacer les autres réglages.
+
+Ajoutez `"lint": "oxlint"` aux scripts de `package.json`. Pour un projet existant, remplacez les règles en double par `"extends": ["./oxlint.krakstack.json"]`. Conservez les surcharges locales et `ignorePatterns` dans `.oxlintrc.json`, car Oxlint n’hérite pas des chemins à ignorer.
+
+Lors des mises à jour avec shadcn, acceptez le remplacement de `oxlint.krakstack.json` et de `oxlint.plugin.mjs` ensemble. Refusez le remplacement de vos fichiers locaux `.oxlintrc.json` et `bunfig.toml`.
 
 Formatez avec Bun :
 

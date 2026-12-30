@@ -6,7 +6,7 @@
   "description": "A controlled attachment showing upload progress, processing, failure, cancellation and state-appropriate retry actions.",
   "meta": {
     "createdAt": "2026-11-10",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Upload Attachment",
       "fr": "Pièce jointe en téléversement"

@@ -22,9 +22,9 @@ const spec = {
 
 it.effect("validates Longhorn values and the upstream CRD schemas", () =>
   Effect.gen(function* () {
-    expect(
-      yield* Schema.decodeUnknownEffect(LH.LonghornValuesSchema)(values),
-    ).toEqual(values);
+    expect(yield* Schema.decodeEffect(LH.LonghornValuesSchema)(values)).toEqual(
+      values,
+    );
     expect(
       Schema.is(LH.LonghornValuesSchema)({
         defaultBackupStore: { pollInterval: -1 },

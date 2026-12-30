@@ -6,7 +6,7 @@
   "description": "An explicit async action with pending, success, safe failure feedback and duplicate-click protection.",
   "meta": {
     "createdAt": "2026-11-10",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Async Action Button",
       "fr": "Bouton d’action asynchrone"

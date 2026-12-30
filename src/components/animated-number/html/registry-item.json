@@ -6,7 +6,7 @@
   "description": "Animate formatted numeric targets, honoring reduced motion while exposing a stable target to assistive technology.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-30"
   },
   "docs": "## Overview\n\nAnimate formatted numeric targets, honoring reduced motion while exposing a stable target to assistive technology. See /docs/animated-number.",
   "registryDependencies": ["@krak-stack/krakstack-provider-html"],

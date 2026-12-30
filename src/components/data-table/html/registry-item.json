@@ -19,6 +19,11 @@
   "dependencies": ["effect@^4.2.0"],
   "files": [
     {
+      "path": "src/lib/lucide-effect/schema.ts",
+      "type": "registry:lib",
+      "target": "lib/lucide-effect/schema.ts"
+    },
+    {
       "path": "src/components/data-table/html/index.ts",
       "type": "registry:component",
       "target": "components/data-table/html.ts"

@@ -29,7 +29,7 @@ const IconNode = Schema.mutable(
         Schema.String,
         Schema.Record(
           Schema.String,
-          Schema.UndefinedOr(Schema.Union([Schema.String, Schema.Number])),
+          Schema.UndefinedOr(Schema.Union([Schema.String, Schema.Finite])),
         ),
       ]),
     ),

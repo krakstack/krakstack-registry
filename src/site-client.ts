@@ -24,7 +24,7 @@ const mount = Effect.gen(function* () {
   )?.textContent;
   if (!element || !rawState) return;
   registerReactIsland();
-  const state = yield* Schema.decodeUnknownEffect(State)(rawState);
+  const state = yield* Schema.decodeEffect(State)(rawState);
   const props = Router.props(SiteRoute).pipe(
     Effect.map(({ route }) => ({
       route,

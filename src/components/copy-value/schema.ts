@@ -21,7 +21,7 @@ export const CopyValueModelProps = Schema.Struct({
   value: CopyValueSecret,
   secret: Schema.optional(Schema.Boolean),
   disabled: Schema.optional(Schema.Boolean),
-  autoHideDelay: Schema.optional(Schema.Number),
+  autoHideDelay: Schema.optional(Schema.Finite),
 }).annotate({ identifier: "CopyValueModelProps" });
 
 export const CopyValuePropsSchema = Schema.Struct({

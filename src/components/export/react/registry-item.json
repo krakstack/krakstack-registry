@@ -6,7 +6,7 @@
   "description": "Download data as CSV, JSON, PDF, or XLSX.",
   "meta": {
     "createdAt": "2026-12-19",
-    "updatedAt": "2026-12-19",
+    "updatedAt": "2026-12-30",
     "title": { "en": "Export", "fr": "Exportation" },
     "description": {
       "en": "Download data as CSV, JSON, PDF, or XLSX from a standalone button.",

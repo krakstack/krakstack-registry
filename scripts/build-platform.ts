@@ -1,5 +1,13 @@
-import { Effect, FileSystem, Stream } from "effect";
+import { Data, Effect, FileSystem, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+
+export class BuildError extends Data.TaggedError("BuildError")<{
+  message: string;
+}> {
+  constructor(message: string) {
+    super({ message });
+  }
+}
 
 export const runBuildCommand = Effect.fnUntraced(function* (
   [command, ...args]: readonly [string, ...string[]],
@@ -31,8 +39,8 @@ export const runBuildCommand = Effect.fnUntraced(function* (
     { concurrency: 2 },
   );
   if (code !== 0)
-    return yield* Effect.fail(
-      new Error(`${command} ${args.join(" ")} exited with ${code}`),
+    return yield* new BuildError(
+      `${command} ${args.join(" ")} exited with ${code}`,
     );
   return output;
 }, Effect.scoped);

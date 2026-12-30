@@ -38,14 +38,14 @@ const load = (fs: FileSystem.FileSystem, path: Path.Path, contentDir: string) =>
           const info = yield* fs.lstat(file);
           if (info.type !== "File") return;
           const text = yield* fs.readFileString(file);
+          const relative = entry.replace(/^_registry\//, "");
+          const locale = yield* Schema.decodeUnknownEffect(DocsLocale)(
+            relative.slice(0, 2),
+          );
+          const slug = yield* Schema.decodeEffect(DocsSlug)(
+            relative.slice(3, -3),
+          );
           return yield* Effect.try(() => {
-            const relative = entry.replace(/^_registry\//, "");
-            const locale = Schema.decodeUnknownSync(DocsLocale)(
-              relative.slice(0, 2),
-            );
-            const slug = Schema.decodeUnknownSync(DocsSlug)(
-              relative.slice(3, -3),
-            );
             return {
               ...compilePage(file, text),
               slug,

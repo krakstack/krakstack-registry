@@ -6,7 +6,7 @@
   "description": "Animate a controlled content slot as it enters and leaves. Exiting content becomes inert immediately.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-30"
   },
   "docs": "## Overview\n\nAnimate a controlled content slot as it enters and leaves. Exiting content becomes inert immediately. See /docs/presence-transition.",
   "registryDependencies": [],

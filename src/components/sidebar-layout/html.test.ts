@@ -57,52 +57,64 @@ it.effect("toggles between the expanded and collapsed sidebar model", () =>
   }),
 );
 
-it.effect("renders navigation icons supplied as render functions", () =>
-  Effect.gen(function* () {
-    const TestLayout = Html.component({
-      name: "TestLayout",
-      model: Schema.Null,
-      message: Schema.Never,
-    }).make({
-      init: () => null,
-      update: () => null,
-      view: (h) =>
-        SidebarLayout(h, {
-          props: {
-            groups: [
-              {
-                label: "Workspace",
-                items: [
-                  {
-                    label: "Tasks",
-                    href: "/admin",
-                    icon: (h, options) =>
-                      Check(h, options).attrs({
-                        "aria-hidden": "false",
-                        "aria-label": "Task icon",
-                        role: "img",
-                      }),
-                  },
-                  { label: "Settings", href: "/settings" },
-                ],
-              },
-            ],
-          },
-        }),
-    });
-    yield* TestMediaQueries.set(desktopSidebarQuery, true);
-    const play = yield* HtmlPlay.make(TestLayout, {});
-    yield* play
-      .expect(HtmlLocator.role("img", { name: "Task icon" }))
-      .toHaveAttribute("width", "16");
-    yield* play.click(Locator.attr("data-sidebar", "rail"));
-    yield* play.expect(HtmlLocator.role("link", { name: "Tasks" })).toExist();
-    yield* play
-      .expect(HtmlLocator.role("link", { name: "Settings" }))
-      .toExist();
-  }).pipe(
-    Effect.provide(Layer.merge(TestHost.layer(), TestMediaQueries.layer)),
-  ),
+it.effect(
+  "renders navigation icons supplied as render functions or components",
+  () =>
+    Effect.gen(function* () {
+      const Marker = Html.component({
+        name: "SettingsMarker",
+        model: Schema.Null,
+        message: Schema.Never,
+      }).make({
+        init: () => null,
+        update: {},
+        view: (h) => h.span.attr("data-marker", "settings").children("•"),
+      });
+      const TestLayout = Html.component({
+        name: "TestLayout",
+        model: Schema.Null,
+        message: Schema.Never,
+      }).make({
+        init: () => null,
+        update: () => null,
+        view: (h) =>
+          SidebarLayout(h, {
+            props: {
+              groups: [
+                {
+                  label: "Workspace",
+                  items: [
+                    {
+                      label: "Tasks",
+                      href: "/admin",
+                      icon: (h, options) =>
+                        Check(h, options).attrs({
+                          "aria-hidden": "false",
+                          "aria-label": "Task icon",
+                          role: "img",
+                        }),
+                    },
+                    { label: "Settings", href: "/settings", icon: Marker },
+                  ],
+                },
+              ],
+            },
+          }),
+      });
+      yield* TestMediaQueries.set(desktopSidebarQuery, true);
+      const play = yield* HtmlPlay.make(TestLayout, {});
+      yield* play
+        .expect(HtmlLocator.role("img", { name: "Task icon" }))
+        .toHaveAttribute("width", "16");
+      yield* play.expect(Locator.attr("data-marker", "settings")).toExist();
+      yield* play.click(Locator.attr("data-sidebar", "rail"));
+      yield* play.expect(HtmlLocator.role("link", { name: "Tasks" })).toExist();
+      yield* play
+        .expect(HtmlLocator.role("link", { name: "Settings" }))
+        .toExist();
+    }).pipe(
+      Effect.provide(Layer.merge(TestHost.layer(), TestMediaQueries.layer)),
+    ),
 );
 
 it.effect(

@@ -49,8 +49,8 @@ export class SaveEditableText extends Command.Service<SaveEditableText>()(
   "editable-text/SaveEditableText",
   { args: { value: Draft }, success: EditableTextMessage },
 ) {
-  static layerFromEffect = (
-    save: (value: string) => Effect.Effect<void, unknown>,
+  static layerFromEffect = <E>(
+    save: (value: string) => Effect.Effect<void, E>,
   ) =>
     SaveEditableText.toLayer(({ value }) =>
       Effect.suspend(() => save(Redacted.value(value))).pipe(

@@ -1,3 +1,4 @@
+import { testRuntime } from "./environment.js";
 import { PgClient } from "@effect/sql-pg";
 import { describe, expect, it } from "@effect/vitest";
 import { DateTime, Effect, Layer, Redacted } from "effect";
@@ -31,7 +32,7 @@ const withPolicy = <A, E>(
   }) => Effect.Effect<A, E>,
 ) =>
   Effect.gen(function* () {
-    const url = process.env.TEST_DATABASE_URL;
+    const url = testRuntime.TEST_DATABASE_URL;
     if (!url)
       return yield* Effect.die(new Error("TEST_DATABASE_URL is required"));
     const schema = `policy_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -87,7 +88,7 @@ const publication = {
   ],
 } satisfies Parameters<NotificationService["Service"]["publish"]>[0];
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)(
   "dispatch policy PostgreSQL integration",
   () => {
     it.effect(

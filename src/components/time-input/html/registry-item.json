@@ -6,7 +6,7 @@
   "description": "Localized wall-clock time editing with bounds and minute, second, or millisecond precision.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-20"
+    "updatedAt": "2026-12-30"
   },
   "files": [
     {

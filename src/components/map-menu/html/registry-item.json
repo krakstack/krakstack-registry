@@ -6,7 +6,7 @@
   "description": "Controlled inline and dialog Google Maps location picker with keyboard search, scoped map resources, and host-owned saving.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-20"
+    "updatedAt": "2026-12-30"
   },
   "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
   "registryDependencies": ["@krak-stack/krakstack-provider-html"],

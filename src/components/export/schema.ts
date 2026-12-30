@@ -24,7 +24,7 @@ export const DocumentExportFormat = Schema.Literals(
 export type DocumentExportFormat = typeof DocumentExportFormat.Type;
 
 export const ExportCell = Schema.NullOr(
-  Schema.Union([Schema.String, Schema.Number, Schema.Boolean]),
+  Schema.Union([Schema.String, Schema.Finite, Schema.Boolean]),
 ).annotate({ identifier: "ExportCell" });
 export const TabularExport = Schema.Struct({
   headers: Schema.Array(Schema.String),

@@ -29,26 +29,20 @@ const withFixture = Effect.fnUntraced(
     const fs = yield* FileSystem.FileSystem;
     const paths = yield* Path.Path;
     const dir = yield* fs.makeTempDirectoryScoped();
-    const runDocs = <A, E>(
-      effect: Effect.Effect<A, E, FileSystem.FileSystem | Path.Path>,
-    ) =>
-      Effect.runPromise(
-        effect.pipe(
-          Effect.provideService(FileSystem.FileSystem, fs),
-          Effect.provideService(Path.Path, paths),
-        ),
-      );
+    const runDocs = Effect.runPromiseWith(
+      yield* Effect.context<FileSystem.FileSystem | Path.Path>(),
+    );
     yield* Effect.promise(() =>
       run(dir, {
         join: paths.join,
         write: (path, data) =>
-          Effect.runPromise(
+          runDocs(
             fs
               .makeDirectory(paths.dirname(path), { recursive: true })
               .pipe(Effect.andThen(fs.writeFileString(path, data))),
           ),
-        read: (path) => Effect.runPromise(fs.readFileString(path)),
-        exists: (path) => Effect.runPromise(fs.exists(path)),
+        read: (path) => runDocs(fs.readFileString(path)),
+        exists: (path) => runDocs(fs.exists(path)),
         loadDocsItems: (...args) => runDocs(loadItems(...args)),
         writeDocsItems: (...args) => runDocs(writeItems(...args)),
       }),

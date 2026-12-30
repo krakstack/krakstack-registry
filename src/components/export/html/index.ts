@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { Menu } from "effect/ui/kit";
 import {
   MenuItem,
+  MenuList,
   MenuPopup,
   MenuPositioner,
   MenuSeparator,
@@ -127,7 +128,7 @@ export const ExportMenu = Html.component({
                 .class("px-2 py-1.5 text-xs font-medium text-muted-foreground")
                 .children(label),
               MenuSeparator(h, menu),
-              menu.list(h.div).children(
+              MenuList(h, menu).children(
                 actions.map((action) => {
                   const icon = action.format && icons[action.format];
                   return h.div

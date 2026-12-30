@@ -6,7 +6,7 @@
   "description": "A Tiptap editor using native Tiptap JSON, standard headings and lists, safe links, mention variables and undo/redo. No KrakStack document format.",
   "meta": {
     "createdAt": "2026-11-16",
-    "updatedAt": "2026-12-22",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Rich Text Editor",
       "fr": "Éditeur de texte enrichi"

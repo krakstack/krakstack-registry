@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "stats-card",
   "meta": {
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Stats Card",
       "fr": "Carte statistique"

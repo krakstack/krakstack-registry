@@ -6,7 +6,7 @@
   "description": "Crop, zoom, position and rotate images with accessible controls and bounded PNG export.",
   "meta": {
     "createdAt": "2026-11-10",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Image Crop Editor",
       "fr": "Éditeur de recadrage"

@@ -1,3 +1,4 @@
+import { testRuntime } from "../test-host";
 import { describe, expect, it } from "@effect/vitest";
 import { Config, DateTime, Effect, Layer, Redacted, Schema } from "effect";
 import { PgClient } from "@effect/sql-pg";
@@ -56,7 +57,7 @@ const receiverLayer = WebhooksReceiver.layer.pipe(
   Layer.provideMerge(isolatedDatabase),
 );
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)(
   "Webhook receipt transactions",
   () => {
     it.effect(

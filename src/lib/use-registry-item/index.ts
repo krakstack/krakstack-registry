@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Schema } from "effect";
+import { Effect, Fiber, Schema } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 
 type RegistryItemMetadata = {
   name: string;
@@ -17,23 +18,17 @@ export function useRegistryItem(slug: string, fallback: RegistryItemMetadata) {
   const [item, setItem] = useState(fallback);
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    fetch(`/r/${slug}.json`, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) return fallback;
-        return response
-          .json()
-          .then(Schema.decodeUnknownSync(RegistryItemMetadata));
-      })
-      .then((metadata) => setItem(metadata))
-      .catch((error) => {
-        if (error instanceof DOMException && error.name === "AbortError")
-          return;
-        setItem(fallback);
-      });
-
-    return () => controller.abort();
+    const fiber = HttpClient.get(`/r/${slug}.json`).pipe(
+      Effect.flatMap(HttpClientResponse.filterStatusOk),
+      Effect.flatMap(HttpClientResponse.schemaBodyJson(RegistryItemMetadata)),
+      Effect.provide(FetchHttpClient.layer),
+      Effect.orElseSucceed(() => fallback),
+      Effect.map((metadata) => setItem(metadata)),
+      Effect.runFork,
+    );
+    return () => {
+      Effect.runFork(Fiber.interrupt(fiber));
+    };
   }, [fallback, slug]);
 
   return item;

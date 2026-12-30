@@ -19,14 +19,14 @@
     },
     {
       "path": "src/components/qr-code/schema.ts",
-      "content": "import { Schema } from \"effect\";\n\nexport const QRCodePropsSchema = Schema.Struct({\n  value: Schema.Union([\n    Schema.String,\n    Schema.Redacted(Schema.String, { disallowJsonEncode: true }),\n  ]),\n  label: Schema.NonEmptyString,\n  size: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),\n  className: Schema.optionalKey(Schema.String),\n}).annotate({ identifier: \"QRCodeProps\" });\n\nexport type QRCodeProps = typeof QRCodePropsSchema.Type;\n\nexport class QRCodeCapacityError extends Schema.TaggedError<QRCodeCapacityError>()(\n  \"QRCodeCapacityError\",\n  { maxBytes: Schema.Int },\n) {}\n",
+      "content": "import { Schema } from \"effect\";\n\nexport const QRCodePropsSchema = Schema.Struct({\n  value: Schema.Union([\n    Schema.String,\n    Schema.Redacted(Schema.String, { disallowJsonEncode: true }),\n  ]),\n  label: Schema.NonEmptyString,\n  size: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),\n  className: Schema.optionalKey(Schema.String),\n}).annotate({ identifier: \"QRCodeProps\" });\n\nexport type QRCodeProps = typeof QRCodePropsSchema.Type;\n\nexport class QRCodeCapacityError extends Schema.TaggedError<\n  QRCodeCapacityError,\n  { readonly brand: unique symbol }\n>()(\"QRCodeCapacityError\", { maxBytes: Schema.Int }) {}\n",
       "type": "registry:lib",
       "target": "@components/qr-code/schema.ts"
     }
   ],
   "meta": {
     "createdAt": "2026-12-06",
-    "updatedAt": "2026-12-18"
+    "updatedAt": "2026-12-30"
   },
   "type": "registry:component"
 }

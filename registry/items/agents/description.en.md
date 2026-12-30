@@ -1,6 +1,6 @@
 ## Overview
 
-`agents` installs shared guidance in `AGENTS.md` and frontend guidance in `AGENTS.react.md` and `AGENTS.effect-ui.md`. The shared guide covers i18n, architecture, Effect service patterns, schema and API rules, and validation commands. The frontend guides cover renderer-specific patterns and testing: Playwright for React and Play/Scene for Effect UI HTML.
+`agents` installs three reusable guides. `AGENTS.md` covers localization, architecture, Effect services, schemas, APIs, and testing. `AGENTS.react.md` and `AGENTS.effect-ui.md` cover renderer-specific patterns and tests.
 
 ## Usage
 
@@ -10,4 +10,4 @@ Install the guides at the project root so agent tooling can read `AGENTS.md` aut
 npx shadcn@latest add https://krakstack.net/r/agents.json
 ```
 
-After installation, open `AGENTS.md` and adjust the folder structure, patterns, and check commands to match your project.
+Keep project-specific paths, conventions, and check commands in `PROJECT_AGENTS.md` at the project root. `AGENTS.md` instructs agents to read it when present. You can then update the three installed guides together without overwriting local rules.

@@ -113,7 +113,7 @@ export type LucideIconProps = {
   className?: string | undefined;
 };
 
-export const createLucideIcon =
+const renderIcon =
   (icon: IconNode) =>
   <Msg>(
     h: Html.H<Msg>,
@@ -164,6 +164,13 @@ export const createLucideIcon =
           }
         }),
       );
+
+// Keep the source node available to the Effect UI props codec.
+export const createLucideIcon = (
+  icon: IconNode,
+): ReturnType<typeof renderIcon> & {
+  readonly iconNode?: IconNode;
+} => Object.assign(renderIcon(icon), { iconNode: icon });
 
 export const Check = createLucideIcon(check);
 export const ArrowDown = createLucideIcon(arrowDown);

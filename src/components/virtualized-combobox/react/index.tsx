@@ -144,6 +144,7 @@ const VirtualizedComboboxList = <TData,>({
     (filteredItems.some(hasOptionDetails)
       ? virtualizedComboboxDetailHeight
       : 36);
+  // oxlint-disable-next-line react/incompatible-library -- TanStack Virtual reads live scroll state and must skip compiler memoization.
   const virtualizer = useVirtualizer({
     count: entries.length,
     getScrollElement: () => scrollRef.current,

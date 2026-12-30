@@ -5,6 +5,7 @@ import {
   type ManagedRuntime,
   type Layer,
 } from "effect";
+import type { Sse } from "effect/encoding";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Query, UiSchema, View } from "effect/ui";
 import {
@@ -168,6 +169,8 @@ export type AssetDeleteReport = {
     readonly reason: "in_use" | "not_found";
   }[];
 };
+type AssetActionError = Error | "unavailable";
+
 /** The host supplies an authenticated transport. The UI owns query and mutation state. */
 export class AssetLibraryActions extends Context.Service<
   AssetLibraryActions,
@@ -180,18 +183,22 @@ export class AssetLibraryActions extends Context.Service<
       progress: (percent: number) => void,
       replaceId?: string,
       zipMode?: ZipMode,
-    ) => Effect.Effect<AssetStagedUpload, unknown>;
+    ) => Effect.Effect<AssetStagedUpload, AssetActionError>;
     readonly publish: (
       upload: AssetStagedUpload,
       onMalwareCheck?: () => void,
-    ) => Effect.Effect<AssetPublicationResult, unknown, Query.Cache>;
+    ) => Effect.Effect<
+      AssetPublicationResult,
+      AssetActionError | Sse.Retry,
+      Query.Cache
+    >;
     readonly remove: (
       ids: readonly string[],
-    ) => Effect.Effect<AssetDeleteReport, unknown, Query.Cache>;
+    ) => Effect.Effect<AssetDeleteReport, AssetActionError, Query.Cache>;
     readonly rename: (
       assetId: string,
       name: string,
-    ) => Effect.Effect<void, unknown, Query.Cache>;
+    ) => Effect.Effect<void, AssetActionError, Query.Cache>;
   }
 >()("@krak-stack/assets/AssetLibraryActions") {}
 

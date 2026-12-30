@@ -114,7 +114,7 @@ const changed = Subscription.make(
 );
 
 export const listMove = (
-  props: typeof AnimatedListModelProps.Type,
+  props: AnimatedListModelProps,
   key: string,
   to: number,
 ) => {
@@ -129,7 +129,7 @@ export const updateAnimatedList = (
     props,
   }: {
     model: typeof animatedListOptions.model.Type;
-    props: typeof AnimatedListModelProps.Type;
+    props: AnimatedListModelProps;
   },
   message: typeof AnimatedListMessage.Type,
 ) => {

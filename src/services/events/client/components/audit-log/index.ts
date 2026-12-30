@@ -25,13 +25,10 @@ export const auditLogOptions = {
   queries: {
     page: {
       query: AuditLog,
-      args: ({
-        props,
-        model,
-      }: {
-        props: AuditLogProps;
-        model: typeof State.Type;
-      }) => ({ scopeKey: props.scopeKey, query: model }),
+      args: ({ props, model }: { props: AuditLogProps; model: State }) => ({
+        scopeKey: props.scopeKey,
+        query: model,
+      }),
       dropPrevious: true,
       restore: false,
     },
@@ -61,7 +58,7 @@ export const auditLogBehaviours: {
 
 export const auditLogTableProps = (
   props: AuditLogProps,
-  state: typeof State.Type,
+  state: State,
   result: AsyncResult.AsyncResult<
     typeof AuditLog.success.Type,
     typeof AuditLog.error.Type

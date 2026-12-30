@@ -136,10 +136,10 @@ const normalize = (
   return result;
 };
 
-class GenerationError extends Schema.TaggedError<GenerationError>()(
-  "HelmGenerationError",
-  { message: Schema.String },
-) {}
+class GenerationError extends Schema.TaggedError<
+  GenerationError,
+  { readonly brand: unique symbol }
+>()("HelmGenerationError", { message: Schema.String }) {}
 
 export const generateHelmTypes = Effect.fnUntraced(function* <E, R>(
   options: GenerationOptions<E, R>,
@@ -178,7 +178,7 @@ export const generateHelmTypes = Effect.fnUntraced(function* <E, R>(
     ) {
       const normalized = normalize(schema, mode, defaults);
       const input = omitValueAnnotations
-        ? Schema.decodeUnknownSync(Schema.JsonObject)(
+        ? yield* Schema.decodeUnknownEffect(Schema.JsonObject)(
             withoutValueAnnotations(normalized),
           )
         : normalized;
@@ -306,7 +306,7 @@ export const generateHelmTypes = Effect.fnUntraced(function* <E, R>(
         const schemaPath = `${chart.chart}/values.schema.json`;
         const valuesPath = `${chart.chart}/values.yaml`;
         if (files.has(schemaPath)) {
-          const schema = yield* Schema.decodeUnknownEffect(
+          const schema = yield* Schema.decodeEffect(
             Schema.fromJsonString(Schema.JsonObject),
           )(yield* runCommand(["tar", "-xOzf", archive, schemaPath]));
           const valuesYaml = yield* runCommand([

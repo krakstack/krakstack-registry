@@ -1,3 +1,4 @@
+import { testRuntime } from "../test-host";
 import { PgClient } from "@effect/sql-pg";
 import { FileStorage } from "../file-storage/index.js";
 import { sqlNames } from "../testing";
@@ -104,7 +105,7 @@ it.effect(
   },
 );
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("Assets malware gate", () => {
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)("Assets malware gate", () => {
   it.effect(
     "restricts direct writes to the configured mode and a live tenant intent",
     () =>

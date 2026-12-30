@@ -6,7 +6,7 @@
   "description": "Copy text with accessible clipboard feedback in Effect UI HTML.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-20"
+    "updatedAt": "2026-12-30"
   },
   "registryDependencies": ["@krak-stack/krakstack-provider-html"],
   "files": [

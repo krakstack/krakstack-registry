@@ -14,7 +14,7 @@ export const UploadAttachmentStateSchema = Schema.Union([
   }),
   Schema.Struct({
     status: Schema.Literal("uploading"),
-    progress: Schema.optional(Schema.Number),
+    progress: Schema.optional(Schema.Finite),
   }),
   Schema.Struct({ status: Schema.Literal("error"), message: Schema.String }),
 ]).annotate({ identifier: "UploadAttachmentState" });

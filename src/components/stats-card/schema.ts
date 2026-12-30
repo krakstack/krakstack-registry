@@ -12,7 +12,7 @@ export type StatsCardClassesOverrides =
 export const StatsCardPropsSchema = Schema.Struct({
   classes: Schema.optional(StatsCardClassesOverridesSchema),
   title: Schema.String,
-  value: Schema.Union([Schema.String, Schema.Number]),
+  value: Schema.Union([Schema.String, Schema.Finite]),
   description: Schema.optional(Schema.String),
   className: Schema.optional(Schema.String),
   size: Schema.optional(Schema.Literals(["default", "sm"])),

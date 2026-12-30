@@ -1,3 +1,4 @@
+import { testRuntime } from "../environment.js";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { withSend } from "./fixtures/send.js";
@@ -28,7 +29,7 @@ const seed = (
     return { contact, queued };
   });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)(
   "sending operations visibility and management",
   () => {
     it.effect(

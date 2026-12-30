@@ -39,7 +39,7 @@ export const ExampleForm = Form.make({
     DescriptionChanged: ($, { value }) => ({ ...$.model, description: value }),
     Submitted: ($) => {
       if ($.model.status === "saving") return $.model;
-      const payload = Schema.decodeUnknownOption(CreateExample)({
+      const payload = Schema.decodeOption(CreateExample)({
         name: $.model.name.trim(),
         description: $.model.description.trim() || undefined,
       });

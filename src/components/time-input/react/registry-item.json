@@ -6,7 +6,7 @@
   "description": "A localized time-only input with optional second and millisecond precision, scrolling columns, AM/PM and 24-hour display, bounds and configurable minute steps.",
   "meta": {
     "createdAt": "2026-11-11",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Time Input",
       "fr": "Champ d’heure"

@@ -1,3 +1,4 @@
+import { testRuntime } from "../environment.js";
 import { PgClient } from "@effect/sql-pg";
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
@@ -23,7 +24,7 @@ const withSend = <A, E>(
   }) => Effect.Effect<A, E>,
 ) =>
   Effect.gen(function* () {
-    const url = process.env.TEST_DATABASE_URL;
+    const url = testRuntime.TEST_DATABASE_URL;
     if (!url)
       return yield* Effect.die(new Error("TEST_DATABASE_URL is required"));
     const schema = `send_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -89,7 +90,7 @@ const scope = {
   workspaceId: null,
 };
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)(
   "KrakSend PostgreSQL integration",
   () => {
     it.effect(

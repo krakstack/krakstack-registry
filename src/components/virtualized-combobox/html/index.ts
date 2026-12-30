@@ -7,6 +7,7 @@ import {
   ComboboxEmpty,
   ComboboxItem,
   ComboboxItemIndicator,
+  ComboboxList,
   ComboboxPopup,
   ComboboxPositioner,
   ComboboxSearchInput,
@@ -194,100 +195,115 @@ export const VirtualizedCombobox = Html.component({
                       // The input retains focus and owns keyboard navigation.
                       .attr("tabindex", "-1")
                       .children(
-                        list.list(combo.list(h.div)).children(
-                          ...list.items.map((index) => {
-                            const entry = entries[index]!;
-                            const element = h.div.key(keys[index]!);
-                            if (entry.kind === "group") {
+                        list
+                          .list(
+                            ComboboxList(h, combo, {
+                              class: "overflow-y-visible p-0",
+                            }),
+                          )
+                          .children(
+                            ...list.items.map((index) => {
+                              const entry = entries[index]!;
+                              const element = h.div.key(keys[index]!);
+                              if (entry.kind === "group") {
+                                return list
+                                  .item({
+                                    element: element.attr(
+                                      "role",
+                                      "presentation",
+                                    ),
+                                    index,
+                                  })
+                                  .class("px-1")
+                                  .children(
+                                    h.div
+                                      .class(
+                                        virtualizedComboboxClasses.groupLabel,
+                                      )
+                                      .children(entry.label),
+                                  );
+                              }
+                              const { value, label } = entry.item;
+                              const details = optionsByValue.get(value);
+                              const image =
+                                details?.imageSrc &&
+                                !model.failedImages.includes(details.imageSrc)
+                                  ? details.imageSrc
+                                  : undefined;
                               return list
                                 .item({
                                   element: element.attr("role", "presentation"),
                                   index,
                                 })
-                                .class("px-1")
                                 .children(
-                                  h.div
-                                    .class(
-                                      virtualizedComboboxClasses.groupLabel,
-                                    )
-                                    .children(entry.label),
-                                );
-                            }
-                            const { value, label } = entry.item;
-                            const details = optionsByValue.get(value);
-                            const image =
-                              details?.imageSrc &&
-                              !model.failedImages.includes(details.imageSrc)
-                                ? details.imageSrc
-                                : undefined;
-                            return list
-                              .item({
-                                element: element.attr("role", "presentation"),
-                                index,
-                              })
-                              .children(
-                                ComboboxItem(h, combo, {
-                                  class: "mx-1 h-full",
-                                  value,
-                                })
-                                  .attrs({
-                                    "aria-posinset": String(entry.index + 1),
-                                    "aria-setsize": String(combo.items.length),
+                                  ComboboxItem(h, combo, {
+                                    class: "mx-1 h-full",
+                                    value,
                                   })
-                                  .children(
-                                    h.span
-                                      .class(
-                                        virtualizedComboboxClasses.itemContent,
-                                      )
-                                      .children(
-                                        (image || details?.icon) &&
-                                          h.span
-                                            .attr("aria-hidden", "true")
-                                            .class(
-                                              virtualizedComboboxClasses.itemMedia,
-                                            )
-                                            .children(
-                                              image
-                                                ? h.img
-                                                    .attrs({
-                                                      src: image,
-                                                      alt: "",
-                                                      loading: "lazy",
-                                                    })
-                                                    .class(
-                                                      virtualizedComboboxClasses.itemImage,
-                                                    )
-                                                    .on(
-                                                      "error",
-                                                      Message.ImageFailed({
-                                                        src: image,
-                                                      }),
-                                                    )
-                                                : details?.icon?.(h, {
-                                                    size: 16,
-                                                  }),
-                                            ),
-                                        h.span
-                                          .class("min-w-0 flex-1")
-                                          .children(
+                                    .attrs({
+                                      "aria-posinset": String(entry.index + 1),
+                                      "aria-setsize": String(
+                                        combo.items.length,
+                                      ),
+                                    })
+                                    .children(
+                                      h.span
+                                        .class(
+                                          virtualizedComboboxClasses.itemContent,
+                                        )
+                                        .children(
+                                          (image || details?.icon) &&
                                             h.span
+                                              .attr("aria-hidden", "true")
                                               .class(
-                                                `block ${virtualizedComboboxClasses.itemLabel}`,
+                                                virtualizedComboboxClasses.itemMedia,
                                               )
-                                              .children(label),
-                                            details?.description &&
+                                              .children(
+                                                image
+                                                  ? h.img
+                                                      .attrs({
+                                                        src: image,
+                                                        alt: "",
+                                                        loading: "lazy",
+                                                      })
+                                                      .class(
+                                                        virtualizedComboboxClasses.itemImage,
+                                                      )
+                                                      .on(
+                                                        "error",
+                                                        Message.ImageFailed({
+                                                          src: image,
+                                                        }),
+                                                      )
+                                                  : details?.icon?.(h, {
+                                                      size: 16,
+                                                    }),
+                                              ),
+                                          h.span
+                                            .class("min-w-0 flex-1")
+                                            .children(
                                               h.span
                                                 .class(
-                                                  virtualizedComboboxClasses.itemDescription,
+                                                  `block ${virtualizedComboboxClasses.itemLabel}`,
                                                 )
-                                                .children(details.description),
-                                          ),
-                                      ),
-                                    ComboboxItemIndicator(h, combo, { value }),
-                                  ),
-                              );
-                          }),
-                        ),
+                                                .children(label),
+                                              details?.description &&
+                                                h.span
+                                                  .class(
+                                                    virtualizedComboboxClasses.itemDescription,
+                                                  )
+                                                  .children(
+                                                    details.description,
+                                                  ),
+                                            ),
+                                        ),
+                                      ComboboxItemIndicator(h, combo, {
+                                        value,
+                                      }),
+                                    ),
+                                );
+                            }),
+                          ),
                       ),
                 }),
               ),

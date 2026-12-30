@@ -15,7 +15,7 @@ const Animate = Mount.makeStream(
   {
     args: {
       open: Schema.Boolean,
-      duration: Schema.Number,
+      duration: Schema.Finite,
       enter: Schema.Boolean,
     },
   },

@@ -11,7 +11,7 @@ BunRuntime.runMain(
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const index = yield* Schema.decodeUnknownEffect(IndexJson)(
+    const index = yield* Schema.decodeEffect(IndexJson)(
       yield* fs.readFileString("registry.json"),
     );
     const names = new Set(index.items.map(({ name }) => name));
@@ -20,7 +20,7 @@ BunRuntime.runMain(
       "!public/r/*.json/",
     ])) {
       if (path.basename(file) === "registry.json") continue;
-      const item = yield* Schema.decodeUnknownEffect(ItemJson)(
+      const item = yield* Schema.decodeEffect(ItemJson)(
         yield* fs.readFileString(file),
       );
       if (!names.has(item.name)) yield* fs.remove(file);

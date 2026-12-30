@@ -44,8 +44,8 @@ const ExportCrop = Mount.make(
   {
     args: {
       value: ImageCropStateSchema,
-      aspectRatio: Schema.Number,
-      maxOutputSize: Schema.Number,
+      aspectRatio: Schema.Finite,
+      maxOutputSize: Schema.Finite,
     },
   },
   (image: HTMLImageElement, { value, aspectRatio, maxOutputSize }) =>

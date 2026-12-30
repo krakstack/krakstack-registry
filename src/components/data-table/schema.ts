@@ -1,5 +1,5 @@
-import { DateTime, Option, Predicate, Schema, Struct, Tuple } from "effect";
-import type { createLucideIcon } from "@/lib/lucide-effect";
+import { DateTime, Option, Schema, Struct, Tuple } from "effect";
+import { IconRenderer as TableIconSchema } from "@/lib/lucide-effect/schema";
 import { tableClasses } from "./classes";
 import { ColumnFilter, FilterSchema } from "@/components/filter/schema";
 import { PageIndex, PageSize } from "@/components/pagination/schema";
@@ -22,7 +22,9 @@ export const DataTableCommonPropsSchema = Schema.Struct({
 
 export type DataTableCommonProps = typeof DataTableCommonPropsSchema.Type;
 
-export const DataTableSortSchema = SortParam.annotate({ identifier: "DataTableSort" });
+export const DataTableSortSchema = SortParam.annotate({
+  identifier: "DataTableSort",
+});
 
 const queryFields = {
   page: PageIndex,
@@ -63,11 +65,6 @@ export const DataTableItemSchema = Schema.Struct({
   label: Schema.String,
   imageSrc: Schema.optionalKey(Schema.String),
 }).annotate({ identifier: "DataTableItem" });
-
-type TableIcon = ReturnType<typeof createLucideIcon>;
-const TableIconSchema = Schema.declare((value): value is TableIcon =>
-  Predicate.isFunction(value),
-).annotate({ identifier: "DataTableIcon" });
 
 export const DataTableReferenceSchema = Schema.Struct({
   label: Schema.String,
@@ -157,9 +154,9 @@ const column = {
   sortable: Schema.optionalKey(Schema.Boolean),
   hideable: Schema.optionalKey(Schema.Boolean),
   export: Schema.optionalKey(Schema.Boolean),
-  width: Schema.optionalKey(Schema.Number),
-  minWidth: Schema.optionalKey(Schema.Number),
-  maxWidth: Schema.optionalKey(Schema.Number),
+  width: Schema.optionalKey(Schema.Finite),
+  minWidth: Schema.optionalKey(Schema.Finite),
+  maxWidth: Schema.optionalKey(Schema.Finite),
   resizable: Schema.optionalKey(Schema.Boolean),
   truncate: Schema.optionalKey(Schema.Boolean),
   searchable: Schema.optionalKey(Schema.Boolean),

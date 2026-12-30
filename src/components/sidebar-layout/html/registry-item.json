@@ -7,10 +7,15 @@
   "docs": "Install `@effectcn/button` for the sidebar toggle, `@effectcn/tooltip` for the collapsed icon rail, `@effectcn/drawer` for the swipe-to-close mobile sidebar, and `@effectcn/badge` for navigation and page header badges. These primitives are imported from `@/components/effectcn`.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-29"
+    "updatedAt": "2026-12-30"
   },
   "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
   "files": [
+    {
+      "path": "src/lib/lucide-effect/schema.ts",
+      "type": "registry:lib",
+      "target": "lib/lucide-effect/schema.ts"
+    },
     {
       "path": "src/components/sidebar-layout/classes.ts",
       "type": "registry:lib",

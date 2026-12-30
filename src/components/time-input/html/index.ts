@@ -60,7 +60,7 @@ const ApplyTimeValidity = Mount.make(
 
 const CenterTimeOption = Mount.make(
   "CenterTimeOption",
-  { args: { selected: Schema.Number } },
+  { args: { selected: Schema.Finite } },
   (viewport: HTMLDivElement, _, changes) =>
     changes.pipe(
       Stream.runForEach(({ selected }) =>

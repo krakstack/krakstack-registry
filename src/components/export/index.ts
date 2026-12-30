@@ -135,7 +135,7 @@ const encodePrettyJson = Schema.encodeSync(
 const spreadsheetText = (value: string): string =>
   /^[\t\r\n]|^\s*[=+\-@＝＋－＠]/u.test(value) ? `'${value}` : value;
 
-const jsonTable = (data: typeof Schema.Json.Type): TabularExport => {
+const jsonTable = (data: Schema.Json): TabularExport => {
   const rows = (isJsonArray(data) ? data : [data]).map((row) =>
     isJsonRecord(row) ? row : { value: row },
   );
@@ -177,7 +177,7 @@ export const encodeExportDocument = (
     : encodeXlsx(table, exportMimeTypes.xlsx);
 
 export const exportFile = (
-  data: typeof Schema.Json.Type,
+  data: Schema.Json,
   format: ExportFormat,
   fileName = "export",
 ) => ({

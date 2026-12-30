@@ -6,7 +6,7 @@
   "description": "Localized numeric transitions with SSR target values and stable assistive-technology output.",
   "meta": {
     "createdAt": "2026-11-10",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Animated Number",
       "fr": "Nombre animé"

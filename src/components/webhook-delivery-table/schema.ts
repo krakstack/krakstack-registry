@@ -5,7 +5,7 @@ export const WebhookDeliveryRowSchema = Schema.Struct({
   id: Schema.String,
   event: Schema.String,
   status: Schema.Literals(["pending", "success", "failed"]),
-  retries: Schema.Number,
+  retries: Schema.Finite,
   error: Schema.NullOr(Schema.String),
   retryAt: Schema.Date,
   createdAt: Schema.Date,
@@ -40,7 +40,7 @@ const Label = Schema.Literals([
 ]);
 export const WebhookDeliverySharedPropsSchema = Schema.Struct({
   entries: Schema.Array(WebhookDeliveryRowSchema),
-  rowCount: Schema.Number,
+  rowCount: Schema.Finite,
   locale: Schema.optional(Schema.String),
   messages: Schema.optional(
     Schema.Record(

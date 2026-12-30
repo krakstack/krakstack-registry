@@ -1,3 +1,4 @@
+import { testRuntime } from "./environment.js";
 import { PgClient } from "@effect/sql-pg";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Redacted } from "effect";
@@ -45,7 +46,7 @@ const withPublication = <A, E>(
   }) => Effect.Effect<A, E>,
 ) =>
   Effect.gen(function* () {
-    const url = process.env.TEST_DATABASE_URL;
+    const url = testRuntime.TEST_DATABASE_URL;
     if (!url)
       return yield* Effect.die(new Error("TEST_DATABASE_URL is required"));
     const schema = `publication_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -96,7 +97,7 @@ const withPublication = <A, E>(
     );
   });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)(
   "publication without administration",
   () => {
     it.effect(

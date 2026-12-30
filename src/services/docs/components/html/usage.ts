@@ -93,7 +93,7 @@ export const hydrateDocs = () => {
   const root = document.getElementById("app");
   const serialized = document.getElementById("state")?.textContent;
   if (!root || !serialized) return;
-  const state = Schema.decodeUnknownSync(stateSchema)(serialized);
+  const state = Schema.decodeSync(stateSchema)(serialized);
   return HtmlHydrate.hydrate(App, Router.props(routes), root, state).pipe(
     Layer.provide([BrowserRouter.layer({ routes }), docsBrowserDocumentLayer]),
     Layer.launch,

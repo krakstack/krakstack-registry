@@ -25,11 +25,11 @@ export type AnimatedListClassesOverrides =
 
 export const AnimatedListPropsSchema = Schema.Struct({
   classes: Schema.optional(AnimatedListClassesOverridesSchema),
-  duration: Schema.optional(Schema.Number),
+  duration: Schema.optional(Schema.Finite),
   className: Schema.optional(Schema.String),
   itemClassName: Schema.optional(Schema.String),
   label: Schema.optional(Schema.String),
-  dragOverflow: Schema.optional(Schema.Number),
+  dragOverflow: Schema.optional(Schema.Finite),
   locale: Schema.optional(Schema.String),
   messages: Schema.optional(
     Schema.Record(Schema.String, Schema.UndefinedOr(MessageOverrides)),

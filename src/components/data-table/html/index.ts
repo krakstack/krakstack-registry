@@ -2,7 +2,7 @@ import { Predicate, Schema, Stream, Tuple } from "effect";
 import { Mount, type Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Checkbox, Menu, Menubar, VirtualList } from "effect/ui/kit";
-import { Button, buttonVariants } from "@/components/effectcn/button";
+import { Button } from "@/components/effectcn/button";
 import {
   CheckboxIndicator,
   CheckboxRoot,
@@ -22,11 +22,13 @@ import {
   MenuEmpty,
   MenuInput,
   MenuItem,
+  MenuList,
   MenuPopup,
   MenuPositioner,
   MenuRadioItem,
   MenuSeparator,
   MenuSubTrigger,
+  MenuTrigger,
 } from "@/components/effectcn/menu";
 import { MenubarRoot, MenubarTrigger } from "@/components/effectcn/menubar";
 import { krakstackLocaleRead } from "@/components/krakstack-provider/html";
@@ -351,7 +353,7 @@ export const DataTable = Html.component({
               h.div
                 .class(tableEmptyClasses.icon)
                 .attr("aria-hidden", "true")
-                .children(EmptyIcon(h, { size: 20 })),
+                .children(EmptyIcon(h, { key: "empty", size: 20 })),
             h.div
               .attr("role", "status")
               .children(
@@ -525,30 +527,21 @@ export const DataTable = Html.component({
                             "data-[popup-open]:bg-primary/90 data-[popup-open]:text-primary-foreground",
                           )
                         : undefined,
-                  }).attr("aria-label", accessibleLabel)
-                : menu.trigger({
-                    element: h.button
-                      .class(
-                        cn(
-                          buttonVariants({
-                            variant: "ghost",
-                            size: presentation === "actions" ? "icon" : "sm",
-                          }),
-                          presentation === "actions" &&
-                            tableClasses.actionTrigger,
-                          presentation &&
-                            presentation !== "actions" &&
-                            "filtered" in presentation &&
-                            tableClasses.headerTrigger,
-                          presentation &&
-                            presentation !== "actions" &&
-                            "relationship" in presentation &&
-                            tableClasses.relationshipTrigger,
-                        ),
-                      )
-                      .attr("aria-label", accessibleLabel),
+                  })
+                : MenuTrigger(h, menu, {
+                    variant: "ghost",
+                    size: presentation === "actions" ? "icon" : "sm",
+                    class: cn(
+                      presentation === "actions" && tableClasses.actionTrigger,
+                      presentation &&
+                        presentation !== "actions" &&
+                        "filtered" in presentation &&
+                        tableClasses.headerTrigger,
+                      relationship && tableClasses.relationshipTrigger,
+                    ),
                   })
               )
+                .attr("aria-label", accessibleLabel)
                 .attr("aria-busy", pending ? "true" : undefined)
                 .attr(
                   "aria-description",
@@ -603,7 +596,7 @@ export const DataTable = Html.component({
                   searchLabel &&
                     MenuInput(h, menu, { placeholder: searchLabel }),
                   searchLabel && MenuEmpty(h, menu)?.children(copy.empty),
-                  menu.list(h.div.class("outline-none")).children(
+                  MenuList(h, menu).children(
                     items.map(
                       ({
                         id,
@@ -700,7 +693,7 @@ export const DataTable = Html.component({
                                     filterEditor &&
                                       model.submenu === subkey &&
                                       filterEditor(),
-                                    submenu.list(h.div).children(
+                                    MenuList(h, submenu).children(
                                       subitems.map(
                                         ({
                                           id,
@@ -736,6 +729,7 @@ export const DataTable = Html.component({
                                                 });
                                           const content = part.children(
                                             rowIcon?.(h, {
+                                              key: keyOf(subkey, id),
                                               size: 16,
                                               className: "shrink-0",
                                             }),
@@ -756,34 +750,30 @@ export const DataTable = Html.component({
                               ),
                           });
                         }
-                        const element = h.div.class(
-                          cn(
-                            "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground relative flex min-h-[30px] cursor-default items-center gap-2 rounded-sm px-2 whitespace-nowrap outline-none select-none data-[disabled]:opacity-45",
-                            variant === "destructive" &&
-                              "text-destructive data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive",
-                            relationship && tableListEntryClasses.menuItem,
-                          ),
-                        );
+                        const options = {
+                          value: id,
+                          class: relationship
+                            ? tableListEntryClasses.menuItem
+                            : undefined,
+                        };
                         const part = radio
-                          ? menu.radioItem({ element, value: id })
+                          ? MenuRadioItem(h, menu, options)
                           : checked !== undefined
-                            ? menu.checkboxItem({
-                                element,
-                                value: id,
+                            ? MenuCheckboxItem(h, menu, {
+                                ...options,
                                 closeOnClick: false,
                               })
-                            : menu.item({
-                                element,
-                                value: id,
+                            : MenuItem(h, menu, {
+                                ...options,
+                                variant,
                                 closeOnClick: !searchLabel && !keepOpen,
                               });
                         const content = part.children(
-                          rowIcon?.(h, { size: 16, className: "shrink-0" }),
-                          checked !== undefined &&
-                            h.span
-                              .attr("aria-hidden", "true")
-                              .class("w-3")
-                              .children(checked ? "✓" : ""),
+                          rowIcon?.(h, {
+                            key: keyOf(key, id),
+                            size: 16,
+                            className: "shrink-0",
+                          }),
                           indicator(icon),
                           detail ??
                             (relationship
@@ -924,7 +914,12 @@ export const DataTable = Html.component({
                     h.span
                       .attr("aria-hidden", "true")
                       .class(tableBadgeIconClass)
-                      .children(badge.option.icon(h, { size: 12 })),
+                      .children(
+                        badge.option.icon(h, {
+                          key: keyOf(row.id, column.id),
+                          size: 12,
+                        }),
+                      ),
                   badge.label,
                 )
             : empty;
@@ -993,12 +988,12 @@ export const DataTable = Html.component({
                 )
                 .children(
                   (!image || !fallbackIcon) &&
-                    h.span
-                      .attr("aria-hidden", "true")
-                      .children(
-                        fallbackIcon?.(h, { size: 16 }) ??
-                          tableInitials(value.label),
-                      ),
+                    h.span.attr("aria-hidden", "true").children(
+                      fallbackIcon?.(h, {
+                        key: keyOf(row.id, column.id),
+                        size: 16,
+                      }) ?? tableInitials(value.label),
+                    ),
                   image &&
                     h.img
                       .attrs({
@@ -1055,7 +1050,12 @@ export const DataTable = Html.component({
                         h.span
                           .attr("aria-hidden", "true")
                           .class(tableBadgeIconClass)
-                          .children(icon(h, { size: 12 })),
+                          .children(
+                            icon(h, {
+                              key: keyOf(row.id, column.id, value),
+                              size: 12,
+                            }),
+                          ),
                       badge?.option?.label ?? label,
                     );
                 }),

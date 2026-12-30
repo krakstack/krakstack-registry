@@ -7,6 +7,7 @@ import { Input } from "@/components/effectcn/input";
 import {
   MenuCheckboxItem,
   MenuItem,
+  MenuList,
   MenuPopup,
   MenuPositioner,
   MenuRadioItem,
@@ -277,7 +278,7 @@ const fieldMenu = (
                 Cleared: () => undefined,
               },
             }),
-          menu.list(h.div).children(
+          MenuList(h, menu).children(
             items.map(({ key, label, count }) => {
               const options = { value: key, closeOnClick: false };
               if (key === clearKey)
@@ -404,7 +405,7 @@ export const Filter = Html.component({
                   )
                   .children(labels.filters),
                 MenuSeparator(h, menu),
-                menu.list(h.div).children(
+                MenuList(h, menu).children(
                   fields.map((field) =>
                     fieldMenu(h, {
                       field,
@@ -499,7 +500,7 @@ export const Filter = Html.component({
                       "px-2 py-1.5 text-xs font-medium text-muted-foreground",
                     )
                     .children(labels.filterAdd),
-                  menu.list(h.div).children(
+                  MenuList(h, menu).children(
                     available.map((field) =>
                       fieldMenu(h, {
                         field,

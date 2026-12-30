@@ -4,6 +4,7 @@ import { AssetLibraryActions } from "../../../library";
 import { Component, Query } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Dialog, Field, FileDrop } from "effect/ui/kit";
+import { FileDropZone } from "@/components/effectcn/file-drop";
 import { Button, buttonVariants } from "@/components/effectcn/button";
 import {
   DialogBackdrop,
@@ -472,9 +473,9 @@ const AssetInputView = Html.component({
               Rejected: () => undefined,
             },
             view: (drop) =>
-              drop
-                .root(h.div.class(assetDropZoneClass))
-                .children(h.slots.dropContent),
+              FileDropZone(h, drop, {
+                class: `${assetDropZoneClass} items-stretch justify-normal rounded-none border-0 bg-transparent p-0 text-left`,
+              }).children(h.slots.dropContent),
           })
         : h.slots.dropContent,
     );

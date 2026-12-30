@@ -5,8 +5,12 @@ import { Combobox, Dialog } from "effect/ui/kit";
 import { Button, buttonVariants } from "@/components/effectcn/button";
 import {
   ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxGroupLabel,
   ComboboxItem,
   ComboboxInput,
+  ComboboxInputGroup,
+  ComboboxList,
 } from "@/components/effectcn/combobox";
 import {
   DialogBackdrop,
@@ -43,7 +47,7 @@ const IconNode = Schema.mutable(
         Schema.String,
         Schema.Record(
           Schema.String,
-          Schema.UndefinedOr(Schema.Union([Schema.String, Schema.Number])),
+          Schema.UndefinedOr(Schema.Union([Schema.String, Schema.Finite])),
         ),
       ]),
     ),
@@ -240,33 +244,30 @@ export const SearchMenu = Html.component({
                       combo.items.map(({ value }) => value),
                     );
                     return h.div.children(
-                      combo
-                        .inputGroup(
-                          h.div.class(
-                            "text-muted-foreground relative flex shrink-0 items-center border-b pl-3",
-                          ),
-                        )
-                        .children(
-                          SearchIcon(h, { size: 14 }),
-                          ComboboxInput(h, combo, { class: "h-9 px-2 pr-9" })
-                            .attrs({
-                              placeholder: inputPlaceholder,
-                              "aria-label": inputPlaceholder,
+                      ComboboxInputGroup(h, combo, {
+                        class:
+                          "text-muted-foreground relative w-full shrink-0 rounded-none border-0 border-b bg-transparent pr-0 pl-3 shadow-none focus-within:border-input focus-within:ring-0",
+                      }).children(
+                        SearchIcon(h, { size: 14 }),
+                        ComboboxInput(h, combo, { class: "h-9 px-2 pr-9" })
+                          .attrs({
+                            placeholder: inputPlaceholder,
+                            "aria-label": inputPlaceholder,
+                          })
+                          .ref(SearchInput),
+                        query &&
+                          Button(h, {
+                            variant: "ghost",
+                            size: "icon-sm",
+                            class: "absolute inset-y-0 end-2 my-auto",
+                            onPress: Message.SetQuery({ query: "" }),
+                          })
+                            .attr("aria-label", copy.clearSearch)
+                            .on("mousedown", () => undefined, {
+                              preventDefault: true,
                             })
-                            .ref(SearchInput),
-                          query &&
-                            Button(h, {
-                              variant: "ghost",
-                              size: "icon-sm",
-                              class: "absolute inset-y-0 end-2 my-auto",
-                              onPress: Message.SetQuery({ query: "" }),
-                            })
-                              .attr("aria-label", copy.clearSearch)
-                              .on("mousedown", () => undefined, {
-                                preventDefault: true,
-                              })
-                              .children(X(h, { size: 14 })),
-                        ),
+                            .children(X(h, { size: 14 })),
+                      ),
                       props.loading
                         ? Loading(h, {
                             props: {
@@ -278,74 +279,57 @@ export const SearchMenu = Html.component({
                         : ComboboxEmpty(h, combo).children(
                             props.emptyMessage ?? copy.emptyMessage,
                           ),
-                      combo
-                        .list(h.div)
-                        .class(
-                          "max-h-72 min-h-0 flex-1 scroll-py-1 overflow-y-auto p-1 outline-none data-[empty]:p-0",
-                        )
-                        .children(
-                          ...groups.map((group) => {
-                            const matches = group.items.filter((item) =>
-                              visible.has(item.id),
-                            );
-                            return (
-                              matches.length > 0 &&
-                              combo
-                                .group({
-                                  element: h.div.key(group.heading),
-                                  group: group.heading,
-                                })
-                                .children(
-                                  combo
-                                    .groupLabel({
-                                      element: h.div.class(
-                                        "text-muted-foreground px-2 pt-1.5 pb-1 text-xs font-medium",
+                      ComboboxList(h, combo, { class: "max-h-72" }).children(
+                        ...groups.map((group) => {
+                          const matches = group.items.filter((item) =>
+                            visible.has(item.id),
+                          );
+                          return (
+                            matches.length > 0 &&
+                            ComboboxGroup(h, combo, {
+                              group: group.heading,
+                            }).children(
+                              ComboboxGroupLabel(h, combo, {
+                                group: group.heading,
+                              }).children(group.heading),
+                              ...matches.map((item) =>
+                                ComboboxItem(h, combo, {
+                                  value: item.id,
+                                  class: "gap-3 py-2",
+                                }).children(
+                                  item.icon &&
+                                    h.span
+                                      .class(
+                                        "text-muted-foreground bg-background flex size-8 shrink-0 items-center justify-center rounded-md border",
+                                      )
+                                      .children(
+                                        createLucideIcon(item.icon)(h, {
+                                          size: 16,
+                                        }),
                                       ),
-                                      group: group.heading,
-                                    })
-                                    .children(group.heading),
-                                  ...matches.map((item) =>
-                                    ComboboxItem(h, combo, {
-                                      value: item.id,
-                                      class: "gap-3 py-2",
-                                    }).children(
-                                      item.icon &&
+                                  h.div
+                                    .class("flex min-w-0 flex-1 flex-col")
+                                    .children(
+                                      h.span
+                                        .class(searchMenuClasses.resultTitle)
+                                        .children(item.label),
+                                      item.description &&
                                         h.span
                                           .class(
-                                            "text-muted-foreground bg-background flex size-8 shrink-0 items-center justify-center rounded-md border",
+                                            searchMenuClasses.resultDescription,
                                           )
-                                          .children(
-                                            createLucideIcon(item.icon)(h, {
-                                              size: 16,
-                                            }),
-                                          ),
-                                      h.div
-                                        .class("flex min-w-0 flex-1 flex-col")
-                                        .children(
-                                          h.span
-                                            .class(
-                                              searchMenuClasses.resultTitle,
-                                            )
-                                            .children(item.label),
-                                          item.description &&
-                                            h.span
-                                              .class(
-                                                searchMenuClasses.resultDescription,
-                                              )
-                                              .children(item.description),
-                                        ),
-                                      item.shortcut &&
-                                        h.kbd
-                                          .class(
-                                            "text-muted-foreground text-xs",
-                                          )
-                                          .children(item.shortcut),
+                                          .children(item.description),
                                     ),
-                                  ),
-                                )
-                            );
-                          }),
-                        ),
+                                  item.shortcut &&
+                                    h.kbd
+                                      .class("text-muted-foreground text-xs")
+                                      .children(item.shortcut),
+                                ),
+                              ),
+                            )
+                          );
+                        }),
+                      ),
                     );
                   },
                 }),

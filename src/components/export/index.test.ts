@@ -9,15 +9,16 @@ import {
 } from "./index";
 import { ExportSchema } from "./schema";
 
-const rows: typeof Schema.Json.Type = [
+const rows: Schema.Json = [
   { name: "A, B", info: { score: 2 } },
   { name: "C", active: false, info: null },
 ];
 
 it("uses a schema-valid default filename for an empty manual export name", () => {
-  expect(
-    Schema.decodeUnknownSync(ExportSchema)(exportRequest("csv", "")),
-  ).toEqual({ format: "csv", fileName: "export" });
+  expect(Schema.decodeSync(ExportSchema)(exportRequest("csv", ""))).toEqual({
+    format: "csv",
+    fileName: "export",
+  });
 });
 
 it("uses the union of keys for CSV and quotes nested JSON values", () => {

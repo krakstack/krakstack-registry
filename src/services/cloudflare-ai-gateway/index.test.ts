@@ -1,6 +1,6 @@
 import { OpenAiClient } from "@effect/ai-openai";
 import { describe, expect, it } from "@effect/vitest";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import { CloudflareAIGateway } from "./index";
@@ -46,7 +46,10 @@ describe("CloudflareAIGateway", () => {
         }),
       );
 
-      expect(JSON.parse(request.headers["cf-aig-metadata"] ?? "")).toEqual({
+      const metadata = yield* Schema.decodeEffect(
+        Schema.fromJsonString(Schema.JsonObject),
+      )(request.headers["cf-aig-metadata"] ?? "");
+      expect(metadata).toEqual({
         userId: "user-id",
         organizationId: "organization-id",
         test: true,

@@ -2,9 +2,9 @@ import { Schema, Struct } from "effect";
 import { imageCropEditorClasses } from "./classes";
 
 export const ImageCropStateSchema = Schema.Struct({
-  x: Schema.Number,
-  y: Schema.Number,
-  zoom: Schema.Number,
+  x: Schema.Finite,
+  y: Schema.Finite,
+  zoom: Schema.Finite,
   rotation: Schema.Literals([0, 90, 180, 270]),
 }).annotate({ identifier: "ImageCropState" });
 export type ImageCropState = typeof ImageCropStateSchema.Type;
@@ -36,8 +36,8 @@ export const ImageCropEditorPropsSchema = Schema.Struct({
   src: Schema.String,
   label: Schema.String,
   value: ImageCropStateSchema,
-  aspectRatio: Schema.optional(Schema.Number),
-  maxOutputSize: Schema.optional(Schema.Number),
+  aspectRatio: Schema.optional(Schema.Finite),
+  maxOutputSize: Schema.optional(Schema.Finite),
   disabled: Schema.optional(Schema.Boolean),
   className: Schema.optional(Schema.String),
   locale: Schema.optional(Schema.String),

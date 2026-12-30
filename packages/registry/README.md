@@ -14,6 +14,31 @@ The bare package import exposes only `registryVersion`. To measure browser bundl
 size, bundle the subpaths your app imports; the root entry does not load components
 or services.
 
+## Oxlint
+
+Install the lint tools in your project:
+
+```bash
+bun add -d oxlint@1.90.0 oxlint-tsgolint@7.0.2005 @effect/tsgo@0.63.0
+bunx effect-tsgo patch --oxlint
+```
+
+Use `oxlint.config.ts` as your project's Oxlint config:
+
+```ts
+export { default } from "@krak-stack/registry/oxlint";
+```
+
+Run `bunx oxlint`. Run the patch after dependency installs, for example in
+`prepare`. The preset includes Effect's recommended rules and the KrakStack
+plugin. To select individual rules in your own config, add
+`"@krak-stack/registry/oxlint/plugin"` to `jsPlugins` and enable the
+`krak-stack/...` rules you need. If you import the plugin directly in TypeScript,
+install `@oxlint/plugins@1.90.0` for its declarations.
+See the [rule reference](https://krakstack.net/en/docs/lint-format)
+or [la référence en français](https://krakstack.net/fr/docs/lint-format) for
+default severities, file scopes, and examples.
+
 ## SQL
 
 Use Effect’s `SqlClient` directly for a single database engine. The

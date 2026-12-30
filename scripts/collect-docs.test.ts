@@ -6,57 +6,70 @@ import { compilePage } from "@/services/docs/markdown.server";
 import { writeDocsItems } from "@/services/docs/registry";
 import { loadRegistryDocsPages as loadPages } from "./collect-docs";
 
-const loadRegistryDocsPages = () =>
-  Effect.runPromise(loadPages.pipe(Effect.provide(NodeServices.layer)));
+const loadRegistryDocsPages = loadPages.pipe(
+  Effect.provide(NodeServices.layer),
+);
 
-it("publishes registry docs only for discovered descriptions", async () => {
-  const pages = await loadRegistryDocsPages();
-  expect(pages.filter(({ sourceFile }) => !sourceFile)).toEqual([]);
-  expect(getRegistryItem("service-notification")).toBeDefined();
-  expect(pages.some(({ slug }) => slug === "service-notification")).toBe(false);
-  expect(
-    pages.find(({ slug, locale }) => slug === "agents" && locale === "en"),
-  ).toMatchObject({
-    sourceFile: "registry/items/agents/description.en.md",
-    source: expect.stringContaining("## AGENTS.md"),
-  });
-});
-
-it("groups the feature modules in both registry locales", async () => {
-  const pages = await loadRegistryDocsPages();
-  for (const locale of ["en", "fr"]) {
-    expect(
-      pages
-        .filter((page) => page.locale === locale && page.section === "modules")
-        .map(({ slug }) => slug)
-        .sort(),
-    ).toEqual(["assets", "events", "notifications", "webhooks"]);
-  }
-  const analytics = pages.find(
-    ({ slug, locale }) => slug === "events" && locale === "en",
-  );
-  expect(analytics?.title).toBe("Analytics");
-  expect(analytics?.legacySlugs).toContain("service-events");
-});
-
-it("generates matching usage for each supported service install method", async () => {
-  const pages = await loadRegistryDocsPages();
-  for (const locale of ["en", "fr"]) {
-    const setup = (slug: string) =>
-      pages.find((page) => page.slug === slug && page.locale === locale)
-        ?.serviceSetup;
-    expect(setup("events")?.usage).toContain("@krak-stack/registry/events");
-    expect(setup("events")?.sourceUsage).toContain("@/services/events");
-    expect(setup("workflow-layer")?.usage).toContain(
-      "workflowEngineLayer.pipe",
+it.effect("publishes registry docs only for discovered descriptions", () =>
+  Effect.gen(function* () {
+    const pages = yield* loadRegistryDocsPages;
+    expect(pages.filter(({ sourceFile }) => !sourceFile)).toEqual([]);
+    expect(getRegistryItem("service-notification")).toBeDefined();
+    expect(pages.some(({ slug }) => slug === "service-notification")).toBe(
+      false,
     );
-    expect(setup("workflow-layer")?.packageCommand).toBeUndefined();
-    expect(setup("docs")?.sourceCommands).toEqual([
-      "bunx shadcn@latest add @krak-stack/docs-react",
-      "bunx shadcn@latest add @krak-stack/docs-html",
-    ]);
-  }
-});
+    expect(
+      pages.find(({ slug, locale }) => slug === "agents" && locale === "en"),
+    ).toMatchObject({
+      sourceFile: "registry/items/agents/description.en.md",
+      source: expect.stringContaining("## AGENTS.md"),
+    });
+  }),
+);
+
+it.effect("groups the feature modules in both registry locales", () =>
+  Effect.gen(function* () {
+    const pages = yield* loadRegistryDocsPages;
+    for (const locale of ["en", "fr"]) {
+      expect(
+        pages
+          .filter(
+            (page) => page.locale === locale && page.section === "modules",
+          )
+          .map(({ slug }) => slug)
+          .sort(),
+      ).toEqual(["assets", "events", "notifications", "webhooks"]);
+    }
+    const analytics = pages.find(
+      ({ slug, locale }) => slug === "events" && locale === "en",
+    );
+    expect(analytics?.title).toBe("Analytics");
+    expect(analytics?.legacySlugs).toContain("service-events");
+  }),
+);
+
+it.effect(
+  "generates matching usage for each supported service install method",
+  () =>
+    Effect.gen(function* () {
+      const pages = yield* loadRegistryDocsPages;
+      for (const locale of ["en", "fr"]) {
+        const setup = (slug: string) =>
+          pages.find((page) => page.slug === slug && page.locale === locale)
+            ?.serviceSetup;
+        expect(setup("events")?.usage).toContain("@krak-stack/registry/events");
+        expect(setup("events")?.sourceUsage).toContain("@/services/events");
+        expect(setup("workflow-layer")?.usage).toContain(
+          "workflowEngineLayer.pipe",
+        );
+        expect(setup("workflow-layer")?.packageCommand).toBeUndefined();
+        expect(setup("docs")?.sourceCommands).toEqual([
+          "bunx shadcn@latest add @krak-stack/docs-react",
+          "bunx shadcn@latest add @krak-stack/docs-html",
+        ]);
+      }
+    }),
+);
 
 it.effect(
   "writes platform setup and dependencies into the site Markdown body",
@@ -146,44 +159,49 @@ it.effect(
     }).pipe(Effect.provide(NodeServices.layer)),
 );
 
-it("groups provider docs and generates setup for both install methods", async () => {
-  const item = getRegistryItem("provider-cnpg");
-  expect(item && getRegistryGroup(item)).toBe("Providers");
-  expect(item?.files?.map(({ target }) => target)).toEqual([
-    "lib/providers/cnpg/index.ts",
-    "lib/providers/cnpg/connect-postgres.ts",
-    "lib/providers/kubectl/command.ts",
-    "lib/providers/cnpg/types.generated.ts",
-    "lib/providers/cnpg/resources.generated.ts",
-    "lib/providers/cnpg/schemas.generated.ts",
-  ]);
+it.effect(
+  "groups provider docs and generates setup for both install methods",
+  () =>
+    Effect.gen(function* () {
+      const item = getRegistryItem("provider-cnpg");
+      expect(item && getRegistryGroup(item)).toBe("Providers");
+      expect(item?.files?.map(({ target }) => target)).toEqual([
+        "lib/providers/cnpg/index.ts",
+        "lib/providers/cnpg/connect-postgres.ts",
+        "lib/providers/kubectl/command.ts",
+        "lib/providers/cnpg/types.generated.ts",
+        "lib/providers/cnpg/resources.generated.ts",
+        "lib/providers/cnpg/schemas.generated.ts",
+      ]);
 
-  const pages = await loadRegistryDocsPages();
-  for (const locale of ["en", "fr"]) {
-    expect(
-      pages.find(
-        ({ slug, locale: lang }) => slug === "provider-cnpg" && lang === locale,
-      )?.section,
-    ).toBe("providers");
-    const setup = (slug: string) =>
-      pages.find((page) => page.slug === slug && page.locale === locale)
-        ?.serviceSetup;
-    const cnpg = setup("provider-cnpg");
-    expect(cnpg?.packageCommand).toContain("@alchemy.run/kubernetes@");
-    expect(cnpg?.sourceCommands).toEqual([
-      "bunx shadcn@latest add @krak-stack/provider-cnpg",
-    ]);
-    expect(cnpg?.usage).toContain('"@krak-stack/registry/providers/cnpg"');
-    expect(cnpg?.sourceUsage).toContain('"@/lib/providers/cnpg"');
+      const pages = yield* loadRegistryDocsPages;
+      for (const locale of ["en", "fr"]) {
+        expect(
+          pages.find(
+            ({ slug, locale: lang }) =>
+              slug === "provider-cnpg" && lang === locale,
+          )?.section,
+        ).toBe("providers");
+        const setup = (slug: string) =>
+          pages.find((page) => page.slug === slug && page.locale === locale)
+            ?.serviceSetup;
+        const cnpg = setup("provider-cnpg");
+        expect(cnpg?.packageCommand).toContain("@alchemy.run/kubernetes@");
+        expect(cnpg?.sourceCommands).toEqual([
+          "bunx shadcn@latest add @krak-stack/provider-cnpg",
+        ]);
+        expect(cnpg?.usage).toContain('"@krak-stack/registry/providers/cnpg"');
+        expect(cnpg?.sourceUsage).toContain('"@/lib/providers/cnpg"');
 
-    expect(setup("query-helpers")?.usage).toContain(
-      '"@krak-stack/registry/query"',
-    );
-    expect(setup("query-helpers")?.sourceUsage).toContain('"@/lib/query"');
-    expect(setup("localization")?.packageCommand).toBeUndefined();
-    expect(setup("localization")?.usage).toContain('"@/lib/localization"');
-    expect(setup("localization")?.sourceCommands).toEqual([
-      "bunx shadcn@latest add @krak-stack/localization",
-    ]);
-  }
-});
+        expect(setup("query-helpers")?.usage).toContain(
+          '"@krak-stack/registry/query"',
+        );
+        expect(setup("query-helpers")?.sourceUsage).toContain('"@/lib/query"');
+        expect(setup("localization")?.packageCommand).toBeUndefined();
+        expect(setup("localization")?.usage).toContain('"@/lib/localization"');
+        expect(setup("localization")?.sourceCommands).toEqual([
+          "bunx shadcn@latest add @krak-stack/localization",
+        ]);
+      }
+    }),
+);

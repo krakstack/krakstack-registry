@@ -24,13 +24,13 @@ import {
 
 describe("Query", () => {
   it("composes filter, pagination, and sort without serializing presentation settings", () => {
-    const filter = Schema.decodeUnknownSync(FilterSchema)({
+    const filter = Schema.decodeSync(FilterSchema)({
       filters: [{ id: "active", kind: "boolean", value: true }],
     });
-    const pagination = Schema.decodeUnknownSync(PaginationSchema)({
+    const pagination = Schema.decodeSync(PaginationSchema)({
       pageSize: "25",
     });
-    const view = Schema.decodeUnknownSync(ViewSchema)({
+    const view = Schema.decodeSync(ViewSchema)({
       view: "gallery",
       grouping: ["status"],
       visibility: { status: false },

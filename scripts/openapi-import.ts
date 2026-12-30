@@ -71,10 +71,10 @@ const decodeSchemaObject = Schema.decodeUnknownSync(SchemaObject);
 const pointerToken = (key: string) =>
   key.replaceAll("~", "~0").replaceAll("/", "~1");
 
-export class OpenApiImportError extends Schema.TaggedError<OpenApiImportError>()(
-  "OpenApiImportError",
-  { message: Schema.String },
-) {}
+export class OpenApiImportError extends Schema.TaggedError<
+  OpenApiImportError,
+  { readonly brand: unique symbol }
+>()("OpenApiImportError", { message: Schema.String }) {}
 
 export const decodeOpenApi = Schema.decodeUnknownEffect(
   Schema.fromJsonString(OpenApiDocument),

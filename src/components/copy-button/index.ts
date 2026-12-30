@@ -80,7 +80,7 @@ export class WriteClipboard extends Command.Service<WriteClipboard>()(
 
 export const ResetClipboardFeedback = Command.make(
   "copy-button/ResetFeedback",
-  { args: { delay: Schema.Number }, mode: "switch" },
+  { args: { delay: Schema.Finite }, mode: "switch" },
   ({ delay }) =>
     Effect.sleep(Math.max(0, delay)).pipe(Effect.as(CopyButtonMessage.Reset())),
 );

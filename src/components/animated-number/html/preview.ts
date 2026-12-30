@@ -11,7 +11,7 @@ const Message = UiSchema.TaggedEnum({ Increased: {}, Reset: {} });
 
 export const Preview = Html.component({
   name: "AnimatedNumberPreview",
-  model: Schema.Number,
+  model: Schema.Finite,
   message: Message,
 }).make({
   init: () => initialValue,

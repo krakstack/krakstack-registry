@@ -5,7 +5,7 @@ import { SqlClient, Statement } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import type { SqlDialect } from "./sql/index.js";
 import { sqlNames } from "./testing";
-import { host } from "./test-host";
+import { host, testRuntime } from "./test-host";
 export { host };
 
 export const unsupportedClient = (dialect: "mssql" | "clickhouse") =>
@@ -54,7 +54,7 @@ const makeDatabases = (names?: typeof sqlNames) => {
     },
     pg: {
       name: "PostgreSQL",
-      url: process.env.TEST_DATABASE_URL,
+      url: testRuntime.TEST_DATABASE_URL,
       layer: PgClient.layerConfig({
         ...transforms,
         transformJson: Config.succeed(false),
@@ -63,7 +63,7 @@ const makeDatabases = (names?: typeof sqlNames) => {
     },
     mysql: {
       name: "MySQL",
-      url: process.env.TEST_MYSQL_URL,
+      url: testRuntime.TEST_MYSQL_URL,
       layer: MysqlClient.layerConfig({
         ...transforms,
         url: Config.Redacted("TEST_MYSQL_URL"),
@@ -82,7 +82,7 @@ const makeDatabases = (names?: typeof sqlNames) => {
       layer: Database;
     } => {
       const enabled = dialect === "sqlite" || Boolean(url);
-      if (!enabled && process.env.SERVICES_REQUIRE_DATABASES === "1")
+      if (!enabled && testRuntime.SERVICES_REQUIRE_DATABASES === "1")
         throw new Error(
           `Missing ${name} fixture: set TEST_DATABASE_URL and TEST_MYSQL_URL for the service matrix`,
         );

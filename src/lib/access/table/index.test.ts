@@ -58,7 +58,7 @@ it("accepts a resource definition directly without loading role assignments", ()
   });
   expect(accessTable({ access, labels }).tables[0]?.rows[0]?.actionLabel).toBe("View roster");
   expect(access.actions).toEqual(["learner:read", "enrollment:extend"]);
-  const decoded = Schema.decodeUnknownSync(AccessTablePropsSchema)({ access });
+  const decoded = Schema.decodeSync(AccessTablePropsSchema)({ access });
   for (const props of [{ access }, decoded]) {
     const { tables } = accessTable(props);
     expect(tables).toHaveLength(1);

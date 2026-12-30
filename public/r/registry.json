@@ -134,7 +134,7 @@
       "description": "A Tiptap editor using native Tiptap JSON, standard headings and lists, safe links, mention variables and undo/redo. No KrakStack document format.",
       "meta": {
         "createdAt": "2026-11-16",
-        "updatedAt": "2026-12-22",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Rich Text Editor",
           "fr": "Éditeur de texte enrichi"
@@ -213,7 +213,7 @@
       "description": "A Tiptap editor using native Tiptap JSON, standard headings and lists, safe links, mention variables and undo/redo. No KrakStack document format.",
       "meta": {
         "createdAt": "2026-11-16",
-        "updatedAt": "2026-12-22",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Rich Text Editor",
           "fr": "Éditeur de texte enrichi"
@@ -292,7 +292,7 @@
       "description": "Native Tiptap editing with formatting, safe links, variables and undo/redo for Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-22",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/input",
@@ -346,7 +346,7 @@
       "description": "Deprecated rich editing surface with a controlled Markdown value. Use Rich Text Editor for new integrations.",
       "meta": {
         "createdAt": "2026-12-18",
-        "updatedAt": "2026-12-22",
+        "updatedAt": "2026-12-30",
         "deprecated": true,
         "replacedBy": "rich-text-editor",
         "title": {
@@ -428,7 +428,7 @@
       "description": "Deprecated rich editing surface with a controlled Markdown value. Use Rich Text Editor for new integrations.",
       "meta": {
         "createdAt": "2026-12-18",
-        "updatedAt": "2026-12-22",
+        "updatedAt": "2026-12-30",
         "deprecated": true,
         "replacedBy": "rich-text-editor",
         "title": {
@@ -510,7 +510,7 @@
       "description": "Deprecated rich editing surface with a controlled Markdown value. Use Rich Text Editor for new integrations.",
       "meta": {
         "createdAt": "2026-12-18",
-        "updatedAt": "2026-12-22",
+        "updatedAt": "2026-12-30",
         "deprecated": true,
         "replacedBy": "rich-text-editor",
         "externalRegistryDependencies": [
@@ -810,7 +810,7 @@
       "docs": "Install `@effectcn/tabs` at `@/components/effectcn/tabs` for the design and preview tabs.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-22",
+        "updatedAt": "2026-12-30",
         "deprecated": true,
         "replacedBy": "email-composer",
         "externalRegistryDependencies": [
@@ -1084,7 +1084,7 @@
       "description": "A localized time-only input with optional second and millisecond precision, scrolling columns, AM/PM and 24-hour display, bounds and configurable minute steps.",
       "meta": {
         "createdAt": "2026-11-11",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Time Input",
           "fr": "Champ d’heure"
@@ -1139,7 +1139,7 @@
       "description": "A localized time-only input with optional second and millisecond precision, scrolling columns, AM/PM and 24-hour display, bounds and configurable minute steps.",
       "meta": {
         "createdAt": "2026-11-11",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Time Input",
           "fr": "Champ d’heure"
@@ -1194,7 +1194,7 @@
       "description": "Localized wall-clock time editing with bounds and minute, second, or millisecond precision.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/input",
@@ -1990,7 +1990,7 @@
       "description": "Crop, zoom, position and rotate images with accessible controls and bounded PNG export.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Image Crop Editor",
           "fr": "Éditeur de recadrage"
@@ -2044,7 +2044,7 @@
       "description": "Crop, zoom, position and rotate images with accessible controls and bounded PNG export.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Image Crop Editor",
           "fr": "Éditeur de recadrage"
@@ -2098,7 +2098,7 @@
       "description": "Crop, zoom, position and rotate images with keyboard-accessible controls and PNG export.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": ["@effectcn/button"]
       },
       "files": [
@@ -2301,7 +2301,7 @@
       "description": "An explicit async action with pending, success, safe failure feedback and duplicate-click protection.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Async Action Button",
           "fr": "Bouton d’action asynchrone"
@@ -2362,7 +2362,7 @@
       "description": "An explicit async action with pending, success, safe failure feedback and duplicate-click protection.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Async Action Button",
           "fr": "Bouton d’action asynchrone"
@@ -2423,7 +2423,7 @@
       "description": "Run a host-owned async action with accessible feedback in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": ["@effectcn/button"]
       },
       "docs": "Provide the host action with RunAsyncAction.layerFromEffect or RunAsyncAction.layerFromAction. See /docs/async-action-button and select Effect UI · HTML.",
@@ -2769,7 +2769,7 @@
       "description": "Inline text editing with explicit save/cancel, keyboard support, focus restoration and preserved failed drafts.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Editable Text",
           "fr": "Texte modifiable"
@@ -2830,7 +2830,7 @@
       "description": "Inline text editing with explicit save/cancel, keyboard support, focus restoration and preserved failed drafts.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Editable Text",
           "fr": "Texte modifiable"
@@ -2891,7 +2891,7 @@
       "description": "Inline text editing with explicit save/cancel, keyboard support, focus restoration and preserved failed drafts.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": ["@effectcn/button", "@effectcn/input"]
       },
       "docs": "See /docs/editable-text and select Effect UI · HTML for examples and installation.",
@@ -2963,7 +2963,7 @@
       "description": "SSR-safe enter/exit motion that makes exiting content inert and respects reduced-motion preferences.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Presence Transition",
           "fr": "Transition de présence"
@@ -3018,7 +3018,7 @@
       "description": "SSR-safe enter/exit motion that makes exiting content inert and respects reduced-motion preferences.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Presence Transition",
           "fr": "Transition de présence"
@@ -3073,7 +3073,7 @@
       "description": "Animate a controlled content slot as it enters and leaves. Exiting content becomes inert immediately.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14"
+        "updatedAt": "2026-12-30"
       },
       "docs": "## Overview\n\nAnimate a controlled content slot as it enters and leaves. Exiting content becomes inert immediately. See /docs/presence-transition.",
       "registryDependencies": [],
@@ -3103,7 +3103,7 @@
       "description": "Content-driven height transitions using ResizeObserver with SSR and reduced-motion fallbacks.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Auto Height",
           "fr": "Hauteur animée"
@@ -3148,7 +3148,7 @@
       "description": "Content-driven height transitions using ResizeObserver with SSR and reduced-motion fallbacks.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Auto Height",
           "fr": "Hauteur animée"
@@ -3193,7 +3193,7 @@
       "description": "Animate measured content height. Provide markup in the content slot; browsers without ResizeObserver stay auto-sized.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14"
+        "updatedAt": "2026-12-30"
       },
       "docs": "## Overview\n\nAnimate measured content height. Provide markup in the content slot; browsers without ResizeObserver stay auto-sized. See /docs/auto-height.",
       "registryDependencies": [],
@@ -3223,7 +3223,7 @@
       "description": "A keyed semantic list with insertion, removal, controlled drag reordering and keyboard-accessible handles.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Animated List",
           "fr": "Liste animée"
@@ -3286,7 +3286,7 @@
       "description": "A keyed semantic list with insertion, removal, controlled drag reordering and keyboard-accessible handles.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Animated List",
           "fr": "Liste animée"
@@ -3349,7 +3349,7 @@
       "description": "Animate keyed rows with controlled pointer and keyboard reordering. Pass stable keys and render each row by descriptor; onReorder returns a host message.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20"
+        "updatedAt": "2026-12-30"
       },
       "docs": "## Overview\n\nAnimate keyed rows with controlled pointer and keyboard reordering. Pass stable keys and render each row by descriptor; onReorder returns a host message. See /docs/animated-list.",
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -3389,7 +3389,7 @@
       "description": "Localized numeric transitions with SSR target values and stable assistive-technology output.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Animated Number",
           "fr": "Nombre animé"
@@ -3444,7 +3444,7 @@
       "description": "Localized numeric transitions with SSR target values and stable assistive-technology output.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Animated Number",
           "fr": "Nombre animé"
@@ -3499,7 +3499,7 @@
       "description": "Animate formatted numeric targets, honoring reduced motion while exposing a stable target to assistive technology.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14"
+        "updatedAt": "2026-12-30"
       },
       "docs": "## Overview\n\nAnimate formatted numeric targets, honoring reduced motion while exposing a stable target to assistive technology. See /docs/animated-number.",
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -3631,7 +3631,7 @@
       "description": "Localized application navigation for Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": ["@effectcn/menu"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -3671,7 +3671,7 @@
       "description": "A read-only value with accessible clipboard actions, optional secret masking and auto-hide.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Copy Value",
           "fr": "Valeur à copier"
@@ -3720,7 +3720,7 @@
       "description": "A read-only value with accessible clipboard actions, optional secret masking and auto-hide.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Copy Value",
           "fr": "Valeur à copier"
@@ -3769,7 +3769,7 @@
       "description": "Display and copy a read-only value, with optional masking, in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": ["@effectcn/button", "@effectcn/input"]
       },
       "registryDependencies": ["@krak-stack/copy-button-html"],
@@ -4196,7 +4196,7 @@
       "description": "Controlled single- or multiple-selection cards backed by native form inputs, with icons, descriptions and group errors.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Choice Cards",
           "fr": "Cartes de choix"
@@ -4245,7 +4245,7 @@
       "description": "Controlled single- or multiple-selection cards backed by native form inputs, with icons, descriptions and group errors.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Choice Cards",
           "fr": "Cartes de choix"
@@ -4294,7 +4294,7 @@
       "description": "Controlled single- or multiple-selection cards backed by native form inputs, with icons, descriptions and group errors.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20"
+        "updatedAt": "2026-12-30"
       },
       "docs": "See /docs/choice-cards and select Effect UI · HTML for examples and installation.",
       "files": [
@@ -4333,7 +4333,7 @@
       "description": "A controlled attachment showing upload progress, processing, failure, cancellation and state-appropriate retry actions.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Upload Attachment",
           "fr": "Pièce jointe en téléversement"
@@ -4384,7 +4384,7 @@
       "description": "A controlled attachment showing upload progress, processing, failure, cancellation and state-appropriate retry actions.",
       "meta": {
         "createdAt": "2026-11-10",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Upload Attachment",
           "fr": "Pièce jointe en téléversement"
@@ -4435,7 +4435,7 @@
       "description": "Controlled upload status, progress, cancellation, and retry.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": ["@effectcn/button"]
       },
       "files": [
@@ -4575,7 +4575,7 @@
       "description": "Controlled progress navigation and optional animated step content.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20"
+        "updatedAt": "2026-12-30"
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
       "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
@@ -5026,7 +5026,7 @@
       "description": "A searchable command dialog with grouped results and keyboard shortcuts.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/combobox",
@@ -5302,7 +5302,7 @@
       "title": "Copy Button",
       "description": "An accessible clipboard copy button with success and failure announcements for screen readers.",
       "meta": {
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Copy Button",
           "fr": "Bouton de copie"
@@ -5357,7 +5357,7 @@
       "title": "Copy Button",
       "description": "An accessible clipboard copy button with success and failure announcements for screen readers.",
       "meta": {
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Copy Button",
           "fr": "Bouton de copie"
@@ -5413,7 +5413,7 @@
       "description": "Copy text with accessible clipboard feedback in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": ["@effectcn/button"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -5727,7 +5727,7 @@
       "description": "Controlled inline and dialog Google Maps location picker with keyboard search, scoped map resources, and host-owned saving.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/combobox",
@@ -5913,7 +5913,7 @@
       "description": "An Iconify-backed icon picker with virtualized search, live preview, and localized empty states.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/combobox"
@@ -6094,7 +6094,7 @@
       "title": "Data Table",
       "description": "A shared Effect UI table model with opt-in pagination, grouping, automatic row virtualization, selection, gallery view, and row reordering.",
       "meta": {
-        "updatedAt": "2026-12-29",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Data Table",
           "fr": "Tableau de données"
@@ -6124,6 +6124,16 @@
       },
       "docs": "## Overview\n\n`DataTable` is a typed React table with search, sorting, pagination, selection, actions, grouping, gallery view, export, column sizing, and row reordering.\n\nSet the active locale once with `KrakstackProvider`; pass `locale` directly only when a component needs an override. Message overrides are keyed by arbitrary locale strings, so additional languages can be supplied with `messages={{ es: { ... } }}`. Exact locale keys such as `es-MX` take precedence over base keys such as `es`; English is the final fallback.\n\nIts public state is `QueryType`, so decoded TanStack Router search state can be shared directly with the table and an Effect Atom request. React and HTML share the Effect UI model and persist column visibility, sizing, grouping, and view preferences in browser storage.\n\n## Detailed example\n\n```tsx\n<DataTable\n  columnDefs={columns}\n  features={{\n    search: true,\n    pagination: { mode: \"client\" },\n    selection: { onSelectionChange: setSelectedAssets },\n  }}\n  getRowId={(asset) => asset.id}\n  rowData={assets}\n/>\n```\n\nUse `field` for a row property, or combine `colId` with `valueGetter` for a derived value. `cellRenderer` replaces the built-in cell UI. Supply stable row IDs when using selection, grouping, or reordering.\n\n## Types\n\nColumns without `type` render their value as text. Built-in column types add formatting, sorting, search, export, and editing behavior:\n\n- `number` — localized decimal, percentage, or currency formatting. Values are left-aligned and sorted numerically.\n- `boolean` — a checkbox cell. Add `onChange` for controlled editing; otherwise it remains read-only.\n- `date` — localized calendar dates, including `YYYY-MM-DD` values that should not shift across timezones.\n- `dateTime` — localized instants from `Date`, epoch milliseconds, or ISO timestamps with an explicit timezone.\n- `reference` — a combined label, secondary text, and optional image for one related entity.\n- `list` — labels or avatar-style icons for collections and editable relationships.\n\nInvalid or missing typed values use `emptyLabel`. Number, boolean, and date types support null ordering and raw or formatted export. `valueFormatter`, `cellRenderer`, and `comparator` override built-in behavior.\n\nList columns use `display: \"list\"` for comma-separated labels or `display: \"icon\"` for images, custom icons, or initials. `visibleCount` controls the passive `+N` summary. Overflow and item actions open from the full-cell chevron menu.\n\nProvide `getOptions`, `manageLabel`, and `onAdd` and/or `onRemove` to make a list editable. “Add item…” opens a searchable submenu; Remove appears under each selected item. Both operations keep the shared menu open. The caller owns persistence and row-data reconciliation.\n\n### Column Example\n\n```tsx\nconst columns = [\n  {\n    field: \"name\",\n    headerName: labels.name,\n    width: 240,\n  },\n  {\n    field: \"amount\",\n    headerName: labels.amount,\n    type: \"number\",\n    typeOptions: { style: \"currency\", currency: \"CAD\" },\n  },\n  {\n    field: \"enabled\",\n    headerName: labels.enabled,\n    type: \"boolean\",\n    typeOptions: {\n      getAriaLabel: (row) => labels.toggleEnabled(row.name),\n      onChange: ({ value, row }) => updateEnabled(row.id, value),\n    },\n  },\n  {\n    field: \"createdAt\",\n    headerName: labels.createdAt,\n    type: \"dateTime\",\n    typeOptions: { timeZone: \"America/Toronto\" },\n  },\n  {\n    field: \"members\",\n    headerName: labels.members,\n    type: \"list\",\n    typeOptions: {\n      display: \"list\",\n      emptyLabel: labels.noMembers,\n      manageLabel: labels.manageMembers,\n      getItems: (row) => row.members,\n      getOptions: () => availableMembers,\n      onAdd: ({ value, row }) => addMember(row.id, value),\n      onRemove: ({ value, row }) => removeMember(row.id, value),\n    },\n  },\n] satisfies DataTableColDef<Organization>[];\n```\n\n### Logical Fields in a Combined Column\n\nDefine `fields` when one visual column contains multiple independently sortable or exportable values. This works with any column type; it does not add visual columns or change the cell renderer.\n\n```tsx\n{\n  colId: \"learner\",\n  headerName: labels.learner,\n  type: \"reference\",\n  typeOptions: {\n    getItem: (row) => ({\n      label: row.name || row.email,\n      description: row.name ? row.email : undefined,\n    }),\n  },\n  fields: [\n    { id: \"name\", headerName: labels.name, valueGetter: ({ data }) => data.name ?? \"\" },\n    { id: \"email\", headerName: labels.email, valueGetter: ({ data }) => data.email },\n  ],\n}\n```\n\nThe column header offers Name and Email submenus; the toolbar sort menu identifies both by their parent column. URL sort state uses stable namespaced IDs such as `{ id: \"learner.email\", direction: \"asc\" }`. CSV exports separate labeled fields, while JSON uses `learner.name` and `learner.email` keys. Field IDs must be nonempty and unique across the table after namespacing.\n\nFields share their getters, optional `type`/`typeOptions`, and custom `comparator` across search, sort, and export. Search uses the logical field values instead of the combined display value. Set a field's `searchable`, `sortable`, or `export` option to false to opt out of that operation. Parent `searchable: false` or `sortable: false` disables the operation for all its fields. Hiding the parent column excludes all its fields from export. Server-side sorting must recognize the namespaced IDs in the application's API.\n\n### Actions Example\n\n```tsx\nconst rowActions = [\n  {\n    name: labels.edit,\n    icon: <Pencil />,\n    onClick: (row) => openEditor(row.id),\n  },\n  {\n    name: labels.archive,\n    icon: <Archive />,\n    variant: \"destructive\",\n    visible: (row) => row.status !== \"archived\",\n    onClick: (row) => archive(row.id),\n  },\n] satisfies DataTableRowAction<Asset>[];\n\n<DataTable\n  columnDefs={columns}\n  features={{ rowActions: { items: rowActions } }}\n  getRowId={(row) => row.id}\n  rowData={assets}\n/>\n```\n\nList `itemActions` use the same action shape and receive `{ item, row }`. Table-level row actions remain in the sticky actions column. Confirm destructive or sensitive operations in the action handler.\n\n## State\n\nPass decoded `QueryStandard` route search to `state`, then navigate with `onStateChange`. Use `initialState` when route search only supplies mount-time defaults.\n\n```tsx\n<DataTable\n  columnDefs={columns}\n  rowData={rows}\n  state={Route.useSearch()}\n  onStateChange={(next) =>\n    void navigate({ replace: true, search: next })\n  }\n/>\n```\n\nClient pagination processes `rowData` locally. Server pagination requires `rowCount`; fetching and page reconciliation remain caller-owned.\n\n## Export\n\nEnable built-in CSV and JSON downloads with `features={{ export: { baseName: \"assets\" } }}`. By default, both formats export all filtered rows already supplied in `rowData`, in the current sort order, across client-side pages. Use `scope: \"currentPage\"` to export only the current page. Explicit `scope: \"filteredRows\"` remains supported but is no longer necessary. Both formats export visible columns, expand logical fields, and respect typed column export formatting. No additional server pages are fetched.\n\n### App-Provided Export Actions\n\nUse optional `actions` for full-result server exports or other application-owned formats. Each action has a stable `id`, localized `label`, optional `icon` and `disabled`, and an `onExport: () => void | Promise<void>` callback. Return the promise so the table can show busy state and prevent overlapping exports. No requests are made automatically.\n\n```tsx\n<DataTable\n  columnDefs={columns}\n  rowData={page.data}\n  features={{\n    pagination: { mode: \"server\", rowCount: page.meta.total },\n    export: {\n      baseName: \"assets\",\n      builtIn: false,\n      actions: [{\n        id: \"all-filtered-csv\",\n        label: labels.exportAllFiltered,\n        onExport: () => exportAllMatching(search),\n      }],\n      onError: (error, action) => reportExportError(error, action.id),\n    },\n  }}\n/>\n```\n\n`exportAllMatching` and `reportExportError` are app-owned functions in this example. The app supplies its current filters and sorting, enforces server authorization, selects permitted fields, applies result limits, and downloads the response. The shared component does not infer API endpoints, fetch pages, or broaden data access.\n\n`builtIn` defaults to true, adding actions alongside CSV/JSON. Set it false to offer only app actions. Enabled app actions remain available even when the current page is empty. While an action runs, the export menu is disabled and marked `aria-busy`. Rejections and synchronous failures show a generic English/French alert, invoke optional `onError(error, action)`, and allow retry. Override the alert with locale-keyed `messages.exportFailed`. Custom errors are not displayed verbatim. Export progress and errors are transient and are not saved to local storage.\n\nFor non-table views, `downloadCsv(headers, rows, fileName)` and `downloadJson(data, fileName)` remain available.\n\n## Interaction Notes\n\n- Selection and row operations should use stable IDs.\n- Grouping, gallery view, and reordering share the same row model.\n- Move up and Move down actions provide keyboard-accessible reordering.\n- Application-provided labels remain caller-owned; built-in labels can be selected with `locale` and extended through locale-keyed `messages`.",
       "files": [
+        {
+          "path": "src/lib/lucide-effect/schema.ts",
+          "type": "registry:lib",
+          "target": "lib/lucide-effect/schema.ts"
+        },
+        {
+          "path": "src/lib/lucide-effect/index.ts",
+          "type": "registry:lib",
+          "target": "lib/lucide-effect.ts"
+        },
         {
           "path": "src/lib/effect-ui-adapter/react.ts",
           "type": "registry:lib",
@@ -6172,6 +6182,7 @@
       "dependencies": [
         "@tanstack/react-virtual",
         "effect@^4.2.0",
+        "lucide@^1.83.0",
         "lucide-react",
         "react"
       ]
@@ -6182,7 +6193,7 @@
       "title": "Data Table",
       "description": "A shared Effect UI table model with opt-in pagination, grouping, automatic row virtualization, selection, gallery view, and row reordering.",
       "meta": {
-        "updatedAt": "2026-12-29",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Data Table",
           "fr": "Tableau de données"
@@ -6212,6 +6223,16 @@
       },
       "docs": "## Overview\n\n`DataTable` is a typed React table with search, sorting, pagination, selection, actions, grouping, gallery view, export, column sizing, and row reordering.\n\nSet the active locale once with `KrakstackProvider`; pass `locale` directly only when a component needs an override. Message overrides are keyed by arbitrary locale strings, so additional languages can be supplied with `messages={{ es: { ... } }}`. Exact locale keys such as `es-MX` take precedence over base keys such as `es`; English is the final fallback.\n\nIts public state is `QueryType`, so decoded TanStack Router search state can be shared directly with the table and an Effect Atom request. React and HTML share the Effect UI model and persist column visibility, sizing, grouping, and view preferences in browser storage.\n\n## Detailed example\n\n```tsx\n<DataTable\n  columnDefs={columns}\n  features={{\n    search: true,\n    pagination: { mode: \"client\" },\n    selection: { onSelectionChange: setSelectedAssets },\n  }}\n  getRowId={(asset) => asset.id}\n  rowData={assets}\n/>\n```\n\nUse `field` for a row property, or combine `colId` with `valueGetter` for a derived value. `cellRenderer` replaces the built-in cell UI. Supply stable row IDs when using selection, grouping, or reordering.\n\n## Types\n\nColumns without `type` render their value as text. Built-in column types add formatting, sorting, search, export, and editing behavior:\n\n- `number` — localized decimal, percentage, or currency formatting. Values are left-aligned and sorted numerically.\n- `boolean` — a checkbox cell. Add `onChange` for controlled editing; otherwise it remains read-only.\n- `date` — localized calendar dates, including `YYYY-MM-DD` values that should not shift across timezones.\n- `dateTime` — localized instants from `Date`, epoch milliseconds, or ISO timestamps with an explicit timezone.\n- `reference` — a combined label, secondary text, and optional image for one related entity.\n- `list` — labels or avatar-style icons for collections and editable relationships.\n\nInvalid or missing typed values use `emptyLabel`. Number, boolean, and date types support null ordering and raw or formatted export. `valueFormatter`, `cellRenderer`, and `comparator` override built-in behavior.\n\nList columns use `display: \"list\"` for comma-separated labels or `display: \"icon\"` for images, custom icons, or initials. `visibleCount` controls the passive `+N` summary. Overflow and item actions open from the full-cell chevron menu.\n\nProvide `getOptions`, `manageLabel`, and `onAdd` and/or `onRemove` to make a list editable. “Add item…” opens a searchable submenu; Remove appears under each selected item. Both operations keep the shared menu open. The caller owns persistence and row-data reconciliation.\n\n### Column Example\n\n```tsx\nconst columns = [\n  {\n    field: \"name\",\n    headerName: labels.name,\n    width: 240,\n  },\n  {\n    field: \"amount\",\n    headerName: labels.amount,\n    type: \"number\",\n    typeOptions: { style: \"currency\", currency: \"CAD\" },\n  },\n  {\n    field: \"enabled\",\n    headerName: labels.enabled,\n    type: \"boolean\",\n    typeOptions: {\n      getAriaLabel: (row) => labels.toggleEnabled(row.name),\n      onChange: ({ value, row }) => updateEnabled(row.id, value),\n    },\n  },\n  {\n    field: \"createdAt\",\n    headerName: labels.createdAt,\n    type: \"dateTime\",\n    typeOptions: { timeZone: \"America/Toronto\" },\n  },\n  {\n    field: \"members\",\n    headerName: labels.members,\n    type: \"list\",\n    typeOptions: {\n      display: \"list\",\n      emptyLabel: labels.noMembers,\n      manageLabel: labels.manageMembers,\n      getItems: (row) => row.members,\n      getOptions: () => availableMembers,\n      onAdd: ({ value, row }) => addMember(row.id, value),\n      onRemove: ({ value, row }) => removeMember(row.id, value),\n    },\n  },\n] satisfies DataTableColDef<Organization>[];\n```\n\n### Logical Fields in a Combined Column\n\nDefine `fields` when one visual column contains multiple independently sortable or exportable values. This works with any column type; it does not add visual columns or change the cell renderer.\n\n```tsx\n{\n  colId: \"learner\",\n  headerName: labels.learner,\n  type: \"reference\",\n  typeOptions: {\n    getItem: (row) => ({\n      label: row.name || row.email,\n      description: row.name ? row.email : undefined,\n    }),\n  },\n  fields: [\n    { id: \"name\", headerName: labels.name, valueGetter: ({ data }) => data.name ?? \"\" },\n    { id: \"email\", headerName: labels.email, valueGetter: ({ data }) => data.email },\n  ],\n}\n```\n\nThe column header offers Name and Email submenus; the toolbar sort menu identifies both by their parent column. URL sort state uses stable namespaced IDs such as `{ id: \"learner.email\", direction: \"asc\" }`. CSV exports separate labeled fields, while JSON uses `learner.name` and `learner.email` keys. Field IDs must be nonempty and unique across the table after namespacing.\n\nFields share their getters, optional `type`/`typeOptions`, and custom `comparator` across search, sort, and export. Search uses the logical field values instead of the combined display value. Set a field's `searchable`, `sortable`, or `export` option to false to opt out of that operation. Parent `searchable: false` or `sortable: false` disables the operation for all its fields. Hiding the parent column excludes all its fields from export. Server-side sorting must recognize the namespaced IDs in the application's API.\n\n### Actions Example\n\n```tsx\nconst rowActions = [\n  {\n    name: labels.edit,\n    icon: <Pencil />,\n    onClick: (row) => openEditor(row.id),\n  },\n  {\n    name: labels.archive,\n    icon: <Archive />,\n    variant: \"destructive\",\n    visible: (row) => row.status !== \"archived\",\n    onClick: (row) => archive(row.id),\n  },\n] satisfies DataTableRowAction<Asset>[];\n\n<DataTable\n  columnDefs={columns}\n  features={{ rowActions: { items: rowActions } }}\n  getRowId={(row) => row.id}\n  rowData={assets}\n/>\n```\n\nList `itemActions` use the same action shape and receive `{ item, row }`. Table-level row actions remain in the sticky actions column. Confirm destructive or sensitive operations in the action handler.\n\n## State\n\nPass decoded `QueryStandard` route search to `state`, then navigate with `onStateChange`. Use `initialState` when route search only supplies mount-time defaults.\n\n```tsx\n<DataTable\n  columnDefs={columns}\n  rowData={rows}\n  state={Route.useSearch()}\n  onStateChange={(next) =>\n    void navigate({ replace: true, search: next })\n  }\n/>\n```\n\nClient pagination processes `rowData` locally. Server pagination requires `rowCount`; fetching and page reconciliation remain caller-owned.\n\n## Export\n\nEnable built-in CSV and JSON downloads with `features={{ export: { baseName: \"assets\" } }}`. By default, both formats export all filtered rows already supplied in `rowData`, in the current sort order, across client-side pages. Use `scope: \"currentPage\"` to export only the current page. Explicit `scope: \"filteredRows\"` remains supported but is no longer necessary. Both formats export visible columns, expand logical fields, and respect typed column export formatting. No additional server pages are fetched.\n\n### App-Provided Export Actions\n\nUse optional `actions` for full-result server exports or other application-owned formats. Each action has a stable `id`, localized `label`, optional `icon` and `disabled`, and an `onExport: () => void | Promise<void>` callback. Return the promise so the table can show busy state and prevent overlapping exports. No requests are made automatically.\n\n```tsx\n<DataTable\n  columnDefs={columns}\n  rowData={page.data}\n  features={{\n    pagination: { mode: \"server\", rowCount: page.meta.total },\n    export: {\n      baseName: \"assets\",\n      builtIn: false,\n      actions: [{\n        id: \"all-filtered-csv\",\n        label: labels.exportAllFiltered,\n        onExport: () => exportAllMatching(search),\n      }],\n      onError: (error, action) => reportExportError(error, action.id),\n    },\n  }}\n/>\n```\n\n`exportAllMatching` and `reportExportError` are app-owned functions in this example. The app supplies its current filters and sorting, enforces server authorization, selects permitted fields, applies result limits, and downloads the response. The shared component does not infer API endpoints, fetch pages, or broaden data access.\n\n`builtIn` defaults to true, adding actions alongside CSV/JSON. Set it false to offer only app actions. Enabled app actions remain available even when the current page is empty. While an action runs, the export menu is disabled and marked `aria-busy`. Rejections and synchronous failures show a generic English/French alert, invoke optional `onError(error, action)`, and allow retry. Override the alert with locale-keyed `messages.exportFailed`. Custom errors are not displayed verbatim. Export progress and errors are transient and are not saved to local storage.\n\nFor non-table views, `downloadCsv(headers, rows, fileName)` and `downloadJson(data, fileName)` remain available.\n\n## Interaction Notes\n\n- Selection and row operations should use stable IDs.\n- Grouping, gallery view, and reordering share the same row model.\n- Move up and Move down actions provide keyboard-accessible reordering.\n- Application-provided labels remain caller-owned; built-in labels can be selected with `locale` and extended through locale-keyed `messages`.",
       "files": [
+        {
+          "path": "src/lib/lucide-effect/schema.ts",
+          "type": "registry:lib",
+          "target": "lib/lucide-effect/schema.ts"
+        },
+        {
+          "path": "src/lib/lucide-effect/index.ts",
+          "type": "registry:lib",
+          "target": "lib/lucide-effect.ts"
+        },
         {
           "path": "src/lib/effect-ui-adapter/react.ts",
           "type": "registry:lib",
@@ -6260,6 +6281,7 @@
       "dependencies": [
         "@tanstack/react-virtual",
         "effect@^4.2.0",
+        "lucide@^1.83.0",
         "lucide-react",
         "react"
       ]
@@ -6292,6 +6314,11 @@
       ],
       "dependencies": ["effect@^4.2.0"],
       "files": [
+        {
+          "path": "src/lib/lucide-effect/schema.ts",
+          "type": "registry:lib",
+          "target": "lib/lucide-effect/schema.ts"
+        },
         {
           "path": "src/components/data-table/html/index.ts",
           "type": "registry:component",
@@ -6447,7 +6474,7 @@
       "description": "A controlled filter menu and inline toolbar for lists, galleries, and tables.",
       "meta": {
         "createdAt": "2026-12-19",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/button-group",
@@ -6574,7 +6601,7 @@
       "description": "A controlled menu for layout, sort order, grouping, and visible fields.",
       "meta": {
         "createdAt": "2026-12-19",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": ["@effectcn/menu", "@effectcn/menubar"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -6609,7 +6636,7 @@
       "description": "Download data as CSV, JSON, PDF, or XLSX.",
       "meta": {
         "createdAt": "2026-12-19",
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Export",
           "fr": "Exportation"
@@ -6659,7 +6686,7 @@
       "description": "Download data as CSV, JSON, PDF, or XLSX.",
       "meta": {
         "createdAt": "2026-12-19",
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Export",
           "fr": "Exportation"
@@ -6709,7 +6736,7 @@
       "description": "Download data as CSV, JSON, PDF, or XLSX.",
       "meta": {
         "createdAt": "2026-12-19",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": ["@effectcn/menu"]
       },
       "registryDependencies": ["@krak-stack/krakstack-provider-html"],
@@ -6753,7 +6780,7 @@
       "title": "File Input",
       "description": "An accessible controlled file picker with drag-and-drop, removable attachments, and image previews.",
       "meta": {
-        "updatedAt": "2026-12-28",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "File Input",
           "fr": "Champ de sélection de fichiers"
@@ -6803,7 +6830,7 @@
       "title": "File Input",
       "description": "An accessible controlled file picker with drag-and-drop, removable attachments, and image previews.",
       "meta": {
-        "updatedAt": "2026-12-28",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "File Input",
           "fr": "Champ de sélection de fichiers"
@@ -6854,7 +6881,7 @@
       "description": "Controlled file selection with drag-and-drop, file metadata and image previews.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-28",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/file-drop"
@@ -6902,7 +6929,7 @@
       "description": "Drop or choose a local file, or select an existing asset. Display the selection as an attachment.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-28",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "attachment",
           "button",
@@ -6989,7 +7016,7 @@
       "description": "Drop or choose a local file, or select an existing asset. Display the selection as an attachment.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-28",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "attachment",
           "button",
@@ -7234,7 +7261,7 @@
       "description": "Choose existing assets or review and upload files in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-28",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/combobox",
@@ -9106,7 +9133,7 @@
       "description": "Localized Markdown documentation with navigation and search.",
       "type": "registry:component",
       "meta": {
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "layerDependencies": ["file-system"],
         "title": {
           "en": "Docs",
@@ -9235,7 +9262,7 @@
       "description": "Localized Markdown documentation with navigation and search.",
       "type": "registry:component",
       "meta": {
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "layerDependencies": ["file-system"],
         "title": {
           "en": "Docs",
@@ -9513,7 +9540,7 @@
       "description": "Localized Markdown documentation with navigation and search.",
       "type": "registry:component",
       "meta": {
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2026-12-30",
         "createdAt": "2026-12-03",
         "layerDependencies": ["file-system"],
         "externalRegistryDependencies": [
@@ -10110,7 +10137,7 @@
       "description": "Inspect delivery status, retries and JSON payloads.",
       "meta": {
         "createdAt": "2026-12-03",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Webhook Delivery Table",
           "fr": "Tableau des livraisons de webhooks"
@@ -10180,7 +10207,7 @@
       "description": "Inspect delivery status, retries and JSON payloads.",
       "meta": {
         "createdAt": "2026-12-03",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Webhook Delivery Table",
           "fr": "Tableau des livraisons de webhooks"
@@ -10250,7 +10277,7 @@
       "description": "Inspect delivery status, retries and JSON payloads in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-03",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/button-group",
@@ -11270,21 +11297,21 @@
       "name": "agents",
       "type": "registry:lib",
       "title": "AGENTS.md",
-      "description": "Project configuration and coding guidelines for AI agents, covering i18n, service patterns, Effect schemas, HTTP API groups, optimistic atoms, and lint/typecheck commands.",
+      "description": "Reusable coding guidelines for AI agents covering localization, Effect services, schemas, APIs, React, Effect UI HTML, and testing.",
       "meta": {
-        "updatedAt": "2026-12-28",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "AGENTS.md",
           "fr": "AGENTS.md"
         },
         "description": {
-          "en": "Project configuration and coding guidelines for AI agents, covering i18n, service patterns, Effect schemas, HTTP API groups, optimistic atoms, and lint/typecheck commands.",
-          "fr": "Configuration et consignes pour les agents IA, notamment la traduction, les services, les schémas Effect, les groupes d’API HTTP, les atomes optimistes et les commandes de validation."
+          "en": "Reusable coding guidelines for AI agents covering localization, Effect services, schemas, APIs, React, Effect UI HTML, and testing.",
+          "fr": "Consignes réutilisables pour les agents IA couvrant la traduction, les services Effect, les schémas, les API, React, Effect UI HTML et les tests."
         },
         "section": "configuration",
         "order": 91
       },
-      "docs": "## Overview\n\n`agents` installs shared guidance in `AGENTS.md` and frontend guidance in `AGENTS.react.md` and `AGENTS.effect-ui.md`. The shared guide covers i18n, architecture, Effect service patterns, schema and API rules, and validation commands. The frontend guides cover renderer-specific patterns and testing: Playwright for React and Play/Scene for Effect UI HTML.\n\n## Usage\n\nInstall the guides at the project root so agent tooling can read `AGENTS.md` automatically:\n\n```bash\nnpx shadcn@latest add https://krakstack.net/r/agents.json\n```\n\nAfter installation, open `AGENTS.md` and adjust the folder structure, patterns, and check commands to match your project.",
+      "docs": "Keep project-specific instructions in PROJECT_AGENTS.md at the repository root so updates can replace the three shared guides without overwriting local rules.",
       "files": [
         {
           "path": "AGENTS.md",
@@ -11310,7 +11337,7 @@
       "title": "Lint & Format Config",
       "description": "Production-ready Bun formatter and Oxlint configuration for KrakStack projects, with Tailwind class sorting and React/TypeScript correctness checks.",
       "meta": {
-        "updatedAt": "2026-12-27",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Lint & Format Config",
           "fr": "Configuration du lint et du formatage"
@@ -11322,7 +11349,7 @@
         "section": "configuration",
         "order": 92
       },
-      "docs": "## Overview\n\n`lint-format` installs root-level Bun formatter and Oxlint configuration for KrakStack projects.\n\n## Included Files\n\n- `bunfig.toml` — Bun formatter config with 80-column formatting, package key sorting, and Tailwind CSS class sorting\n- `.oxlintrc.json` — Oxlint config for React, TypeScript, browsers, and Node.js\n\n## Choices\n\n- Ignores installed agent tooling\n- Uses Bun's built-in formatter with settings in the `[fmt]` section of `bunfig.toml`; no formatter dependency or package script is needed\n- Enables `sortTailwindcss` for shadcn/Tailwind projects\n- Disables `eslint/require-yield` because Effect uses generator functions as a DSL\n- Enables Vitest globals only in test files\n\n## Usage\n\nUse Bun 1.4.4 or later. Install the registry item:\n\n```bash\nbunx shadcn@latest add @krak-stack/lint-format\n```\n\nIf you already have a `bunfig.toml`, merge its existing sections with the supplied `[fmt]` section rather than replacing unrelated settings.\n\nFormat directly with Bun:\n\n```bash\nbun fmt\n```\n\nRun checks locally or in CI:\n\n```bash\nbun fmt --check\nbunx oxlint\n```",
+      "docs": "## Usage\n\n```bash\nbunx shadcn@latest add @krak-stack/lint-format\nbunx effect-tsgo patch --oxlint\nbun fmt --check\nbunx oxlint\n```\n\nRun the patch after dependency installs, for example in `prepare`. Set `lint` to `oxlint` in package.json.\n\nKeep project overrides and ignore patterns in `.oxlintrc.json`, extending `./oxlint.krakstack.json`. The shared preset blocks global `process` and `Bun` access and imports from `node:*`, `bun`, and `bun:*` by default, including in tests.\n\nWhen updating, replace `oxlint.krakstack.json` and `oxlint.plugin.mjs` together. Keep your local `.oxlintrc.json` and merge any `[fmt]` changes into `bunfig.toml`.",
       "files": [
         {
           "path": "bunfig.toml",
@@ -11330,12 +11357,26 @@
           "target": "~/bunfig.toml"
         },
         {
-          "path": ".oxlintrc.json",
+          "path": "registry/items/lint-format/oxlintrc.json",
           "type": "registry:file",
           "target": "~/.oxlintrc.json"
+        },
+        {
+          "path": "oxlint.krakstack.json",
+          "type": "registry:file",
+          "target": "~/oxlint.krakstack.json"
+        },
+        {
+          "path": "oxlint.plugin.mjs",
+          "type": "registry:file",
+          "target": "~/oxlint.plugin.mjs"
         }
       ],
-      "devDependencies": ["oxlint"],
+      "devDependencies": [
+        "oxlint@1.90.0",
+        "@effect/tsgo@0.63.0",
+        "oxlint-tsgolint@7.0.2005"
+      ],
       "dependencies": []
     },
     {
@@ -11474,7 +11515,7 @@
       "docs": "Install `@effectcn/button` for the sidebar toggle, `@effectcn/tooltip` for the collapsed icon rail, `@effectcn/drawer` for the swipe-to-close mobile sidebar, and `@effectcn/badge` for navigation and page header badges. These primitives are imported from `@/components/effectcn`.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-29",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/badge",
           "@effectcn/button",
@@ -11484,6 +11525,11 @@
       },
       "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
       "files": [
+        {
+          "path": "src/lib/lucide-effect/schema.ts",
+          "type": "registry:lib",
+          "target": "lib/lucide-effect/schema.ts"
+        },
         {
           "path": "src/components/sidebar-layout/classes.ts",
           "type": "registry:lib",
@@ -11659,7 +11705,7 @@
     {
       "name": "stats-card-react",
       "meta": {
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Stats Card",
           "fr": "Carte statistique"
@@ -11703,7 +11749,7 @@
     {
       "name": "stats-card",
       "meta": {
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Stats Card",
           "fr": "Carte statistique"
@@ -11751,7 +11797,7 @@
       "description": "Display a metric, title, and description with optional icon and content slots.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-14"
+        "updatedAt": "2026-12-30"
       },
       "docs": "## Overview\n\nDisplay a metric, title, and description with optional icon and content slots. See /docs/stats-card.",
       "registryDependencies": [],
@@ -11816,7 +11862,7 @@
         "react"
       ],
       "meta": {
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Virtualized Combobox",
           "fr": "Liste déroulante virtualisée"
@@ -11872,7 +11918,7 @@
         "react"
       ],
       "meta": {
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "Virtualized Combobox",
           "fr": "Liste déroulante virtualisée"
@@ -11893,7 +11939,7 @@
       "description": "Searchable single and multiple selection with a virtual list and host-owned values.",
       "meta": {
         "createdAt": "2026-12-02",
-        "updatedAt": "2026-12-19",
+        "updatedAt": "2026-12-30",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/combobox"
@@ -11931,7 +11977,7 @@
       "description": "Render an accessible QR code locally as SVG.",
       "meta": {
         "createdAt": "2026-12-06",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "QR Code",
           "fr": "Code QR"
@@ -11969,7 +12015,7 @@
       "description": "Render an accessible QR code locally as SVG.",
       "meta": {
         "createdAt": "2026-12-06",
-        "updatedAt": "2026-12-18",
+        "updatedAt": "2026-12-30",
         "title": {
           "en": "QR Code",
           "fr": "Code QR"
@@ -12007,7 +12053,7 @@
       "description": "Render an accessible QR code in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-06",
-        "updatedAt": "2026-12-18"
+        "updatedAt": "2026-12-30"
       },
       "files": [
         {

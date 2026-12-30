@@ -4,7 +4,7 @@ import { AnimatedNumberPropsSchema } from "./schema";
 
 const Message = UiSchema.TaggedEnum({
   Frame: {
-    now: Schema.Number,
+    now: Schema.Finite,
     instant: Schema.Boolean,
   },
 });
@@ -13,11 +13,11 @@ export const animatedNumberOptions = {
   name: "AnimatedNumber",
   props: AnimatedNumberPropsSchema,
   model: Schema.Struct({
-    displayed: Schema.Number,
-    target: Schema.Number,
-    from: Schema.Number,
-    start: Schema.NullOr(Schema.Number),
-    duration: Schema.Number,
+    displayed: Schema.Finite,
+    target: Schema.Finite,
+    from: Schema.Finite,
+    start: Schema.NullOr(Schema.Finite),
+    duration: Schema.Finite,
   }).annotate({ identifier: "AnimatedNumberModel" }),
   message: Message,
   restore: false,

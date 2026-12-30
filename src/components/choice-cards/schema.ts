@@ -13,7 +13,7 @@ export const ChoiceCardIconSchema = Schema.Array(
     Schema.String,
     Schema.Record(
       Schema.String,
-      Schema.UndefinedOr(Schema.Union([Schema.String, Schema.Number])),
+      Schema.UndefinedOr(Schema.Union([Schema.String, Schema.Finite])),
     ),
   ]),
 ).annotate({ identifier: "ChoiceCardIcon" });

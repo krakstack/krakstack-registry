@@ -85,8 +85,5 @@ const normalizeRegistrySource = Effect.gen(function* () {
 });
 
 BunRuntime.runMain(
-  normalizeRegistrySource.pipe(
-    Effect.provide(Path.layer),
-    Effect.provide(BunServices.layer),
-  ),
+  normalizeRegistrySource.pipe(Effect.provide([BunServices.layer, Path.layer])),
 );

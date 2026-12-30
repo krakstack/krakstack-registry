@@ -6,7 +6,7 @@
   "description": "Controlled single- or multiple-selection cards backed by native form inputs, with icons, descriptions and group errors.",
   "meta": {
     "createdAt": "2026-11-10",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Choice Cards",
       "fr": "Cartes de choix"

@@ -6,7 +6,10 @@ import { Button } from "@/components/effectcn/button";
 import {
   ComboboxClear,
   ComboboxEmpty,
+  ComboboxInput,
+  ComboboxInputGroup,
   ComboboxItem,
+  ComboboxList,
   ComboboxPopup,
   ComboboxPositioner,
 } from "@/components/effectcn/combobox";
@@ -304,50 +307,33 @@ export const makeMapMenu = (viewportHost?: MapViewportHost) => {
                       },
                       view: (box) =>
                         h.div(
-                          box
-                            .inputGroup(
-                              // effectcn ComboboxInputGroup, full width for the map's toolbar.
-                              h.div.class(
-                                "flex min-h-8.5 w-full items-center rounded-md border border-input bg-background pe-1 shadow-sm transition-[border-color,box-shadow] duration-150 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/15 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
-                              ),
-                            )
-                            .children(
-                              SearchIcon(h, {
-                                size: 16,
-                                className:
-                                  "ms-3 shrink-0 text-muted-foreground",
+                          ComboboxInputGroup(h, box, {
+                            class: "w-full pr-0 pe-1",
+                          }).children(
+                            SearchIcon(h, {
+                              size: 16,
+                              className: "ms-3 shrink-0 text-muted-foreground",
+                            }),
+                            ComboboxInput(h, box)
+                              .onMount(PreventSearchSubmit({}))
+                              .attrs({
+                                placeholder: labels.placeholder,
+                                autocomplete: "off",
+                                autofocus: focus ? "" : undefined,
                               }),
-                              box.input(
-                                h.input
-                                  .onMount(PreventSearchSubmit({}))
-                                  .attrs({
-                                    placeholder: labels.placeholder,
-                                    autocomplete: "off",
-                                    autofocus: focus ? "" : undefined,
-                                  })
-                                  .class(
-                                    "h-8 min-w-0 flex-1 bg-transparent px-3 text-[13px] text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
-                                  ),
-                              ),
-                              ComboboxClear(h, box)
-                                ?.attr("aria-label", labels.clear)
-                                ?.children(X(h, { size: 16 })),
-                            ),
+                            ComboboxClear(h, box)
+                              ?.attr("aria-label", labels.clear)
+                              ?.children(X(h, { size: 16 })),
+                          ),
                           ComboboxPositioner(h, box).children(
                             ComboboxPopup(h, box).children(
-                              box
-                                .list(
-                                  h.div
-                                    .class(
-                                      "min-h-0 flex-1 scroll-py-1 overflow-y-auto p-1 outline-none data-[empty]:p-0",
-                                    )
-                                    .attrs({
-                                      "aria-label": labels.suggestions,
-                                      "aria-busy": props.loadingSuggestions
-                                        ? "true"
-                                        : undefined,
-                                    }),
-                                )
+                              ComboboxList(h, box)
+                                .attrs({
+                                  "aria-label": labels.suggestions,
+                                  "aria-busy": props.loadingSuggestions
+                                    ? "true"
+                                    : undefined,
+                                })
                                 .children(
                                   box.items.map(({ value, label }) => {
                                     const place = options.find(

@@ -1,3 +1,4 @@
+import { testRuntime } from "../test-host";
 import { BrowserCrypto } from "@effect/platform-browser";
 import { PgClient } from "@effect/sql-pg";
 import { describe, expect, it } from "@effect/vitest";
@@ -380,7 +381,7 @@ const isolatedDatabase = Layer.unwrap(
   }),
 ).pipe(Layer.provide(database));
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)(
   "Event subscriber SQL handoff",
   () => {
     it.effect(

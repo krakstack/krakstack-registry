@@ -37,7 +37,7 @@ const loadConfigurationExamples = Effect.gen(function* () {
     [
       fs.readFileString("AGENTS.md"),
       fs.readFileString("bunfig.toml"),
-      fs.readFileString(".oxlintrc.json"),
+      fs.readFileString("registry/items/lint-format/oxlintrc.json"),
     ],
     { concurrency: 3 },
   );
@@ -301,7 +301,9 @@ export const loadRegistryDocsPages = Effect.gen(function* () {
   })) {
     const path = `public/content/${file}`;
     const { metadata } = splitMarkdown(path, yield* fs.readFileString(path));
-    reservedOrders.add(Schema.decodeUnknownSync(DocsMetadata)(metadata).order);
+    reservedOrders.add(
+      (yield* Schema.decodeUnknownEffect(DocsMetadata)(metadata)).order,
+    );
   }
   const documented = new Set(guides.map(({ slug }) => slug));
   const catalogOrders = new Map<string, number>();

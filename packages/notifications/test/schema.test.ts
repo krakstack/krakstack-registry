@@ -48,7 +48,7 @@ describe("notification schemas", () => {
         recipientAddress: "person@example.com",
         recipientName: null,
       };
-      expect(yield* Schema.decodeUnknownEffect(PublishDeliveryInput)(legacy)).toEqual(legacy);
+      expect(yield* Schema.decodeEffect(PublishDeliveryInput)(legacy)).toEqual(legacy);
       const canonical = {
         ...delivery,
         recipient: { address: "person@example.com", name: null },
@@ -63,7 +63,7 @@ describe("notification schemas", () => {
         { ...legacy, attachments: [{ ...attachment, filename: "../certificate.pdf" }] },
         { ...legacy, payload: { ...legacy.payload, [queuedEmailAttachmentsKey]: [] } },
       ]) {
-        expect((yield* Schema.decodeUnknownEffect(PublishDeliveryInput)(invalid).pipe(Effect.exit))._tag).toBe("Failure");
+        expect((yield* Schema.decodeEffect(PublishDeliveryInput)(invalid).pipe(Effect.exit))._tag).toBe("Failure");
       }
     }),
   );
@@ -120,7 +120,7 @@ describe("notification schemas", () => {
 
   it.effect("rejects unsupported delivery purposes", () =>
     Effect.gen(function* () {
-      const result = yield* Schema.decodeUnknownEffect(PublishInput)({
+      const result = yield* Schema.decodeEffect(PublishInput)({
         idempotencyKey: "event-1",
         scope,
         eventKey: "application.approved",

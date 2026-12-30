@@ -25,13 +25,13 @@
     },
     {
       "path": "src/components/stats-card/schema.ts",
-      "content": "import { Schema, Struct } from \"effect\";\nimport { statsCardClasses } from \"./classes\";\n\nconst StatsCardClassesOverridesSchema = Schema.Record(\n  Schema.Literals(Struct.keys(statsCardClasses)),\n  Schema.optionalKey(Schema.String),\n).annotate({ identifier: \"StatsCardClassesOverrides\" });\n\nexport type StatsCardClassesOverrides =\n  typeof StatsCardClassesOverridesSchema.Type;\n\nexport const StatsCardPropsSchema = Schema.Struct({\n  classes: Schema.optional(StatsCardClassesOverridesSchema),\n  title: Schema.String,\n  value: Schema.Union([Schema.String, Schema.Number]),\n  description: Schema.optional(Schema.String),\n  className: Schema.optional(Schema.String),\n  size: Schema.optional(Schema.Literals([\"default\", \"sm\"])),\n  active: Schema.optional(Schema.Boolean),\n  // Compatibility for tabs that haven't migrated to StatsCardGroup.\n  variant: Schema.optional(Schema.Literals([\"card\", \"embedded\"])),\n  valueClassName: Schema.optional(Schema.String),\n}).annotate({ identifier: \"StatsCardProps\" });\n\nexport type StatsCardProps = typeof StatsCardPropsSchema.Type;\n\nexport const StatsCardGroupPropsSchema = Schema.Struct({\n  attached: Schema.optional(Schema.Boolean),\n}).annotate({ identifier: \"StatsCardGroupProps\" });\n\nexport type StatsCardGroupProps = typeof StatsCardGroupPropsSchema.Type;\n",
+      "content": "import { Schema, Struct } from \"effect\";\nimport { statsCardClasses } from \"./classes\";\n\nconst StatsCardClassesOverridesSchema = Schema.Record(\n  Schema.Literals(Struct.keys(statsCardClasses)),\n  Schema.optionalKey(Schema.String),\n).annotate({ identifier: \"StatsCardClassesOverrides\" });\n\nexport type StatsCardClassesOverrides =\n  typeof StatsCardClassesOverridesSchema.Type;\n\nexport const StatsCardPropsSchema = Schema.Struct({\n  classes: Schema.optional(StatsCardClassesOverridesSchema),\n  title: Schema.String,\n  value: Schema.Union([Schema.String, Schema.Finite]),\n  description: Schema.optional(Schema.String),\n  className: Schema.optional(Schema.String),\n  size: Schema.optional(Schema.Literals([\"default\", \"sm\"])),\n  active: Schema.optional(Schema.Boolean),\n  // Compatibility for tabs that haven't migrated to StatsCardGroup.\n  variant: Schema.optional(Schema.Literals([\"card\", \"embedded\"])),\n  valueClassName: Schema.optional(Schema.String),\n}).annotate({ identifier: \"StatsCardProps\" });\n\nexport type StatsCardProps = typeof StatsCardPropsSchema.Type;\n\nexport const StatsCardGroupPropsSchema = Schema.Struct({\n  attached: Schema.optional(Schema.Boolean),\n}).annotate({ identifier: \"StatsCardGroupProps\" });\n\nexport type StatsCardGroupProps = typeof StatsCardGroupPropsSchema.Type;\n",
       "type": "registry:lib",
       "target": "components/stats-card/schema.ts"
     }
   ],
   "meta": {
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Stats Card",
       "fr": "Carte statistique"

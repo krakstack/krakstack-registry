@@ -185,7 +185,7 @@ it.effect(
         retentionPolicy: "30d",
       };
       expect(
-        yield* Schema.decodeUnknownEffect(CNPG.ObjectStoreSpecSchema)(spec),
+        yield* Schema.decodeEffect(CNPG.ObjectStoreSpecSchema)(spec),
       ).toEqual(spec);
       const accepts = Schema.is(CNPG.ObjectStoreSpecSchema);
       expect(accepts({})).toBe(false);
@@ -198,9 +198,7 @@ it.effect(
       expect(accepts({ configuration: { destinationPath: "" } })).toBe(false);
       const status = { primary: "postgres-1", standbyNumber: 1 };
       expect(
-        yield* Schema.decodeUnknownEffect(CNPG.FailoverQuorumStatusSchema)(
-          status,
-        ),
+        yield* Schema.decodeEffect(CNPG.FailoverQuorumStatusSchema)(status),
       ).toEqual(status);
     }),
 );

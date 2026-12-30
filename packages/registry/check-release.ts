@@ -1,6 +1,17 @@
 import { icons } from "lucide";
 
 await import("@krak-stack/registry");
+const { default: preset } = await import("@krak-stack/registry/oxlint");
+const { default: plugin } = await import("@krak-stack/registry/oxlint/plugin");
+if (
+  !preset.jsPlugins?.includes("@krak-stack/registry/oxlint/plugin") ||
+  !preset.extends?.some((config) => config.options?.typeAware) ||
+  !preset.rules?.["krak-stack/no-runtime-globals"] ||
+  !plugin.rules["no-runtime-globals"] ||
+  !plugin.rules["no-runtime-imports"]
+) {
+  throw new Error("Incomplete registry Oxlint preset or plugin");
+}
 await import("@krak-stack/registry/assets/client");
 const { Assets } = await import("@krak-stack/registry/assets");
 const { R2FileStorage } = await import("@krak-stack/registry/file-storage/r2");

@@ -26,14 +26,14 @@
     },
     {
       "path": "src/components/auto-height/schema.ts",
-      "content": "import { Schema } from \"effect\";\n\nexport const AutoHeightPropsSchema = Schema.Struct({\n  duration: Schema.optional(Schema.Number),\n  className: Schema.optional(Schema.String),\n  contentClassName: Schema.optional(Schema.String),\n}).annotate({ identifier: \"AutoHeightProps\" });\n\nexport type AutoHeightProps = typeof AutoHeightPropsSchema.Type;\n",
+      "content": "import { Schema } from \"effect\";\n\nexport const AutoHeightPropsSchema = Schema.Struct({\n  duration: Schema.optional(Schema.Finite),\n  className: Schema.optional(Schema.String),\n  contentClassName: Schema.optional(Schema.String),\n}).annotate({ identifier: \"AutoHeightProps\" });\n\nexport type AutoHeightProps = typeof AutoHeightPropsSchema.Type;\n",
       "type": "registry:lib",
       "target": "components/auto-height/schema.ts"
     }
   ],
   "meta": {
     "createdAt": "2026-11-10",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Auto Height",
       "fr": "Hauteur animée"

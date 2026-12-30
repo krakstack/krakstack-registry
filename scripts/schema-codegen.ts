@@ -10,10 +10,10 @@ import type { JsonSchema } from "effect";
 import { documentedSchemaTypes } from "./documented-schema-types";
 import { runtimeSchemaSource } from "./runtime-schema-source";
 
-export class GenerationError extends Schema.TaggedError<GenerationError>()(
-  "GenerationError",
-  { message: Schema.String },
-) {}
+export class GenerationError extends Schema.TaggedError<
+  GenerationError,
+  { readonly brand: unique symbol }
+>()("GenerationError", { message: Schema.String }) {}
 
 interface SchemaRoot {
   name: string;
@@ -74,7 +74,9 @@ export const schemaCodegen = () => {
           );
         },
         catch: (cause) =>
-          new GenerationError({ message: `${origin} (${name}): ${String(cause)}` }),
+          new GenerationError({
+            message: `${origin} (${name}): ${String(cause)}`,
+          }),
       }),
     addGroup: (
       [first, ...rest]: readonly [SchemaRoot, ...SchemaRoot[]],

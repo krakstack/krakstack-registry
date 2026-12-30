@@ -16,6 +16,7 @@ import {
   TooltipPositioner,
 } from "@/components/effectcn/tooltip";
 import { PanelLeft as PanelIcon, createLucideIcon } from "@/lib/lucide-effect";
+import { IconNode, IconRenderer } from "@/lib/lucide-effect/schema";
 import { cn } from "@/lib/utils";
 import {
   resolveSidebarLayoutClasses,
@@ -80,23 +81,6 @@ export const SidebarPageHeader = Html.component({
   },
 });
 
-const IconNode = Schema.mutable(
-  Schema.Array(
-    Schema.mutable(
-      Schema.Tuple([
-        Schema.String,
-        Schema.Record(
-          Schema.String,
-          Schema.UndefinedOr(Schema.Union([Schema.String, Schema.Number])),
-        ),
-      ]),
-    ),
-  ),
-);
-type IconRenderer = ReturnType<typeof createLucideIcon>;
-const IconRenderer = Schema.declare((value): value is IconRenderer =>
-  Predicate.isFunction(value),
-).annotate({ identifier: "SidebarIconRenderer" });
 const ChildItem = Schema.Struct({
   label: NavItemSchema.fields.label,
   href: NavItemSchema.fields.href,
@@ -278,6 +262,7 @@ export const SidebarLayout = Html.component({
                           element.children(
                             icon
                               ? icon(h, {
+                                  key: labelId,
                                   size: 16,
                                   className: "shrink-0",
                                 })

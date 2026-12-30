@@ -12,6 +12,8 @@
   },
   "files": [
     "../../src/index.ts",
+    "../../src/lib/oxlint/index.ts",
+    "../../src/lib/oxlint/plugin.ts",
     "../../src/services/assets/index.ts",
     "../../src/services/file-storage/r2.ts",
     "../../src/services/file-storage/s3.ts",

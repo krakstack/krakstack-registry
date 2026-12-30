@@ -6,7 +6,7 @@
   "description": "Localized application navigation for Effect UI HTML.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-20"
+    "updatedAt": "2026-12-30"
   },
   "registryDependencies": ["@krak-stack/krakstack-provider-html"],
   "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],

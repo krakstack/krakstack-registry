@@ -35,7 +35,7 @@ export const TimeInputPropsSchema = Schema.Struct({
   value: Schema.String,
   min: Schema.optional(Schema.String),
   max: Schema.optional(Schema.String),
-  minuteStep: Schema.optional(Schema.Number),
+  minuteStep: Schema.optional(Schema.Finite),
   precision: Schema.optional(
     Schema.Literals(["minute", "second", "millisecond"]),
   ),

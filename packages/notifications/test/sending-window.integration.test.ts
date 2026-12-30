@@ -1,3 +1,4 @@
+import { testRuntime } from "./environment.js";
 import { PgClient } from "@effect/sql-pg";
 import { describe, expect, it } from "@effect/vitest";
 import { DateTime, Effect, Layer, Redacted } from "effect";
@@ -82,7 +83,7 @@ type Options = {
   send?: FakeTransportOptions["send"];
 };
 const makeFixture = Effect.fnUntraced(function* (options: Options) {
-  const url = process.env.TEST_DATABASE_URL;
+  const url = testRuntime.TEST_DATABASE_URL;
   if (!url)
     return yield* Effect.die(new Error("TEST_DATABASE_URL is required"));
   const schema = `sending_window_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -156,7 +157,7 @@ const withFixture = <A, E>(
 const detail = (f: Phase, id: string) =>
   f.notifications.getDelivery({ scope, deliveryId: id });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)(
   "sending window runtime",
   () => {
     it.effect(

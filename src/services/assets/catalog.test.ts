@@ -1,3 +1,4 @@
+import { testRuntime } from "../test-host";
 import { PgClient } from "@effect/sql-pg";
 import { describe, expect, it } from "@effect/vitest";
 import { Config, Effect } from "effect";
@@ -16,7 +17,7 @@ const database = PgClient.layerConfig({
   transformJson: Config.succeed(false),
 });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("Asset catalog", () => {
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)("Asset catalog", () => {
   it.effect(
     "keeps the currently searchable run when legacy filenames collide",
     () =>

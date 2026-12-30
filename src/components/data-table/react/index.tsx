@@ -3279,7 +3279,7 @@ const VirtualTableRows = <TData extends RowData>({
     getScrollElement: () => scrollElement,
     scrollPaddingStart: headerHeight,
   });
-  // oxlint-disable-next-line react/incompatible-library
+  // oxlint-disable-next-line react/incompatible-library -- The window virtualizer also reads mutable scroll state.
   const pageVirtualizer = useWindowVirtualizer<HTMLTableRowElement>({
     ...options,
     enabled: pageScroll && viewport.pageOffset !== undefined,

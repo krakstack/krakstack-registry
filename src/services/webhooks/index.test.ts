@@ -1,3 +1,4 @@
+import { testRuntime } from "../test-host";
 import { describe, expect, it } from "@effect/vitest";
 import { PgClient } from "@effect/sql-pg";
 import {
@@ -132,7 +133,7 @@ describe("Webhook validation", () => {
   });
 });
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("Webhooks persistence", () => {
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)("Webhooks persistence", () => {
   it.effect(
     "creates and durably delivers loopback endpoints only with the composition-root override",
     () =>

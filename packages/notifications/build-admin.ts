@@ -2,11 +2,18 @@
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { Effect, FileSystem, Path } from "effect";
-import { isFile, runBuildCommand } from "../../scripts/build-platform.js";
+import {
+  BuildError,
+  isFile,
+  runBuildCommand,
+} from "../../scripts/build-platform.js";
 
 BunRuntime.runMain(
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
+    const runPlugin = Effect.runPromiseWith(
+      yield* Effect.context<FileSystem.FileSystem | Path.Path>(),
+    );
     const paths = yield* Path.Path;
     const { resolve } = paths;
     const root = yield* paths.fromFileUrl(new URL(".", import.meta.url));
@@ -36,7 +43,7 @@ BunRuntime.runMain(
     })) {
       const source = resolve(declarations, entry);
       if ((yield* fs.readFileString(source)).includes('"@/'))
-        throw new Error(`Private source alias leaked into ${entry}`);
+        throw new BuildError(`Private source alias leaked into ${entry}`);
       const destination = resolve(output, entry);
       yield* fs.makeDirectory(resolve(destination, ".."), { recursive: true });
       yield* fs.copyFile(source, destination);
@@ -48,7 +55,7 @@ BunRuntime.runMain(
       name: "krakstack-primitives",
       setup(build) {
         build.onResolve({ filter: /^@\// }, ({ path }) =>
-          Effect.runPromise(
+          runPlugin(
             Effect.gen(function* () {
               const base = resolve(sourceRoot, path.slice(2));
               for (const source of [
@@ -97,9 +104,7 @@ BunRuntime.runMain(
     );
     if (!result.success) {
       for (const log of result.logs) console.error(log);
-      return yield* Effect.fail(
-        new Error("Notifications admin bundling failed"),
-      );
+      return yield* new BuildError("Notifications admin bundling failed");
     }
 
     // Declaration bootstrap aliases must never bundle registry components or their
@@ -114,12 +119,12 @@ BunRuntime.runMain(
       "code-block",
     ]) {
       if (!javascript.includes(`"@krak-stack/registry/${dependency}/react"`))
-        throw new Error(
+        throw new BuildError(
           `Shared registry ${dependency} import was bundled or lost`,
         );
     }
     if (javascript.includes("KrakstackContext"))
-      throw new Error(
+      throw new BuildError(
         "Admin package contains a duplicate registry locale context",
       );
   }).pipe(Effect.provide(BunServices.layer)),

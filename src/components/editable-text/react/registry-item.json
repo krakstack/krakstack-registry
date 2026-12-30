@@ -6,7 +6,7 @@
   "description": "Inline text editing with explicit save/cancel, keyboard support, focus restoration and preserved failed drafts.",
   "meta": {
     "createdAt": "2026-11-10",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Editable Text",
       "fr": "Texte modifiable"

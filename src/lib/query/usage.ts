@@ -10,4 +10,4 @@ export const encoded = Schema.encodeSync(httpQuery)({
 });
 // { sort: "name" }
 
-export const decoded = Schema.decodeUnknownSync(httpQuery)(encoded);
+export const decoded = Schema.decodeSync(httpQuery)(encoded);

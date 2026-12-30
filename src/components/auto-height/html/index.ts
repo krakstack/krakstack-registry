@@ -9,7 +9,7 @@ export type { AutoHeightProps } from "../schema";
 const ObserveHeight = Mount.make(
   "AutoHeight/ObserveHeight",
   {
-    args: { duration: Schema.Number },
+    args: { duration: Schema.Finite },
   },
   (wrapper: HTMLDivElement, initial, changes) =>
     Effect.gen(function* () {

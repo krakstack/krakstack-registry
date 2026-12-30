@@ -81,15 +81,15 @@ export type MarkdownToolbar = typeof MarkdownToolbar.Type;
 export const MarkdownTools = Schema.NullOr(
   Schema.Struct({
     kind: Schema.Literals(["selection", "slash"]),
-    x: Schema.Number,
-    y: Schema.Number,
+    x: Schema.Finite,
+    y: Schema.Finite,
     items: Schema.Array(MarkdownMenuItem),
     trigger: Schema.optional(MarkdownToolbar),
     toolbarQuery: Schema.optional(Schema.String),
     selectionPosition: Schema.optional(
-      Schema.Struct({ x: Schema.Number, y: Schema.Number }),
+      Schema.Struct({ x: Schema.Finite, y: Schema.Finite }),
     ),
-    maxHeight: Schema.optional(Schema.Number),
+    maxHeight: Schema.optional(Schema.Finite),
     above: Schema.optional(Schema.Boolean),
   }),
 ).annotate({ identifier: "MarkdownTools" });

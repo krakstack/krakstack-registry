@@ -12,6 +12,7 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Tabs } from "effect/ui/kit";
+import { TabsRoot } from "@/components/effectcn/tabs";
 
 const Message = UiSchema.TaggedEnum({ Selected: { value: Schema.String } });
 const Metric = Schema.Struct({
@@ -76,7 +77,7 @@ export const MetricTabs = Html.component({
       },
       onEmit: { Selected: ({ value }) => Message.Selected({ value }) },
       view: (tabs) =>
-        tabs.root(h.div.class("space-y-3")).children(
+        TabsRoot(h, tabs, { class: "gap-3" }).children(
           StatsCardGroup(h, {
             props: {},
             slots: {

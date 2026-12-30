@@ -6,7 +6,7 @@
   "description": "A read-only value with accessible clipboard actions, optional secret masking and auto-hide.",
   "meta": {
     "createdAt": "2026-11-10",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Copy Value",
       "fr": "Valeur à copier"

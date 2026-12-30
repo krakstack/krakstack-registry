@@ -42,6 +42,7 @@ const Receipt = Schema.Struct({ bodyHash: Schema.String }).annotate({
   identifier: "WebhookReceipt",
 });
 
+// oxlint-disable-next-line effecttsgo/lazy-effect -- Keep the published cleanup() API and compute the retention cutoff on each call.
 export class WebhooksReceiver extends Context.Service<WebhooksReceiver>()(
   "krakstack/webhooks/WebhooksReceiver",
   {

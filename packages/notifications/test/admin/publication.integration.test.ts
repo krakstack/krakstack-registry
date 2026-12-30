@@ -1,3 +1,4 @@
+import { testRuntime } from "../environment.js";
 import { describe, expect, it } from "@effect/vitest";
 import { DateTime, Effect } from "effect";
 import * as TestClock from "effect/testing/TestClock";
@@ -62,7 +63,7 @@ const marketing: DeliveryPolicy = {
   consent: { kind: "stored", subject },
 };
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)("canonical publication", () => {
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)("canonical publication", () => {
   it.effect(
     "publishes a contact with independent account and organization scope without manufacturing requests or consent",
     () =>

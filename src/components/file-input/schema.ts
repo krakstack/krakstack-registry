@@ -26,9 +26,9 @@ export const FilePickerPropsSchema = Schema.Struct({
   image: Schema.optional(
     Schema.Struct({
       alt: Schema.String,
-      height: Schema.Number,
+      height: Schema.Finite,
       src: Schema.optional(Schema.String),
-      width: Schema.Number,
+      width: Schema.Finite,
     }).annotate({ identifier: "FilePickerImage" }),
   ),
   invalid: Schema.optional(Schema.Boolean),

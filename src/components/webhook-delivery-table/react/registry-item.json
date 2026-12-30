@@ -6,7 +6,7 @@
   "description": "Inspect delivery status, retries and JSON payloads.",
   "meta": {
     "createdAt": "2026-12-03",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Webhook Delivery Table",
       "fr": "Tableau des livraisons de webhooks"

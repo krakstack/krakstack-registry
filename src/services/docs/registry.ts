@@ -134,9 +134,9 @@ export const loadDocsItems = Effect.fnUntraced(function* ({
 }) {
   const fs = yield* FileSystem.FileSystem;
   const { basename, dirname, join } = yield* Path.Path;
-  const configured = Schema.decodeUnknownSync(DocsItemPlatforms)(platforms);
+  const configured = yield* Schema.decodeEffect(DocsItemPlatforms)(platforms);
   const manifest = registry
-    ? Schema.decodeSync(Schema.fromJsonString(DocsRegistryManifest))(
+    ? yield* Schema.decodeEffect(Schema.fromJsonString(DocsRegistryManifest))(
         yield* fs.readFileString(registry.path),
       )
     : undefined;
@@ -456,21 +456,21 @@ export const writeDocsItems = Effect.fnUntraced(function* (
   const { dirname, join } = yield* Path.Path;
   yield* fs.makeDirectory(contentDir, { recursive: true });
   const handwritten = new Map<string, string>();
-  const validateMetadata = Schema.decodeUnknownSync(DocsMetadata);
+  const validateMetadata = Schema.decodeUnknownEffect(DocsMetadata);
   for (const entry of yield* fs.glob(["{en,fr}/**/*.md", "!{en,fr}/**/*.md/"], {
     root: contentDir,
   })) {
     const file = join(contentDir, entry);
     const { metadata } = splitMarkdown(file, yield* fs.readFileString(file));
-    const { legacySlugs } = validateMetadata(metadata);
+    const { legacySlugs } = yield* validateMetadata(metadata);
     handwritten.set(entry.slice(0, -3), file);
     for (const alias of legacySlugs ?? [])
       handwritten.set(`${entry.slice(0, 2)}/${alias}`, file);
   }
   const routes = new Set<string>();
-  const validate = Schema.decodeUnknownSync(DocsGuide);
+  const validate = Schema.decodeUnknownEffect(DocsGuide);
   for (const page of pages) {
-    const { locale, slug, legacySlugs } = validate(page);
+    const { locale, slug, legacySlugs } = yield* validate(page);
     for (const route of [slug, ...(legacySlugs ?? [])]) {
       const key = `${locale}/${route}`;
       if (routes.has(key)) throw new Error(`Duplicate docs route ${key}`);

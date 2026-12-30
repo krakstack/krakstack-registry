@@ -16,7 +16,7 @@ const values = {
 
 it.effect("validates known Keel options and preserves other chart values", () =>
   Effect.gen(function* () {
-    const decoded = yield* Schema.decodeUnknownEffect(KeelValuesSchema)(values);
+    const decoded = yield* Schema.decodeEffect(KeelValuesSchema)(values);
     expect(decoded).toEqual(values);
     const accepts = Schema.is(KeelValuesSchema);
     expect(accepts({ polling: { enabled: "true" } })).toBe(false);

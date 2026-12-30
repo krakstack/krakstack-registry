@@ -5,7 +5,7 @@
   "title": "Copy Button",
   "description": "An accessible clipboard copy button with success and failure announcements for screen readers.",
   "meta": {
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Copy Button",
       "fr": "Bouton de copie"

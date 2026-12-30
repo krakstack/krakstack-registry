@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 
 import { NotificationChannelRegistry } from "./channels";
 import {
@@ -10,7 +10,7 @@ import {
 import { type SesEmailNotification } from "./channels/ses/schema";
 
 describe("NotificationService", () => {
-  it("sends each message payload to every matching channel", async () => {
+  it.effect("sends each message payload to every matching channel", () => {
     const sent: Array<{ channel: string; payload: unknown }> = [];
     const layer = NotificationService.makeLayer([
       {
@@ -25,85 +25,82 @@ describe("NotificationService", () => {
       },
     ]);
 
-    await Effect.runPromise(
-      Effect.gen(function* () {
-        const notifications = yield* NotificationService;
+    return Effect.gen(function* () {
+      const notifications = yield* NotificationService;
 
-        const result = yield* notifications.send({
+      const result = yield* notifications.send({
+        email: {
+          to: "user@example.com",
+          subject: "Deploy succeeded",
+          text: "All checks passed.",
+        },
+      });
+
+      expect(result).toBeUndefined();
+      expect(sent).toEqual([
+        {
+          channel: "email-a",
+          payload: {
+            to: "user@example.com",
+            subject: "Deploy succeeded",
+            text: "All checks passed.",
+          },
+        },
+        {
+          channel: "email-b",
+          payload: {
+            to: "user@example.com",
+            subject: "Deploy succeeded",
+            text: "All checks passed.",
+          },
+        },
+      ]);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("fails when a message key has no matching channel", () => {
+    return Effect.gen(function* () {
+      const result = yield* Effect.gen(function* () {
+        const notifications = yield* NotificationService;
+        yield* notifications.send({
           email: {
             to: "user@example.com",
             subject: "Deploy succeeded",
             text: "All checks passed.",
           },
         });
+      }).pipe(Effect.provide(NotificationService.makeLayer([])), Effect.exit);
 
-        expect(result).toBeUndefined();
-        expect(sent).toEqual([
-          {
-            channel: "email-a",
-            payload: {
-              to: "user@example.com",
-              subject: "Deploy succeeded",
-              text: "All checks passed.",
-            },
-          },
-          {
-            channel: "email-b",
-            payload: {
-              to: "user@example.com",
-              subject: "Deploy succeeded",
-              text: "All checks passed.",
-            },
-          },
-        ]);
-      }).pipe(Effect.provide(layer)),
-    );
-  });
-
-  it("fails when a message key has no matching channel", async () => {
-    await Effect.runPromise(
-      Effect.gen(function* () {
-        const result = yield* Effect.gen(function* () {
-          const notifications = yield* NotificationService;
-          yield* notifications.send({
-            email: {
-              to: "user@example.com",
-              subject: "Deploy succeeded",
-              text: "All checks passed.",
-            },
-          });
-        }).pipe(Effect.provide(NotificationService.makeLayer([])), Effect.exit);
-
-        expect(result._tag).toBe("Failure");
-      }),
-    );
-  });
-
-  it("persists structured send envelopes before dispatching channels", async () => {
-    const persisted: Array<unknown> = [];
-    const sent: Array<unknown> = [];
-    const store: NotificationPersistenceStoreContract = {
-      persist: (input) =>
-        Effect.sync(() => {
-          persisted.push(input);
-          return {
-            deliveryIds: ["delivery-1"],
-            notificationId: "notification-1",
-          };
-        }),
-    };
-    const layer = NotificationService.makePersistentLayer({
-      channels: [
-        {
-          key: "email",
-          send: (payload) => Effect.sync(() => sent.push(payload)),
-        },
-      ],
-      store,
+      expect(result._tag).toBe("Failure");
     });
+  });
 
-    await Effect.runPromise(
-      Effect.gen(function* () {
+  it.effect(
+    "persists structured send envelopes before dispatching channels",
+    () => {
+      const persisted: Array<unknown> = [];
+      const sent: Array<unknown> = [];
+      const store: NotificationPersistenceStoreContract = {
+        persist: (input) =>
+          Effect.sync(() => {
+            persisted.push(input);
+            return {
+              deliveryIds: ["delivery-1"],
+              notificationId: "notification-1",
+            };
+          }),
+      };
+      const layer = NotificationService.makePersistentLayer({
+        channels: [
+          {
+            key: "email",
+            send: (payload) => Effect.sync(() => sent.push(payload)),
+          },
+        ],
+        store,
+      });
+
+      return Effect.gen(function* () {
         const notifications = yield* NotificationService;
 
         const result = yield* notifications.send({
@@ -146,26 +143,27 @@ describe("NotificationService", () => {
             text: "Thanks for joining.",
           },
         ]);
-      }).pipe(Effect.provide(layer)),
-    );
-  });
+      }).pipe(Effect.provide(layer));
+    },
+  );
 
-  it("persists structured send envelopes without requiring a channel message", async () => {
-    const persisted: Array<unknown> = [];
-    const store: NotificationPersistenceStoreContract = {
-      persist: (input) =>
-        Effect.sync(() => {
-          persisted.push(input);
-          return { deliveryIds: [], notificationId: "notification-1" };
-        }),
-    };
-    const layer = NotificationService.makePersistentLayer({
-      channels: [],
-      store,
-    });
+  it.effect(
+    "persists structured send envelopes without requiring a channel message",
+    () => {
+      const persisted: Array<unknown> = [];
+      const store: NotificationPersistenceStoreContract = {
+        persist: (input) =>
+          Effect.sync(() => {
+            persisted.push(input);
+            return { deliveryIds: [], notificationId: "notification-1" };
+          }),
+      };
+      const layer = NotificationService.makePersistentLayer({
+        channels: [],
+        store,
+      });
 
-    await Effect.runPromise(
-      Effect.gen(function* () {
+      return Effect.gen(function* () {
         const notifications = yield* NotificationService;
 
         const result = yield* notifications.send({
@@ -179,9 +177,9 @@ describe("NotificationService", () => {
 
         expect(result?.notificationId).toBe("notification-1");
         expect(persisted).toHaveLength(1);
-      }).pipe(Effect.provide(layer)),
-    );
-  });
+      }).pipe(Effect.provide(layer));
+    },
+  );
 
   it("creates registries from multiple channel instances", () => {
     const email = { key: "email", send: () => Effect.void };

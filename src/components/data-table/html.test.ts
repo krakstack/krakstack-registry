@@ -50,6 +50,34 @@ const checkbox = (name: string) => HtmlLocator.role("checkbox", { name });
 const item = (name: string) => HtmlLocator.role("menuitem", { name });
 
 describe("DataTable HTML", () => {
+  it.effect("accepts a component directly as a repeated badge icon", () =>
+    Effect.gen(function* () {
+      const Marker = Html.component({
+        name: "ReadyMarker",
+        model: Schema.Null,
+        message: Schema.Never,
+      }).make({
+        init: () => null,
+        update: {},
+        view: (h) => h.span.attr("data-marker", "ready").children("✓"),
+      });
+      const props = {
+        label: "Projects",
+        columnDefs: [{
+          id: "state",
+          headerName: "State",
+          type: "text",
+          display: "badge",
+          typeOptions: { options: [{ value: "ready", label: "Ready", icon: Marker }] },
+        }],
+        rowData: ["a", "b"].map((id) => ({ id, label: id, cells: { state: "ready" } })),
+      } as const;
+      const json = yield* Schema.encodeEffect(Schema.toCodecJson(DataTable.props))(props);
+      expect(JSON.stringify(json)).toContain("ReadyMarker");
+      const play = yield* HtmlPlay.make(DataTable, props);
+      yield* play.expect(Locator.attr("data-marker", "ready")).toHaveCount(2);
+    }).pipe(Effect.provide(TestHost.layer())),
+  );
   it.effect(
     "renders configured icons in list badges without changing unconfigured labels",
     () =>

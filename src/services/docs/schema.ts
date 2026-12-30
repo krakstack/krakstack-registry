@@ -34,7 +34,7 @@ export const DocsLink = Schema.Struct({
   description: Schema.String,
   section: Schema.String,
   icon: Schema.optionalKey(Schema.String),
-  order: Schema.Number,
+  order: Schema.Finite,
   createdAt: Schema.optionalKey(Schema.String),
 }).annotate({ identifier: "DocsLink" });
 

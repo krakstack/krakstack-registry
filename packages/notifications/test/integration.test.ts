@@ -1,3 +1,4 @@
+import { testRuntime } from "./environment.js";
 import * as Data from "effect/Data";
 import { PgClient } from "@effect/sql-pg";
 import { describe, expect, it } from "@effect/vitest";
@@ -118,11 +119,12 @@ const notificationLayerFor = (url: string) => {
   return Layer.mergeAll(notificationRuntimeLayer, postgresLayer);
 };
 
-const hasTestDatabase = process.env.TEST_DATABASE_URL !== undefined;
+const testDatabaseUrl = testRuntime.TEST_DATABASE_URL;
+const hasTestDatabase = testDatabaseUrl !== undefined;
 
 describe.skipIf(!hasTestDatabase)("notification PostgreSQL integration", () => {
   it.effect("persists queued attachments, reuses them on retry, and purges them on success", () => {
-    const url = process.env.TEST_DATABASE_URL;
+    const url = testDatabaseUrl;
     if (url === undefined) return Effect.die(new Error("TEST_DATABASE_URL is required"));
     const schemaName = `notification_attachments_${crypto.randomUUID().replaceAll("-", "")}`;
     return Effect.acquireUseRelease(
@@ -184,7 +186,7 @@ describe.skipIf(!hasTestDatabase)("notification PostgreSQL integration", () => {
   it.effect(
     "unsubscribes an account across tenants and addresses, including queued, scheduled and retrying email",
     () => {
-      const url = process.env.TEST_DATABASE_URL;
+      const url = testDatabaseUrl;
       if (url === undefined)
         return Effect.die(new Error("TEST_DATABASE_URL is required"));
       const schemaName = `notification_unsubscribe_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -448,7 +450,7 @@ describe.skipIf(!hasTestDatabase)("notification PostgreSQL integration", () => {
   it.effect(
     "upgrades RC queue rows without losing pending work or completed jobs",
     () => {
-      const url = process.env.TEST_DATABASE_URL;
+      const url = testDatabaseUrl;
       if (url === undefined)
         return Effect.die(new Error("TEST_DATABASE_URL is required"));
       const schemaName = `notification_upgrade_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -489,7 +491,7 @@ describe.skipIf(!hasTestDatabase)("notification PostgreSQL integration", () => {
   it.live(
     "batch runners share durable claims and leave future retries scheduled",
     () => {
-      const url = process.env.TEST_DATABASE_URL;
+      const url = testDatabaseUrl;
       if (url === undefined)
         return Effect.die(new Error("TEST_DATABASE_URL is required"));
       const schemaName = `notification_batch_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -552,7 +554,6 @@ describe.skipIf(!hasTestDatabase)("notification PostgreSQL integration", () => {
   it.effect(
     "migrates and atomically persists ledger attempts with queue offers",
     () => {
-      const testDatabaseUrl = process.env.TEST_DATABASE_URL;
       if (testDatabaseUrl === undefined) {
         return Effect.die(
           new NotificationFixtureTimeout({
@@ -1633,7 +1634,6 @@ describe.skipIf(!hasTestDatabase)("legacy notification table adoption", () => {
   it.effect(
     "preserves and extends VolunteerConnector notification tables",
     () => {
-      const testDatabaseUrl = process.env.TEST_DATABASE_URL;
       if (testDatabaseUrl === undefined) {
         return Effect.die(
           new NotificationFixtureTimeout({

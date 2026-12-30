@@ -14,7 +14,7 @@ const xmlText = (text: string) =>
     // Protect literal Excel escapes, then encode characters XML cannot carry.
     .replace(/_x[0-9a-f]{4}_/gi, (match) => `_x005F_${match.slice(1)}`)
     .replace(
-      // oxlint-disable-next-line eslint/no-control-regex
+      // oxlint-disable-next-line eslint/no-control-regex -- XML 1.0 forbids these control characters in worksheet text.
       /[\u0000-\u0008\u000B\u000C\u000D\u000E-\u001F\uD800-\uDFFF\uFFFE\uFFFF]/gu,
       (character) =>
         `_x${character.charCodeAt(0).toString(16).padStart(4, "0")}_`,

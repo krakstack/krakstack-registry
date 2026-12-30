@@ -1,7 +1,7 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { Cache, Effect, FileSystem, Path, Schema } from "effect";
 import { Command, Flag } from "effect/cli";
-import { isFile, runBuildCommand } from "./build-platform";
+import { BuildError, isFile, runBuildCommand } from "./build-platform";
 import {
   isConsumerPrimitive,
   consumerPrimitivesFromImports,
@@ -36,37 +36,39 @@ const command = Command.make(
       const read = <A>(file: string, decode: (source: string) => A) =>
         fs.readFileString(path.join(cwd, file)).pipe(Effect.map(decode));
 
-      const catalog = yield* read(
-        "registry.catalog.json",
-        Schema.decodeSync(Schema.fromJsonString(Catalog)),
-      );
-      const decodeFields = Schema.decodeSync(
+      const catalog = yield* Schema.decodeEffect(
+        Schema.fromJsonString(Catalog),
+      )(yield* fs.readFileString(path.join(cwd, "registry.catalog.json")));
+      const decodeFields = Schema.decodeEffect(
         Schema.fromJsonString(RegistryFields),
       );
-      const decodeItem = Schema.decodeUnknownSync(RegistryItem);
+      const decodeItem = Schema.decodeUnknownEffect(RegistryItem);
       const manifests = yield* Effect.forEach(
         catalog.items,
         (file) =>
-          Effect.map(read(file, decodeFields), (manifest) => ({
-            file,
-            manifest,
-          })),
+          Effect.gen(function* () {
+            const manifest = yield* decodeFields(
+              yield* fs.readFileString(path.join(cwd, file)),
+            );
+            return { file, manifest, decoded: yield* decodeItem(manifest) };
+          }),
         { concurrency: 16 },
       );
       const names = new Set<string>();
-      const items = manifests.map(({ file, manifest }) => {
-        const { name, files, registryDependencies, docs, meta } =
-          decodeItem(manifest);
+      const items = manifests.map(({ file, manifest, decoded }) => {
+        const { name, files, registryDependencies, docs, meta } = decoded;
         const reactName = file.endsWith("/react/registry-item.json")
           ? `${name}-react`
           : undefined;
         // The document schema belongs to standalone files, not entries in the index.
         const { $schema: _schema, ...item } = manifest;
         if (names.has(name))
-          throw new Error(`Duplicate registry item: ${name}`);
+          throw new BuildError(`Duplicate registry item: ${name}`);
         for (const file of files ?? []) {
           if (isConsumerPrimitive(file.path.replace(/^src\//, ""))) {
-            throw new Error(`${name} must use the consumer's ${file.path}`);
+            throw new BuildError(
+              `${name} must use the consumer's ${file.path}`,
+            );
           }
         }
         for (const dependency of registryDependencies ?? []) {
@@ -74,7 +76,7 @@ const command = Command.make(
             shadcnPrimitives.has(dependency) ||
             dependency === "@krak-stack/select"
           ) {
-            throw new Error(
+            throw new BuildError(
               `${name} must not install the consumer's ${dependency}`,
             );
           }
@@ -149,7 +151,7 @@ const command = Command.make(
             registryPrimitives(name),
           );
           if (reactName && names.has(reactName))
-            throw new Error(`Duplicate registry item: ${reactName}`);
+            throw new BuildError(`Duplicate registry item: ${reactName}`);
           const published = {
             ...item,
             name: reactName ?? name,
@@ -247,6 +249,20 @@ const command = Command.make(
         { concurrency: 8 },
       );
 
+      const plugin = yield* runBuildCommand(
+        [
+          "bunx",
+          "esbuild",
+          "src/lib/oxlint/plugin.ts",
+          "--bundle",
+          "--format=esm",
+          "--platform=node",
+          "--target=es2022",
+          "--banner:js=// Generated from src/lib/oxlint/plugin.ts by bun run registry:generate.",
+        ],
+        cwd,
+        "",
+      );
       const formatted = yield* runBuildCommand(
         ["bun", "fmt", "--stdin-filepath=registry.json"],
         cwd,
@@ -254,6 +270,14 @@ const command = Command.make(
       );
 
       for (const [file, next] of [
+        [
+          "oxlint.plugin.mjs",
+          yield* runBuildCommand(
+            ["bun", "fmt", "--stdin-filepath=oxlint.plugin.mjs"],
+            cwd,
+            plugin,
+          ),
+        ],
         ["registry.json", formatted],
         [
           "src/lib/registry/package-registry-primitives.generated.json",
@@ -267,8 +291,8 @@ const command = Command.make(
         )
           continue;
         if (check) {
-          return yield* Effect.fail(
-            new Error(`${file} is stale; run bun run registry:generate.`),
+          return yield* new BuildError(
+            `${file} is stale; run bun run registry:generate.`,
           );
         }
         yield* fs.writeFileString(output, next);

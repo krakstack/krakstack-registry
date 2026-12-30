@@ -6,7 +6,7 @@
   "description": "Animate measured content height. Provide markup in the content slot; browsers without ResizeObserver stay auto-sized.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-14"
+    "updatedAt": "2026-12-30"
   },
   "docs": "## Overview\n\nAnimate measured content height. Provide markup in the content slot; browsers without ResizeObserver stay auto-sized. See /docs/auto-height.",
   "registryDependencies": [],

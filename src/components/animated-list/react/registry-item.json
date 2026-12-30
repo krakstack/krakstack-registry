@@ -6,7 +6,7 @@
   "description": "A keyed semantic list with insertion, removal, controlled drag reordering and keyboard-accessible handles.",
   "meta": {
     "createdAt": "2026-11-10",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Animated List",
       "fr": "Liste animée"

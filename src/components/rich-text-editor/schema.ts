@@ -62,7 +62,7 @@ export const RichTextEditorFields = {
     ),
   ),
   className: Schema.optional(Schema.String),
-  maxLength: Schema.optional(Schema.Number),
+  maxLength: Schema.optional(Schema.Finite),
 };
 
 export const RichTextEditorPropsSchema = Schema.Struct(

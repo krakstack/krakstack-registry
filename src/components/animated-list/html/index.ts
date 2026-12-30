@@ -263,10 +263,9 @@ const TrackList = Mount.makeStream(
           positions = next;
           updateDrag();
         };
-        const listeners = new AbortController();
+        const signal = yield* Effect.abortSignal;
         yield* Effect.acquireRelease(
           Effect.sync(() => {
-            const { signal } = listeners;
             list.addEventListener("pointerdown", down, { signal });
             document.addEventListener("pointermove", move, { signal });
             document.addEventListener("pointerup", stop, { signal });
@@ -281,7 +280,6 @@ const TrackList = Mount.makeStream(
           }),
           () =>
             Effect.sync(() => {
-              listeners.abort();
               motion?.removeEventListener("change", onMotion);
               cancelAnimations();
               end();

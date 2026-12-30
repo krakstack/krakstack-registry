@@ -6,7 +6,7 @@
   "description": "SSR-safe enter/exit motion that makes exiting content inert and respects reduced-motion preferences.",
   "meta": {
     "createdAt": "2026-11-10",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Presence Transition",
       "fr": "Transition de présence"

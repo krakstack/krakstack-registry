@@ -6,7 +6,7 @@
   "description": "Run a host-owned async action with accessible feedback in Effect UI HTML.",
   "meta": {
     "createdAt": "2026-12-02",
-    "updatedAt": "2026-12-20"
+    "updatedAt": "2026-12-30"
   },
   "docs": "Provide the host action with RunAsyncAction.layerFromEffect or RunAsyncAction.layerFromAction. See /docs/async-action-button and select Effect UI · HTML.",
   "registryDependencies": ["@krak-stack/krakstack-provider-html"],

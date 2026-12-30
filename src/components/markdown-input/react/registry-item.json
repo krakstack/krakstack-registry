@@ -6,7 +6,7 @@
   "description": "Deprecated rich editing surface with a controlled Markdown value. Use Rich Text Editor for new integrations.",
   "meta": {
     "createdAt": "2026-12-18",
-    "updatedAt": "2026-12-22",
+    "updatedAt": "2026-12-30",
     "deprecated": true,
     "replacedBy": "rich-text-editor",
     "title": {

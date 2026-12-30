@@ -7,6 +7,7 @@ import {
   ComboboxEmpty,
   ComboboxItem,
   ComboboxItemIndicator,
+  ComboboxList,
   ComboboxPopup,
   ComboboxPositioner,
   ComboboxSearchInput,
@@ -175,39 +176,45 @@ export const IconInput = Html.component({
                         )
                         .attr("tabindex", "-1")
                         .children(
-                          list.list(combo.list(h.div)).children(
-                            ...list.items.map((index) => {
-                              const { value, label } = combo.items[index]!;
-                              return list
-                                .item({
-                                  element: h.div
-                                    .key(value)
-                                    .attr("role", "presentation"),
-                                  index,
-                                })
-                                .children(
-                                  ComboboxItem(h, combo, {
-                                    class: "h-full",
-                                    value,
+                          list
+                            .list(
+                              ComboboxList(h, combo, {
+                                class: "overflow-y-visible p-0",
+                              }),
+                            )
+                            .children(
+                              ...list.items.map((index) => {
+                                const { value, label } = combo.items[index]!;
+                                return list
+                                  .item({
+                                    element: h.div
+                                      .key(value)
+                                      .attr("role", "presentation"),
+                                    index,
                                   })
-                                    .attrs({
-                                      "aria-posinset": String(index + 1),
-                                      "aria-setsize": String(
-                                        combo.items.length,
-                                      ),
+                                  .children(
+                                    ComboboxItem(h, combo, {
+                                      class: "h-full",
+                                      value,
                                     })
-                                    .children(
-                                      icon(value),
-                                      h.span
-                                        .class("min-w-0 flex-1 truncate")
-                                        .children(label),
-                                      ComboboxItemIndicator(h, combo, {
-                                        value,
-                                      }),
-                                    ),
-                                );
-                            }),
-                          ),
+                                      .attrs({
+                                        "aria-posinset": String(index + 1),
+                                        "aria-setsize": String(
+                                          combo.items.length,
+                                        ),
+                                      })
+                                      .children(
+                                        icon(value),
+                                        h.span
+                                          .class("min-w-0 flex-1 truncate")
+                                          .children(label),
+                                        ComboboxItemIndicator(h, combo, {
+                                          value,
+                                        }),
+                                      ),
+                                  );
+                              }),
+                            ),
                         ),
                   }),
               ),

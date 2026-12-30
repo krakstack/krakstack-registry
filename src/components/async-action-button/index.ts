@@ -42,7 +42,7 @@ export class RunAsyncAction extends Command.Service<RunAsyncAction>()(
   "async-action-button/RunAsyncAction",
   { args: {}, success: AsyncActionButtonMessage },
 ) {
-  static layerFromEffect = (run: () => Effect.Effect<void, unknown>) =>
+  static layerFromEffect = <E>(run: () => Effect.Effect<void, E>) =>
     RunAsyncAction.toLayer(() =>
       Effect.suspend(run).pipe(
         Effect.match({

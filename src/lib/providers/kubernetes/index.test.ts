@@ -40,12 +40,10 @@ it.effect("accepts role references without a server-defaulted API group", () =>
       roleRef: { kind: "ClusterRole", name: "reader" },
     } satisfies Builtin.ClusterRoleBindingInput;
     expect(
-      yield* Schema.decodeUnknownEffect(Builtin.RoleBindingInputSchema)(
-        roleBinding,
-      ),
+      yield* Schema.decodeEffect(Builtin.RoleBindingInputSchema)(roleBinding),
     ).toEqual(roleBinding);
     expect(
-      yield* Schema.decodeUnknownEffect(Builtin.ClusterRoleBindingInputSchema)(
+      yield* Schema.decodeEffect(Builtin.ClusterRoleBindingInputSchema)(
         clusterBinding,
       ),
     ).toEqual(clusterBinding);
@@ -78,7 +76,7 @@ it.effect(
         },
       } satisfies Builtin.StatefulSetInput;
       expect(
-        yield* Schema.decodeUnknownEffect(Builtin.StatefulSetInputSchema, {
+        yield* Schema.decodeEffect(Builtin.StatefulSetInputSchema, {
           onExcessProperty: "error",
         })(input),
       ).toEqual(input);
@@ -192,7 +190,7 @@ it.effect("validates numeric and named ports and preserves open maps", () =>
       ).toBeDefined();
     }
     expect(
-      yield* Schema.decodeUnknownEffect(Builtin.NetworkPolicyInputSchema)({
+      yield* Schema.decodeEffect(Builtin.NetworkPolicyInputSchema)({
         metadata: input.metadata,
         spec: {
           podSelector: { matchLabels: input.spec.selector },

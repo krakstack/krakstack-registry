@@ -6,7 +6,7 @@ export const AssetScanVerdict = Schema.TaggedUnion({
   Unscannable: {},
 }).annotate({ identifier: "AssetScanVerdict" });
 
-export class AssetScanError extends Schema.TaggedError<AssetScanError>()(
-  "AssetScanError",
-  { message: Schema.String },
-) {}
+export class AssetScanError extends Schema.TaggedError<
+  AssetScanError,
+  { readonly brand: unique symbol }
+>()("AssetScanError", { message: Schema.String }) {}

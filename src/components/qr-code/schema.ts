@@ -12,7 +12,7 @@ export const QRCodePropsSchema = Schema.Struct({
 
 export type QRCodeProps = typeof QRCodePropsSchema.Type;
 
-export class QRCodeCapacityError extends Schema.TaggedError<QRCodeCapacityError>()(
-  "QRCodeCapacityError",
-  { maxBytes: Schema.Int },
-) {}
+export class QRCodeCapacityError extends Schema.TaggedError<
+  QRCodeCapacityError,
+  { readonly brand: unique symbol }
+>()("QRCodeCapacityError", { maxBytes: Schema.Int }) {}

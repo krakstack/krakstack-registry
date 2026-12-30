@@ -3,11 +3,18 @@ import { Effect, FileSystem, Path, Schema } from "effect";
 import { icons } from "lucide";
 import * as sourceLucide from "../../src/lib/lucide-effect";
 import { isConsumerPrimitive } from "../../scripts/consumer-primitives";
-import { isFile, runBuildCommand } from "../../scripts/build-platform";
+import {
+  BuildError,
+  isFile,
+  runBuildCommand,
+} from "../../scripts/build-platform";
 import type { PlatformError } from "effect/PlatformError";
 
 const buildRegistry = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
+  const runPlugin = Effect.runPromiseWith(
+    yield* Effect.context<FileSystem.FileSystem | Path.Path>(),
+  );
   const paths = yield* Path.Path;
   const { dirname, extname, relative, resolve } = paths;
   const packageRoot = yield* paths.fromFileUrl(new URL(".", import.meta.url));
@@ -90,7 +97,7 @@ const buildRegistry = Effect.gen(function* () {
       Schema.Union([RegistryPackageExport, Schema.String]),
     ),
   }).annotate({ identifier: "RegistryPackage" });
-  const packageJson = yield* Schema.decodeUnknownEffect(
+  const packageJson = yield* Schema.decodeEffect(
     Schema.fromJsonString(RegistryPackage),
   )(yield* fs.readFileString(resolve(packageRoot, "package.json")));
   const firstFile = Effect.fnUntraced(function* (
@@ -163,9 +170,7 @@ const buildRegistry = Effect.gen(function* () {
             external: true,
           };
         }
-        const resolved = await Effect.runPromise(
-          sourcePath(sourceFor(path.slice(2))),
-        );
+        const resolved = await runPlugin(sourcePath(sourceFor(path.slice(2))));
         return resolved ? { path: resolved } : undefined;
       });
     },
@@ -176,7 +181,7 @@ const buildRegistry = Effect.gen(function* () {
       build.onLoad(
         { filter: /\/lib\/lucide-effect\/index\.ts$/ },
         async ({ path }) => {
-          const source = await Effect.runPromise(fs.readFileString(path));
+          const source = await runPlugin(fs.readFileString(path));
           return { contents: catalogSource(source), loader: "ts" };
         },
       );
@@ -228,7 +233,7 @@ const buildRegistry = Effect.gen(function* () {
       );
       const source = yield* sourcePath(sourceWithoutExtension);
 
-      if (!source) throw new Error(`Source not found for ${output}`);
+      if (!source) throw new BuildError(`Source not found for ${output}`);
       return [
         { output: resolve(outputRoot, relativeOutput), source, exportPath },
       ];
@@ -242,7 +247,7 @@ const buildRegistry = Effect.gen(function* () {
       const path = `components/data-table/${name}`;
       const output = resolve(outputRoot, `${path}.js`);
       const source = yield* sourcePath(sourceFor(path));
-      if (!source) throw new Error(`Source not found for ${path}`);
+      if (!source) throw new BuildError(`Source not found for ${path}`);
       return { source, output, exportPath: undefined };
     }),
   );
@@ -285,13 +290,14 @@ const buildRegistry = Effect.gen(function* () {
 
     if (!result.success) {
       for (const log of result.logs) console.error(log);
-      return yield* Effect.fail(
-        new Error(`Registry bundling failed: ${entry.source}`),
-      );
+      return yield* new BuildError(`Registry bundling failed: ${entry.source}`);
     }
   }
 
-  const lucideDeclarations = resolve(outputRoot, "lib/lucide-effect/index.d.ts");
+  const lucideDeclarations = resolve(
+    outputRoot,
+    "lib/lucide-effect/index.d.ts",
+  );
   yield* fs.writeFileString(
     lucideDeclarations,
     `${yield* fs.readFileString(lucideDeclarations)}\n${extraIcons.map((name) => `export declare const ${name}: ReturnType<typeof createLucideIcon>;\n`).join("")}`,
@@ -318,7 +324,7 @@ const buildRegistry = Effect.gen(function* () {
   );
 
   if (developmentRuntimeFiles.length > 0) {
-    throw new Error(
+    throw new BuildError(
       `Production registry build contains react/jsx-dev-runtime imports:\n${developmentRuntimeFiles.join("\n")}`,
     );
   }

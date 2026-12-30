@@ -1,8 +1,9 @@
+import { testRuntime } from "../environment.js";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { withSend } from "./fixtures/send.js";
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)(
+describe.skipIf(!testRuntime.TEST_DATABASE_URL)(
   "public contact withdrawal persistence",
   () => {
     it.effect(
