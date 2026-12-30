@@ -1,37 +1,28 @@
-{
-  "$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
-  "extends": ["./oxlint.krakstack.json"],
-  "ignorePatterns": [
-    "oxlint.plugin.mjs",
-    ".agent/**",
-    ".agents/**",
-    ".claude/**",
-    ".codex/**",
-    ".continue/**",
-    ".cursor/**",
-    ".gemini/**",
-    ".opencode/**",
-    ".pi/**",
-    ".roo/**",
-    ".windsurf/**",
-    "tmp/**",
-    "src/lib/providers/**/*.generated.ts"
+import preset from "@krak-stack/registry/oxlint";
+import type { OxlintConfig } from "oxlint";
+
+export default {
+  ...preset,
+  ignorePatterns: [
+    ...(preset.ignorePatterns ?? []),
+    "src/lib/providers/**/*.generated.ts",
   ],
-  "overrides": [
+  overrides: [
+    ...(preset.overrides ?? []),
     {
-      "files": ["src/services/events/migrations.ts"],
-      "rules": {
-        "eslint/no-restricted-properties": "off"
-      }
+      files: ["src/services/events/migrations.ts"],
+      rules: {
+        "eslint/no-restricted-properties": "off",
+      },
     },
     {
-      "files": ["src/components/virtualized-combobox/react/index.tsx"],
-      "rules": {
-        "react/incompatible-library": "warn"
-      }
+      files: ["src/components/virtualized-combobox/react/index.tsx"],
+      rules: {
+        "react/incompatible-library": "warn",
+      },
     },
     {
-      "files": [
+      files: [
         "e2e/**/*.ts",
         "playwright.config.ts",
         "playwright.production.config.ts",
@@ -47,14 +38,14 @@
         "packages/notifications/build-admin.ts",
         "packages/registry/build.ts",
         "scripts/consumer-primitives.ts",
-        "scripts/fixtures/cnpg-smoke.ts"
+        "scripts/fixtures/cnpg-smoke.ts",
       ],
-      "rules": {
-        "krak-stack/no-runtime-globals": "off"
-      }
+      rules: {
+        "krak-stack/no-runtime-globals": "off",
+      },
     },
     {
-      "files": [
+      files: [
         "e2e/data-table.spec.ts",
         "e2e/send-*.spec.ts",
         "e2e/support-migration.spec.ts",
@@ -67,20 +58,20 @@
         "scripts/project-deploy.test.ts",
         "server.node.ts",
         "src/services/clamav/index.test.ts",
-        "src/services/events/vitest.config.ts"
+        "src/services/events/vitest.config.ts",
       ],
-      "rules": {
-        "krak-stack/no-runtime-imports": "off"
-      }
+      rules: {
+        "krak-stack/no-runtime-imports": "off",
+      },
     },
     {
-      "files": ["e2e/**/*.spec.ts", "src/services/assets/workerd.test.ts"],
-      "rules": {
-        "krak-stack/no-manual-effect-runtime-in-tests": "off"
-      }
+      files: ["e2e/**/*.spec.ts", "src/services/assets/workerd.test.ts"],
+      rules: {
+        "krak-stack/no-manual-effect-runtime-in-tests": "off",
+      },
     },
     {
-      "files": [
+      files: [
         "e2e/data-table.spec.ts",
         "scripts/documented-schema-types.ts",
         "scripts/generate-{helm,kubectl,kubernetes}-types.ts",
@@ -95,11 +86,11 @@
         "src/services/assets/storage.test.ts",
         "src/services/assets/workerd.test.ts",
         "src/services/assets/zip.test.ts",
-        "src/site-client.ts"
+        "src/site-client.ts",
       ],
-      "rules": {
-        "effecttsgo/experimental-api-usage": "off"
-      }
-    }
-  ]
-}
+      rules: {
+        "effecttsgo/experimental-api-usage": "off",
+      },
+    },
+  ],
+} satisfies OxlintConfig;

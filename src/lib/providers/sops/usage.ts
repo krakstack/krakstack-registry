@@ -13,9 +13,6 @@ export default Alchemy.Stack(
       Sops.Binary("secrets/client.enc.bin", "CLIENT_CERT_BASE64"),
     ],
   },
-  Effect.gen(function* () {
-    const apiKey = yield* Config.Redacted("API_KEY");
-    // Pass apiKey to a resource that accepts redacted inputs.
-    void apiKey;
-  }),
+  // Validate the secret is available before configuring resources.
+  Config.Redacted("API_KEY").pipe(Effect.asVoid),
 );

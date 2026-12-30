@@ -13,7 +13,7 @@ RUN bun install --frozen-lockfile --production --ignore-scripts
 
 FROM manifests AS build
 RUN bun install --frozen-lockfile --ignore-scripts
-COPY AGENTS.md .oxlintrc.json oxlint.krakstack.json oxlint.plugin.mjs index.html tsconfig.json vite.config.ts registry.json ./
+COPY AGENTS.md oxlint.config.ts oxlint.krakstack.json oxlint.plugin.mjs index.html tsconfig.json vite.config.ts registry.json ./
 COPY packages ./packages
 COPY project.inlang ./project.inlang
 COPY public ./public
