@@ -36,7 +36,7 @@ Follow the host project's directory structure. Use this layout for new projects:
 - `src/lib/` contains shared utilities.
 - `src/messages/` contains i18n source files.
 - `src/paraglide/` contains the generated i18n runtime. Do not edit it directly.
-- `src/routes/` contains route-level page components.
+- `src/routes/` contains route-level page components, such as `tasks/index.ts` and `tasks/$taskId.ts` (use `.tsx` for React).
 - `src/router.ts` defines routes for pages in `src/routes/`.
 - `src/services/` contains [Effect services](#services), API handlers, schemas, and client integrations.
 - `src/api.ts` defines the [root Effect API](#api).
