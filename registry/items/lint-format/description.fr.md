@@ -11,7 +11,7 @@
 
 ## Règles de lint KrakStack
 
-Le paquet et l’installation via shadcn activent les mêmes neuf règles personnalisées. Les niveaux indiqués sont ceux par défaut. Utilisez le nom complet de la règle avec le préfixe `krak-stack/` dans les surcharges du projet et les commentaires de désactivation.
+Le paquet et l’installation via shadcn activent les mêmes règles personnalisées. Les niveaux indiqués sont ceux par défaut. Utilisez le nom complet de la règle avec le préfixe `krak-stack/` dans les surcharges du projet et les commentaires de désactivation.
 
 ### Tous les fichiers, y compris les tests
 
@@ -26,13 +26,23 @@ import { createServer } from "node:http";
 
 ### Code applicatif et scripts
 
-Ces cinq règles couvrent les fichiers `.ts` et `.tsx` de `src/` et `packages/*/src/`, ainsi que les fichiers `.ts` de `scripts/`. Elles ignorent `components/effectcn/`, `components/ui/`, `paraglide/` et `*.generated.ts`.
+Ces règles couvrent les fichiers `.ts` et `.tsx` de `src/` et `packages/*/src/`, ainsi que les fichiers `.ts` de `scripts/`. Elles ignorent `components/effectcn/`, `components/ui/`, `paraglide/` et `*.generated.ts`.
+
+- **Erreur — `krak-stack/require-openapi-annotations`** exige `title` et `description` pour les API et groupes Effect, et `summary` et `description` pour les points de terminaison. Enchaînez `.annotate()` ou `.annotateMerge(OpenApi.annotations({ ... }))` directement sur la définition. Les chaînes vides ou composées uniquement d’espaces sont refusées. La règle ignore les fichiers de test et de spécification ainsi que les groupes et points de terminaison dont l’annotation `OpenApi.Exclude` vaut `true`.
 
 - **Erreur — `krak-stack/no-react-primitives-in-html`** signale les imports de composants React dans les vues HTML d’Effect UI, notamment les composants shadcn et les exports `/react` de KrakStack. Utilisez EffectCN ou l’export `/html` correspondant. Les imports de types seuls sont autorisés.
 - **Avertissement — `krak-stack/prefer-effectcn`** signale les contrôles du kit utilisés sans leurs composants EffectCN correspondants. Dans les vues définies directement dans `Menu` et `Combobox`, la règle repère aussi les listes, les éléments de liste, les déclencheurs de menu, les champs de saisie et les groupes créés manuellement. Par exemple, remplacez `menu.list(h.div)` par `MenuList(h, menu)` de `@/components/effectcn/menu`. Les déclencheurs personnalisés de `Combobox`, les références aux composants pour les événements et `VirtualList` sont autorisés.
 - **Avertissement — `krak-stack/prefer-effect-http`** signale les appels à la fonction globale `fetch()`. Utilisez `HttpClient` d’Effect et fournissez `FetchHttpClient.layer` au point d’entrée pour pouvoir remplacer le client dans les tests.
 - **Avertissement — `krak-stack/prefer-schema-json`** signale les appels à `JSON.parse()`. Décodez le texte avec `Schema.decodeUnknownEffect(Schema.fromJsonString(MySchema))(text)` ou validez une réponse HTTP avec `HttpClientResponse.schemaBodyJson(MySchema)`.
 - **Avertissement — `krak-stack/prefer-redacted-config`** signale les appels à `Config.String` et `Config.NonEmptyString` quand une clé littérale semble désigner un secret, comme `API_KEY` ou `DATABASE_PASSWORD`. Utilisez `Config.Redacted("API_KEY")` pour éviter de journaliser la valeur. La règle examine les noms : vérifiez séparément les clés définies dynamiquement.
+
+### Traçage et journalisation
+
+- **Erreur — `krak-stack/no-dynamic-span-names`** exige des noms littéraux dans `Effect.fn`, `withSpan`, `makeSpan`, leurs variantes avec portée et `useSpan`. Placez les valeurs propres à chaque requête dans des attributs de span sans données sensibles. Cette règle couvre le code applicatif et les scripts, sauf les tests et les spécifications.
+- **Erreur — `krak-stack/require-named-effect-fn`** refuse les appels anonymes à `Effect.fn` dans les services. Utilisez `Effect.fn("Orders.create")(function* (input) { ... })`.
+- **Erreur — `krak-stack/prefer-effect-fn`** signale les fonctions de service réutilisables qui renvoient directement `Effect.gen`, y compris avec `.pipe()`. Les fonctions de rappel en ligne, les fabriques `make` et `makeX` et les générateurs utilisant `Effect.withSpan` dans `.pipe()` sont exemptés. Réservez `Effect.fnUntraced` aux traitements fréquents ou déjà couverts par un span et documentez la raison.
+
+Les deux règles de service couvrent les fichiers `.ts` de `src/services/`, `src/agent-examples/services/` et `packages/*/src/`, sauf les clients, les composants, les fichiers générés, les tests et les spécifications. Le préréglage traite aussi `effecttsgo/effect-fn-opportunity`, `effecttsgo/global-console` et `effecttsgo/global-console-in-effect` comme des erreurs. Utilisez `Effect.logInfo` ou `Effect.logError` pour les journaux applicatifs.
 
 ### Fichiers de test
 

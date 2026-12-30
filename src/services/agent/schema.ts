@@ -172,24 +172,30 @@ export const makeAgentApiGroup = <const Resource extends Schema.Top>(
     description: "An authenticated agent request.",
   });
 
-  return HttpApiGroup.make("agent").add(
-    HttpApiEndpoint.post("stream", "/agent", {
-      payload: AgentRequest,
-      success: HttpApiSchema.StreamSse({
-        data: AgentEvent,
-        error: AgentStreamError,
-      }),
-      error: [
-        HttpApiError.BadRequest,
-        HttpApiError.Unauthorized,
-        HttpApiError.Forbidden,
-        HttpApiError.InternalServerError,
-      ],
-    }).annotateMerge(
-      OpenApi.annotations({
-        summary: "Stream agent",
-        description: "Streams an AI agent response for the current session.",
-      }),
-    ),
-  );
+  return HttpApiGroup.make("agent")
+    .annotate(OpenApi.Title, "Agent")
+    .annotate(
+      OpenApi.Description,
+      "Submit messages and tool decisions for the current session.",
+    )
+    .add(
+      HttpApiEndpoint.post("stream", "/agent", {
+        payload: AgentRequest,
+        success: HttpApiSchema.StreamSse({
+          data: AgentEvent,
+          error: AgentStreamError,
+        }),
+        error: [
+          HttpApiError.BadRequest,
+          HttpApiError.Unauthorized,
+          HttpApiError.Forbidden,
+          HttpApiError.InternalServerError,
+        ],
+      }).annotateMerge(
+        OpenApi.annotations({
+          summary: "Stream agent",
+          description: "Streams an AI agent response for the current session.",
+        }),
+      ),
+    );
 };

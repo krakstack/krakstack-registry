@@ -159,7 +159,8 @@ export class EventsReporting extends Context.Service<EventsReporting>()(
             FLOOR((MAX(occurred_at)-MIN(occurred_at))/1000)::integer AS "totalTime"
           FROM (${rowsQuery}) a WHERE session_id IS NOT NULL GROUP BY session_id`;
       };
-      const readPage = <
+      // Each reporting operation already owns the span for its page query.
+      const readPage = Effect.fnUntraced(function* <
         A extends
           | typeof EventRecord
           | typeof SessionSummary
@@ -171,26 +172,25 @@ export class EventsReporting extends Context.Service<EventsReporting>()(
         schema: A,
         select: ReturnType<typeof rows>,
         order: ReturnType<typeof rows>,
-      ) =>
-        Effect.gen(function* () {
-          const { total } = yield* SqlSchema.findOne({
-            Request: Schema.Void,
-            Result: AnalyticsCount,
-            execute: () =>
-              sql`SELECT ${native ? sql`COUNT(*)::integer` : sql`COUNT(*)`} AS total FROM (${relation}) visible`,
-          })();
-          const offset = query.page * query.pageSize;
-          const data =
-            offset >= total
-              ? []
-              : yield* SqlSchema.findAll({
-                  Request: Schema.Void,
-                  Result: schema,
-                  execute: () => sql`SELECT ${select} FROM (${relation}) visible
+      ) {
+        const { total } = yield* SqlSchema.findOne({
+          Request: Schema.Void,
+          Result: AnalyticsCount,
+          execute: () =>
+            sql`SELECT ${native ? sql`COUNT(*)::integer` : sql`COUNT(*)`} AS total FROM (${relation}) visible`,
+        })();
+        const offset = query.page * query.pageSize;
+        const data =
+          offset >= total
+            ? []
+            : yield* SqlSchema.findAll({
+                Request: Schema.Void,
+                Result: schema,
+                execute: () => sql`SELECT ${select} FROM (${relation}) visible
             ORDER BY ${order} LIMIT ${query.pageSize} OFFSET ${offset}`,
-                })();
-          return pageResult<A["Type"]>(query, data, total);
-        });
+              })();
+        return pageResult<A["Type"]>(query, data, total);
+      });
 
       const listEvents = Effect.fn("EventsReporting.listEvents")(
         function* (input: {

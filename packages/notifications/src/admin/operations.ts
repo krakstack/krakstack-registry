@@ -397,7 +397,7 @@ export class SendOperations extends Context.Service<SendOperations>()(
           }),
         storage,
       );
-      const change = <
+      const change = Effect.fn("SendOperations.changeSuppression")(function* <
         T extends
           typeof S.AddSuppressionRequest | typeof S.RemoveSuppressionRequest,
       >(
@@ -409,25 +409,24 @@ export class SendOperations extends Context.Service<SendOperations>()(
           { suppressionId: string },
           SendConflict | SendNotFound | SqlError.SqlError | Schema.SchemaError
         >,
-      ) =>
-        Effect.gen(function* () {
-          const input = yield* validate(schema, raw);
-          return yield* sql.withTransaction(
-            Effect.gen(function* () {
-              yield* sql`SELECT pg_advisory_xact_lock(hashtextextended(${input.payload.requestId}, 0))`;
-              const previous = yield* replay(input.payload.requestId, input);
-              if (Option.isSome(previous)) {
-                if (!previous.value.matches)
-                  return yield* new SendConflict({
-                    message:
-                      "Suppression request ID was reused with different input",
-                  });
-                return { suppressionId: previous.value.suppressionId };
-              }
-              return yield* run(input);
-            }),
-          );
-        }).pipe(storage);
+      ) {
+        const input = yield* validate(schema, raw);
+        return yield* sql.withTransaction(
+          Effect.gen(function* () {
+            yield* sql`SELECT pg_advisory_xact_lock(hashtextextended(${input.payload.requestId}, 0))`;
+            const previous = yield* replay(input.payload.requestId, input);
+            if (Option.isSome(previous)) {
+              if (!previous.value.matches)
+                return yield* new SendConflict({
+                  message:
+                    "Suppression request ID was reused with different input",
+                });
+              return { suppressionId: previous.value.suppressionId };
+            }
+            return yield* run(input);
+          }),
+        );
+      }, storage);
       const addSuppression = Effect.fn("SendOperations.addSuppression")(
         (raw: typeof S.AddSuppressionRequest.Type) =>
           change(S.AddSuppressionRequest, raw, (input) =>

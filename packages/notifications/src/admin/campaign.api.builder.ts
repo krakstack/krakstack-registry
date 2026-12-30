@@ -12,7 +12,7 @@ const redact = <A, E, R>(effect: Effect.Effect<A, E | SendStorageError, R>) =>
 export const sendCampaignHandlers = HttpApiBuilder.group(
   SendCampaignApi,
   "sendCampaigns",
-  Effect.fn(function* (handlers) {
+  Effect.fn("SendCampaign.handlers")(function* (handlers) {
     const campaigns = yield* SendCampaigns;
     return handlers
       .handle("table", ({ query }) => campaigns.table(query.table).pipe(redact))

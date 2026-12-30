@@ -4,7 +4,12 @@ import { DocsApiGroup, type DocsRequest } from "@krak-stack/registry/docs/api";
 import { Docs } from "@krak-stack/registry/docs/react";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
-import { HttpApi, HttpApiBuilder, HttpApiScalar } from "effect/http-api";
+import {
+  HttpApi,
+  HttpApiBuilder,
+  HttpApiScalar,
+  OpenApi,
+} from "effect/http-api";
 
 // public/content/en/getting-started.md
 // ---
@@ -16,7 +21,14 @@ import { HttpApi, HttpApiBuilder, HttpApiScalar } from "effect/http-api";
 // Welcome to the documentation.
 
 // api.ts — add DocsApiGroup to the application's root API before prefixing it.
-const Api = HttpApi.make("ExampleApi").add(DocsApiGroup).prefix("/api");
+const Api = HttpApi.make("ExampleApi")
+  .annotate(OpenApi.Title, "Example API")
+  .annotate(
+    OpenApi.Description,
+    "Read and search the application's documentation.",
+  )
+  .add(DocsApiGroup)
+  .prefix("/api");
 
 // docs.server.ts — share the service between the API and SSR loader.
 const docsLayer = DocsService.layer({

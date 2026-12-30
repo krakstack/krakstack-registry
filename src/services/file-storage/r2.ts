@@ -51,40 +51,38 @@ const makeR2Storage = (bucket: R2Bucket): FileStore => {
       call(() =>
         bucket.put(key, bytes, { httpMetadata: { contentType } }),
       ).pipe(Effect.asVoid),
-    get: (key, range) =>
-      Effect.gen(function* () {
-        const options = range
-          ? {
-              range: {
-                offset: range.start,
-                length: range.end - range.start + 1,
-              },
-            }
-          : undefined;
-        const object = yield* call(() => bucket.get(key, options));
-        if (!object) return null;
-        if (
-          range &&
-          (object.size !== range.size ||
-            !object.range ||
-            !("offset" in object.range) ||
-            object.range.offset !== range.start ||
-            object.range.length !== options?.range.length)
-        )
-          return yield* failure("Unexpected object range");
-        return Stream.fromAsyncIterable(object.body, failure);
-      }),
+    get: Effect.fn("R2FileStorage.get")(function* (key, range) {
+      const options = range
+        ? {
+            range: {
+              offset: range.start,
+              length: range.end - range.start + 1,
+            },
+          }
+        : undefined;
+      const object = yield* call(() => bucket.get(key, options));
+      if (!object) return null;
+      if (
+        range &&
+        (object.size !== range.size ||
+          !object.range ||
+          !("offset" in object.range) ||
+          object.range.offset !== range.start ||
+          object.range.length !== options?.range.length)
+      )
+        return yield* failure("Unexpected object range");
+      return Stream.fromAsyncIterable(object.body, failure);
+    }),
     start: (key, contentType) =>
       call(() =>
         bucket.createMultipartUpload(key, { httpMetadata: { contentType } }),
       ).pipe(Effect.map(({ uploadId }) => uploadId)),
-    abort: (key, id) =>
-      Effect.gen(function* () {
-        yield* call(() => bucket.resumeMultipartUpload(key, id).abort());
-        yield* clear(yield* receipts(id));
-      }),
-    part: (key, id, number, bytes, count, totalBytes) =>
-      Effect.gen(function* () {
+    abort: Effect.fn("R2FileStorage.abort")(function* (key, id) {
+      yield* call(() => bucket.resumeMultipartUpload(key, id).abort());
+      yield* clear(yield* receipts(id));
+    }),
+    part: Effect.fn("R2FileStorage.part")(
+      function* (key, id, number, bytes, count, totalBytes) {
         const last = number === count;
         const completed = head(key).pipe(
           Effect.map((o) => o?.size === totalBytes),
@@ -131,6 +129,7 @@ const makeR2Storage = (bucket: R2Bucket): FileStore => {
           ),
         );
         if (objects) yield* clear(objects);
-      }),
+      },
+    ),
   };
 };

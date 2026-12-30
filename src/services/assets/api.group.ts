@@ -147,6 +147,8 @@ export const AssetsApiGroup = HttpApiGroup.make("assets")
     }).annotateMerge(
       OpenApi.annotations({
         summary: "Get upload limits and multipart size",
+        description:
+          "Read the upload limits and part size before splitting a file for upload.",
       }),
     ),
     HttpApiEndpoint.post("createAssetUpload", "/assets", {
@@ -171,6 +173,8 @@ export const AssetsApiGroup = HttpApiGroup.make("assets")
     }).annotateMerge(
       OpenApi.annotations({
         summary: "Sign one multipart PUT for the initiating actor",
+        description:
+          "Request a signed URL for the specified part of an existing upload.",
       }),
     ),
     HttpApiEndpoint.put("putAssetUpload", "/assets/:assetId/upload", {
@@ -235,6 +239,11 @@ export const AssetsApiGroup = HttpApiGroup.make("assets")
   );
 
 export const AssetsApi = HttpApi.make("AssetsApi")
+  .annotate(OpenApi.Title, "Assets API")
+  .annotate(
+    OpenApi.Description,
+    "Upload files, manage assets and retrieve document content.",
+  )
   .annotate(OpenApi.Version, registryVersion)
   .add(AssetsApiGroup)
   .prefix("/api");

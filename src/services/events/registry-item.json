@@ -6,7 +6,7 @@
   "type": "registry:lib",
   "meta": {
     "createdAt": "2026-10-18",
-    "updatedAt": "2026-12-27",
+    "updatedAt": "2026-12-30",
     "layerDependencies": ["otlp"],
     "conditionalLayerDependencies": [
       {

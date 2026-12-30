@@ -15,7 +15,7 @@ const redact = <A, E, R>(effect: Effect.Effect<A, E | SendStorageError, R>) =>
 export const deliveryAdminHandlers = HttpApiBuilder.group(
   DeliveryAdminApi,
   "notificationDeliveries",
-  Effect.fn(function* (handlers) {
+  Effect.fn("NotificationDeliveryAdmin.handlers")(function* (handlers) {
     const deliveries = yield* NotificationDeliveryAdmin;
     return handlers
       .handle("overview", ({ query }) =>

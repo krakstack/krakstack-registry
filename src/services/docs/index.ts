@@ -25,74 +25,77 @@ const toLink = ({
 };
 const toPage = ({ searchText: _search, ...page }: Page): DocsPage => page;
 
-const load = (fs: FileSystem.FileSystem, path: Path.Path, contentDir: string) =>
-  Effect.gen(function* () {
-    const entries = yield* fs.readDirectory(contentDir, { recursive: true });
-    const pages = yield* Effect.forEach(
-      entries.filter((entry) =>
-        /^(?:_registry\/)?(?:en|fr)\/.+\.md$/.test(entry),
-      ),
-      (entry) =>
-        Effect.gen(function* () {
-          const file = path.join(contentDir, entry);
-          const info = yield* fs.lstat(file);
-          if (info.type !== "File") return;
-          const text = yield* fs.readFileString(file);
-          const relative = entry.replace(/^_registry\//, "");
-          const locale = yield* Schema.decodeUnknownEffect(DocsLocale)(
-            relative.slice(0, 2),
-          );
-          const slug = yield* Schema.decodeEffect(DocsSlug)(
-            relative.slice(3, -3),
-          );
-          return yield* Effect.try(() => {
-            return {
-              ...compilePage(file, text),
-              slug,
-              locale,
-              path: slug === "introduction" ? "/docs" : `/docs/${slug}`,
-              rawPath: `/content/${entry}`,
-            } satisfies Page;
-          });
-        }),
-      { concurrency: 16 },
-    );
-    return yield* Effect.try(() =>
-      Object.fromEntries(
-        DocsLocale.literals.map((locale) => {
-          const localized = pages
-            .filter((page) => page !== undefined)
-            .filter((page) => page.locale === locale)
-            .sort(
-              (a, b) =>
-                a.order - b.order || a.title.localeCompare(b.title, locale),
-            );
-          const routes = new Map<string, Page>();
-          for (const page of localized) {
-            for (const slug of [page.slug, ...(page.legacySlugs ?? [])]) {
-              if (routes.has(slug))
-                throw new Error(`Duplicate docs route: ${locale}/${slug}`);
-              routes.set(slug, page);
-            }
-          }
-          return [
+const load = Effect.fn("Docs.load")(function* (
+  fs: FileSystem.FileSystem,
+  path: Path.Path,
+  contentDir: string,
+) {
+  const entries = yield* fs.readDirectory(contentDir, { recursive: true });
+  const pages = yield* Effect.forEach(
+    entries.filter((entry) =>
+      /^(?:_registry\/)?(?:en|fr)\/.+\.md$/.test(entry),
+    ),
+    (entry) =>
+      Effect.gen(function* () {
+        const file = path.join(contentDir, entry);
+        const info = yield* fs.lstat(file);
+        if (info.type !== "File") return;
+        const text = yield* fs.readFileString(file);
+        const relative = entry.replace(/^_registry\//, "");
+        const locale = yield* Schema.decodeUnknownEffect(DocsLocale)(
+          relative.slice(0, 2),
+        );
+        const slug = yield* Schema.decodeEffect(DocsSlug)(
+          relative.slice(3, -3),
+        );
+        return yield* Effect.try(() => {
+          return {
+            ...compilePage(file, text),
+            slug,
             locale,
-            {
-              routes,
-              links: localized.map(toLink),
-              search: localized.map((page) => ({
-                link: toLink(page),
-                title: normalizeDocsSearch(page.title),
-                text: normalizeDocsSearch(
-                  `${page.title} ${page.description} ${page.searchText}`,
-                ),
-              })),
-            },
-          ] as const;
-        }),
-      ),
-    );
-  });
+            path: slug === "introduction" ? "/docs" : `/docs/${slug}`,
+            rawPath: `/content/${entry}`,
+          } satisfies Page;
+        });
+      }),
+    { concurrency: 16 },
+  );
+  return yield* Effect.try(() =>
+    Object.fromEntries(
+      DocsLocale.literals.map((locale) => {
+        const localized = pages
+          .filter((page) => page !== undefined)
+          .filter((page) => page.locale === locale)
+          .sort(
+            (a, b) =>
+              a.order - b.order || a.title.localeCompare(b.title, locale),
+          );
+        const routes = new Map<string, Page>();
+        for (const page of localized) {
+          for (const slug of [page.slug, ...(page.legacySlugs ?? [])]) {
+            if (routes.has(slug))
+              throw new Error(`Duplicate docs route: ${locale}/${slug}`);
+            routes.set(slug, page);
+          }
+        }
+        return [
+          locale,
+          {
+            routes,
+            links: localized.map(toLink),
+            search: localized.map((page) => ({
+              link: toLink(page),
+              title: normalizeDocsSearch(page.title),
+              text: normalizeDocsSearch(
+                `${page.title} ${page.description} ${page.searchText}`,
+              ),
+            })),
+          },
+        ] as const;
+      }),
+    ),
+  );
+});
 
 const make = ({
   contentDir,

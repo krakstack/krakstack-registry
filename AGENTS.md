@@ -98,7 +98,13 @@ Follow the existing service layout. In a new project, use `src/services/<name>/`
 - When an app keeps separate renderer integrations for a service, scope the bindings and views under `client/react/` and `client/effect-ui/`, with forms and tables in each renderer’s `components/` directory.
 - Scope authenticated client caches to a host-provided, non-secret key that changes when the authenticated session or tenant changes. Remount session-owned views on that change to discard drafts and pending UI state. The key is for caching only, never authorization.
 
-Service methods should accept object inputs and scope access to the current user or tenant. Prefer `Effect.fn` for service methods. Expose complete `SqlSchema` operations directly without pass-through wrappers.
+Service methods should accept object inputs and scope access to the current user or tenant. Expose complete `SqlSchema` operations directly without pass-through wrappers.
+
+### Tracing and logging
+
+- Use `Effect.fn("Service.operation")` for reusable service operations. Keep `Effect.gen` for inline programs and service construction. Use `Effect.fnUntraced` for hot paths or work covered by an existing span, and explain why at the definition.
+- Use stable literal span names. Put request-specific values in safe span attributes. Keep secrets and personal data out of telemetry.
+- Use Effect logging instead of global `console` calls.
 
 ## Database
 
@@ -130,7 +136,7 @@ Use Effect durable workflows for operations that must survive interruption, retr
 
 - Define the root API in `src/api.ts` as `{Project}Api`. Put its application-wide client beside it in `src/api-client.ts` and name it `{Project}ApiClient`, using the same PascalCase project name.
 - Merge service API groups into the root API with `.add(...)`.
-- Keep API-wide OpenAPI annotations on the root API. Add OpenAPI annotations to every `HttpApiGroup` and every `HttpApiEndpoint` at its definition.
+- At each definition, add OpenAPI `title` and `description` to `HttpApi` and `HttpApiGroup`, and `summary` and `description` to `HttpApiEndpoint`. Groups and endpoints explicitly excluded from OpenAPI are exempt.
 - When exposing MCP tools, register them with `McpServer.registerToolkit` and compose HTTP transport with `McpServer.layerHttp`. Select operations explicitly and keep authentication and authorization application-owned.
 
 ## Tooling

@@ -103,7 +103,7 @@ BunRuntime.runMain(
       }),
     );
     if (!result.success) {
-      for (const log of result.logs) console.error(log);
+      for (const log of result.logs) yield* Effect.logError(log);
       return yield* new BuildError("Notifications admin bundling failed");
     }
 

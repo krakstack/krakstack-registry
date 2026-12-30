@@ -30,5 +30,10 @@ export const DeliveryPreviewGroup = HttpApiGroup.make("deliveryPreview")
   .annotate(OpenApi.Exclude, true);
 
 export const DeliveryPreviewApi = HttpApi.make("NotificationDeliveryPreviewApi")
+  .annotate(OpenApi.Title, "Delivery preview API")
+  .annotate(
+    OpenApi.Description,
+    "Provide staff with email previews for individual deliveries.",
+  )
   .add(DeliveryPreviewGroup)
   .prefix("/api");

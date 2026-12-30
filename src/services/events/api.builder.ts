@@ -11,22 +11,23 @@ import type {
   SessionsQuery,
 } from "./reporting.schema";
 
-const authorize = (readPermission: string) =>
-  Effect.gen(function* () {
-    const actor = yield* CurrentActor;
-    if (!actor.organizationId || !actor.permissions.has(readPermission))
-      return yield* new HttpApiError.Forbidden();
-    yield* HttpEffect.appendPreResponseHandler((_, response) =>
-      Effect.succeed(
-        HttpServerResponse.setHeader(
-          response,
-          "cache-control",
-          "private, no-store",
-        ),
+const authorize = Effect.fn("Events.authorize")(function* (
+  readPermission: string,
+) {
+  const actor = yield* CurrentActor;
+  if (!actor.organizationId || !actor.permissions.has(readPermission))
+    return yield* new HttpApiError.Forbidden();
+  yield* HttpEffect.appendPreResponseHandler((_, response) =>
+    Effect.succeed(
+      HttpServerResponse.setHeader(
+        response,
+        "cache-control",
+        "private, no-store",
       ),
-    );
-    return actor.organizationId;
-  });
+    ),
+  );
+  return actor.organizationId;
+});
 
 const storageError = () => new HttpApiError.InternalServerError();
 

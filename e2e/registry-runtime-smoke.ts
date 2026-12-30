@@ -108,7 +108,9 @@ test("loads the packed exports and installed registry sources on Node and Bun", 
         "tailwindcss",
         "tailwind-merge",
       ]);
-      console.log(`registry tarball: ${(yield* fs.stat(tarball)).size} bytes`);
+      yield* Effect.logInfo(
+        `registry tarball: ${(yield* fs.stat(tarball)).size} bytes`,
+      );
       for (const renderer of ["html", "react"]) {
         yield* write(
           "bundle.css",
@@ -123,6 +125,7 @@ import { CopyButton } from "@krak-stack/registry/copy-button/${renderer}";
 Object.assign(globalThis, { DataTable, AssetTable, CopyButton });
 `,
         );
+        const sizes: string[] = [];
         yield* Effect.promise(() =>
           build({
             root,
@@ -176,7 +179,7 @@ Object.assign(globalThis, { DataTable, AssetTable, CopyButton });
                   }
                   expect(jsBytes).toBeGreaterThan(0);
                   expect(cssBytes).toBeGreaterThan(0);
-                  console.log(
+                  sizes.push(
                     `registry ${renderer} fixture: ${jsBytes} bytes JS, ${cssBytes} bytes CSS`,
                   );
                 },
@@ -192,6 +195,7 @@ Object.assign(globalThis, { DataTable, AssetTable, CopyButton });
             },
           }),
         );
+        for (const size of sizes) yield* Effect.logInfo(size);
       }
       yield* fs.makeDirectory(path.join(src, "lib"), { recursive: true });
       yield* write(

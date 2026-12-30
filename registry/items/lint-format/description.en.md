@@ -11,7 +11,7 @@
 
 ## KrakStack lint rules
 
-The package and shadcn presets enable the same nine custom rules. The levels below are defaults. Use the full `krak-stack/` rule name in project overrides and suppression comments.
+The package and shadcn presets enable the same custom rules. The levels below are defaults. Use the full `krak-stack/` rule name in project overrides and suppression comments.
 
 ### All files, including tests
 
@@ -26,13 +26,23 @@ import { createServer } from "node:http";
 
 ### Application code and scripts
 
-These five rules cover `.ts` and `.tsx` files in `src/` and `packages/*/src/`, plus `.ts` files in `scripts/`. They skip `components/effectcn/`, `components/ui/`, `paraglide/`, and `*.generated.ts`.
+These rules cover `.ts` and `.tsx` files in `src/` and `packages/*/src/`, plus `.ts` files in `scripts/`. They skip `components/effectcn/`, `components/ui/`, `paraglide/`, and `*.generated.ts`.
+
+- **Error — `krak-stack/require-openapi-annotations`** requires `title` and `description` on Effect APIs and groups, and `summary` and `description` on endpoints. Chain `.annotate()` or `.annotateMerge(OpenApi.annotations({ ... }))` directly on the definition. Blank strings fail. The preset skips test and spec files. Groups and endpoints marked with `OpenApi.Exclude` set to `true` are exempt.
 
 - **Error — `krak-stack/no-react-primitives-in-html`** flags React UI imports in Effect UI HTML views, including shadcn components and KrakStack `/react` exports. Use EffectCN or the corresponding `/html` export. Type-only imports are allowed.
 - **Warning — `krak-stack/prefer-effectcn`** flags kit controls used without their matching EffectCN parts. It also checks inline `Menu` and `Combobox` views for manual lists, items, menu triggers, and combobox inputs and groups. For example, replace `menu.list(h.div)` with `MenuList(h, menu)` from `@/components/effectcn/menu`. Custom combobox triggers, event references, and `VirtualList` are allowed.
 - **Warning — `krak-stack/prefer-effect-http`** flags calls to global `fetch()`. Use Effect `HttpClient` and provide `FetchHttpClient.layer` at the entry point so tests can substitute a client.
 - **Warning — `krak-stack/prefer-schema-json`** flags `JSON.parse()`. Decode text with `Schema.decodeUnknownEffect(Schema.fromJsonString(MySchema))(text)` or validate an HTTP response with `HttpClientResponse.schemaBodyJson(MySchema)`.
 - **Warning — `krak-stack/prefer-redacted-config`** flags `Config.String` and `Config.NonEmptyString` when a literal key looks sensitive, such as `API_KEY` or `DATABASE_PASSWORD`. Use `Config.Redacted("API_KEY")` to avoid logging the value. The rule checks names, so review dynamically named secrets separately.
+
+### Tracing and logging
+
+- **Error — `krak-stack/no-dynamic-span-names`** requires literal names in `Effect.fn`, `withSpan`, `makeSpan`, their scoped variants and `useSpan`. Put request-specific values in safe span attributes. This check covers application code and scripts except tests and specs.
+- **Error — `krak-stack/require-named-effect-fn`** rejects anonymous `Effect.fn` calls in services. Use `Effect.fn("Orders.create")(function* (input) { ... })`.
+- **Error — `krak-stack/prefer-effect-fn`** flags reusable service functions that directly return `Effect.gen`, including piped generators. Inline callbacks, `make` and `makeX` factories and generators piped through `Effect.withSpan` are exempt. Reserve `Effect.fnUntraced` for documented hot paths or work already covered by a span.
+
+The two service rules cover `.ts` files in `src/services/`, `src/agent-examples/services/` and `packages/*/src/`, excluding clients, components, generated files, tests and specs. The preset also treats `effecttsgo/effect-fn-opportunity`, `effecttsgo/global-console` and `effecttsgo/global-console-in-effect` as errors. Use `Effect.logInfo` or `Effect.logError` for application logs.
 
 ### Test files
 

@@ -98,7 +98,7 @@ export class NotificationDeliveryAdmin extends Context.Service<NotificationDeliv
       d.purpose, d.template, d.status, d.attempts, d.max_attempts AS "maxAttempts", d.provider,
       d.provider_message_id AS "providerMessageId", d.error_message AS "errorMessage",
       d.created_at AS "createdAt", d.updated_at AS "updatedAt", d.scheduled_for AS "scheduledFor", d.sent_at AS "sentAt"`;
-      const select = Effect.fn(function* (
+      const select = Effect.fn("NotificationDeliveryAdmin.select")(function* (
         access: typeof S.DeliveryAdminAccess.Type,
         selection: typeof S.DeliverySelection.Type,
       ) {

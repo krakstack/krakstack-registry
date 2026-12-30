@@ -1,7 +1,10 @@
 import type { Context, ESTree, Scope } from "@oxlint/plugins";
 
 // Resolve the actual binding so aliases work and local names don't trigger rules.
-const importBinding = (scope: Scope, name: string): ESTree.Node | undefined => {
+export const importBinding = (
+  scope: Scope,
+  name: string,
+): ESTree.Node | undefined => {
   const binding = scope.set.get(name);
   if (!binding)
     return scope.upper ? importBinding(scope.upper, name) : undefined;

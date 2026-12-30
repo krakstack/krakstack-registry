@@ -5,7 +5,12 @@ import { docsBrowserDocumentLayer } from "@krak-stack/registry/docs/client";
 import { Docs } from "@krak-stack/registry/docs/html";
 import { Effect, Layer, Option, Schema } from "effect";
 import { HttpServer } from "effect/http";
-import { HttpApi, HttpApiBuilder, HttpApiScalar } from "effect/http-api";
+import {
+  HttpApi,
+  HttpApiBuilder,
+  HttpApiScalar,
+  OpenApi,
+} from "effect/http-api";
 import { Route } from "effect/ui";
 import { Command, Router, UiSchema } from "effect/ui";
 import { BrowserRouter, Html, HtmlHydrate, HtmlServer } from "effect/ui/html";
@@ -65,7 +70,14 @@ const App = Html.component({
 // for request-time SSR. Missing articles render the Docs not-found message;
 // to send HTTP 404s or article alias redirects, handle docs.document() in
 // your page handler before rendering.
-const Api = HttpApi.make("ExampleApi").add(DocsApiGroup).prefix("/api");
+const Api = HttpApi.make("ExampleApi")
+  .annotate(OpenApi.Title, "Example API")
+  .annotate(
+    OpenApi.Description,
+    "Read and search the application's documentation.",
+  )
+  .add(DocsApiGroup)
+  .prefix("/api");
 const apiLayer = HttpApiBuilder.layer(Api).pipe(
   Layer.provide(HttpApiBuilder.group(Api, "docs", DocsService.apiHandlers)),
 );

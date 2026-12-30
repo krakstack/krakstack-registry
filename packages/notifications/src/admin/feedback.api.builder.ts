@@ -7,7 +7,7 @@ import { SendFeedback } from "./feedback.js";
 export const sendFeedbackHandlers = HttpApiBuilder.group(
   SendFeedbackApi,
   "sendFeedback",
-  Effect.fn(function* (handlers) {
+  Effect.fn("SendFeedback.handlers")(function* (handlers) {
     const feedback = yield* SendFeedback;
     return handlers.handle("record", ({ payload }) =>
       Effect.gen(function* () {

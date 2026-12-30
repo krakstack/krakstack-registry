@@ -76,4 +76,8 @@ export const DocsApiGroup = HttpApiGroup.make("docs")
   );
 
 /** Standalone client contract. Servers register DocsApiGroup in their root API. */
-export const DocsApi = HttpApi.make("DocsApi").add(DocsApiGroup).prefix("/api");
+export const DocsApi = HttpApi.make("DocsApi")
+  .annotate(OpenApi.Title, "Documentation API")
+  .annotate(OpenApi.Description, "Browse and search localized documentation.")
+  .add(DocsApiGroup)
+  .prefix("/api");

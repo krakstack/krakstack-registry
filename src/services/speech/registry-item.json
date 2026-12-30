@@ -6,7 +6,7 @@
   "description": "Transcribe recordings and generate spoken audio with an Effect service backed by Cloudflare AI Gateway.",
   "meta": {
     "createdAt": "2026-12-14",
-    "updatedAt": "2026-12-14",
+    "updatedAt": "2026-12-30",
     "title": {
       "en": "Speech",
       "fr": "Parole"

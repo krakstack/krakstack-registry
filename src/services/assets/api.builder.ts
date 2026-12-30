@@ -19,16 +19,15 @@ import {
   type AssetUploadProgressSchema,
 } from "./api.schema.js";
 
-const requirePermission = (
+const requirePermission = Effect.fn("Assets.requirePermission")(function* (
   access: AssetsAuthorization,
   permission: AssetPermission,
-) =>
-  Effect.gen(function* () {
-    const context = yield* access.resolve;
-    if (!context.permissions.includes(permission))
-      return yield* new HttpApiError.Forbidden();
-    return context;
-  });
+) {
+  const context = yield* access.resolve;
+  if (!context.permissions.includes(permission))
+    return yield* new HttpApiError.Forbidden();
+  return context;
+});
 
 const storageError = () => new HttpApiError.InternalServerError();
 const privateResponse = HttpEffect.appendPreResponseHandler((_, response) =>

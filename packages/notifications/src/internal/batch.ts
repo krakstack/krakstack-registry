@@ -8,11 +8,7 @@ import {
 } from "../schema.js";
 
 export type DeliveryBatchOutcome =
-  | "sent"
-  | "retrying"
-  | "failed"
-  | "suppressed"
-  | "skipped";
+  "sent" | "retrying" | "failed" | "suppressed" | "skipped";
 
 // The start gate closes before interrupting an idle take. A provider call that
 // already started is joined, not cancelled by the empty-queue timeout.
@@ -87,22 +83,21 @@ export const makeBatchRunner =
       let completedPasses = 0;
       let completedReminderJobs = 0;
 
-      const drain = <A>(
+      const drain = Effect.fn("NotificationBatch.drain")(function* <A>(
         take: (start: Effect.Effect<boolean>) => Effect.Effect<A, E>,
         completed: (value: A) => void,
-      ) =>
-        Effect.gen(function* () {
-          while (true) {
-            const remaining = deadline - (yield* Clock.currentTimeMillis);
-            if (remaining <= 0) return;
-            const result = yield* takeBatchJob(
-              (start) => take(start).pipe(Effect.map((value) => ({ value }))),
-              Math.min(idleMillis, remaining),
-            );
-            if (result === undefined) return;
-            completed(result.value);
-          }
-        });
+      ) {
+        while (true) {
+          const remaining = deadline - (yield* Clock.currentTimeMillis);
+          if (remaining <= 0) return;
+          const result = yield* takeBatchJob(
+            (start) => take(start).pipe(Effect.map((value) => ({ value }))),
+            Math.min(idleMillis, remaining),
+          );
+          if (result === undefined) return;
+          completed(result.value);
+        }
+      });
 
       const run = Effect.gen(function* () {
         for (let pass = 0; pass < passes; pass++) {

@@ -16,7 +16,7 @@ const hideStorageFailure = <A, E, R>(
 export const sendAdminHandlers = HttpApiBuilder.group(
   SendAdminApi,
   "send",
-  Effect.fn(function* (handlers) {
+  Effect.fn("SendAdmin.handlers")(function* (handlers) {
     const send = yield* KrakSend;
     return handlers
       .handle("contactsTable", ({ query }) =>

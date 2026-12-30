@@ -29,6 +29,9 @@
       }
     ],
     "effecttsgo/any-unknown-in-error-context": "warn",
+    "effecttsgo/effect-fn-opportunity": "error",
+    "effecttsgo/global-console": "error",
+    "effecttsgo/global-console-in-effect": "error",
     "effecttsgo/unstable-api-usage": "off",
     "eslint/require-yield": "off"
   },
@@ -61,10 +64,30 @@
       ],
       "rules": {
         "krak-stack/prefer-redacted-config": "warn",
+        "krak-stack/require-openapi-annotations": "error",
+        "krak-stack/no-dynamic-span-names": "error",
         "krak-stack/prefer-effect-http": "warn",
         "krak-stack/prefer-schema-json": "warn",
         "krak-stack/no-react-primitives-in-html": "error",
         "krak-stack/prefer-effectcn": "warn"
+      }
+    },
+    {
+      "files": [
+        "src/services/**/*.ts",
+        "src/agent-examples/services/**/*.ts",
+        "packages/*/src/**/*.ts"
+      ],
+      "excludeFiles": [
+        "**/client/**",
+        "**/components/**",
+        "**/*.generated.ts",
+        "**/*.test.ts",
+        "**/*.spec.ts"
+      ],
+      "rules": {
+        "krak-stack/require-named-effect-fn": "error",
+        "krak-stack/prefer-effect-fn": "error"
       }
     },
     {
@@ -78,7 +101,9 @@
         "vitest": true
       },
       "rules": {
-        "krak-stack/no-manual-effect-runtime-in-tests": "warn"
+        "krak-stack/no-manual-effect-runtime-in-tests": "warn",
+        "krak-stack/no-dynamic-span-names": "off",
+        "krak-stack/require-openapi-annotations": "off"
       }
     }
   ]

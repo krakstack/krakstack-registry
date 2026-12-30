@@ -179,24 +179,24 @@ const sha256 = (bytes: Uint8Array) =>
   );
 
 export { AssetStorageError };
-const readExactBytes = <E>(
+// The calling upload or package operation already owns the span for this read.
+const readExactBytes = Effect.fnUntraced(function* <E>(
   source: Stream.Stream<Uint8Array, E>,
   size: number,
-) =>
-  Effect.gen(function* () {
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    yield* Stream.runForEachWhile(source, (chunk) =>
-      Effect.sync(() => {
-        const start = offset;
-        offset += chunk.byteLength;
-        if (offset > size) return false;
-        bytes.set(chunk, start);
-        return true;
-      }),
-    );
-    return offset === size ? bytes : null;
-  });
+) {
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  yield* Stream.runForEachWhile(source, (chunk) =>
+    Effect.sync(() => {
+      const start = offset;
+      offset += chunk.byteLength;
+      if (offset > size) return false;
+      bytes.set(chunk, start);
+      return true;
+    }),
+  );
+  return offset === size ? bytes : null;
+});
 
 const make = (
   options: AssetStorageOptions,

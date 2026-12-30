@@ -12,7 +12,7 @@ const redact = <A, E, R>(effect: Effect.Effect<A, E | SendStorageError, R>) =>
 export const sendOperationsHandlers = HttpApiBuilder.group(
   SendOperationsApi,
   "sendOperations",
-  Effect.fn(function* (handlers) {
+  Effect.fn("SendOperations.handlers")(function* (handlers) {
     const operations = yield* SendOperations;
     return handlers
       .handle("activityTable", ({ query }) =>

@@ -13,10 +13,8 @@ export const PushPayloadV1 = Schema.Struct({
 }).annotate({ identifier: "PushPayloadV1" });
 export type PushPayloadV1 = typeof PushPayloadV1.Type;
 
-export const decodePushInput = (
-  input: Parameters<NotificationTransport["send"]>[0],
-) =>
-  Effect.gen(function* () {
+export const decodePushInput = Effect.fn("PushTransport.decodeInput")(
+  function* (input: Parameters<NotificationTransport["send"]>[0]) {
     if (input.channel !== "push" || input.payloadVersion !== 1) {
       return yield* new NotificationTransportPermanent({
         channel: "push",
@@ -32,7 +30,8 @@ export const decodePushInput = (
           }),
       ),
     );
-  });
+  },
+);
 
 /** One logical push channel, independent of the device's provider. */
 export const makePushTransport = (providers: {

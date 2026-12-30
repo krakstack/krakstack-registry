@@ -100,25 +100,6 @@ class SiteLoadError extends Schema.TaggedError<
   { identifier: "SiteLoadError" },
 ) {}
 
-// Logging utilities for professional output
-const log = {
-  info: (message: string) => {
-    console.log(`[INFO] ${message}`);
-  },
-  success: (message: string) => {
-    console.log(`[SUCCESS] ${message}`);
-  },
-  warning: (message: string) => {
-    console.log(`[WARNING] ${message}`);
-  },
-  error: (message: string) => {
-    console.log(`[ERROR] ${message}`);
-  },
-  header: (message: string) => {
-    console.log(`\n${message}\n`);
-  },
-};
-
 const serverConfig = Config.all({
   port: Config.Int("PORT").pipe(Config.withDefault(3000)),
   maxPreloadBytes: Config.Int("ASSET_PRELOAD_MAX_SIZE").pipe(
@@ -332,16 +313,16 @@ const initializeStaticRoutes = Effect.fnUntraced(function* (
   const loaded: AssetMetadata[] = [];
   const skipped: AssetMetadata[] = [];
 
-  log.info(`Loading static assets from ${clientDirectory}...`);
+  yield* Effect.logInfo(`Loading static assets from ${clientDirectory}...`);
   if (VERBOSE) {
-    console.log(
+    yield* Effect.logInfo(
       `Max preload size: ${(MAX_PRELOAD_BYTES / 1024 / 1024).toFixed(2)} MB`,
     );
     if (include.length > 0) {
-      console.log(`Include patterns: ${config.include}`);
+      yield* Effect.logInfo(`Include patterns: ${config.include}`);
     }
     if (exclude.length > 0) {
-      console.log(`Exclude patterns: ${config.exclude}`);
+      yield* Effect.logInfo(`Exclude patterns: ${config.exclude}`);
     }
   }
 
@@ -351,7 +332,7 @@ const initializeStaticRoutes = Effect.fnUntraced(function* (
     fs.readDirectory(clientDirectory, { recursive: true }),
   );
   if (Result.isFailure(scan)) {
-    log.error(
+    yield* Effect.logError(
       `Failed to load static files from ${clientDirectory}: ${String(scan.failure)}`,
     );
   } else {
@@ -450,7 +431,9 @@ const initializeStaticRoutes = Effect.fnUntraced(function* (
         Result.isFailure(loadedFile) &&
         loadedFile.failure.reason._tag !== "NotFound"
       ) {
-        log.error(`Failed to load ${filepath}: ${loadedFile.failure.message}`);
+        yield* Effect.logError(
+          `Failed to load ${filepath}: ${loadedFile.failure.message}`,
+        );
       }
     }
 
@@ -488,85 +471,65 @@ const initializeStaticRoutes = Effect.fnUntraced(function* (
         };
       };
 
-      if (loaded.length > 0) {
-        console.log("\n📁 Preloaded into memory:");
-        console.log(
-          "Path                                          │    Size │ Gzip Size",
-        );
-        loaded
+      for (const { title, files } of [
+        { title: "📁 Preloaded into memory:", files: loaded },
+        { title: "💾 Served on-demand:", files: skipped },
+      ]) {
+        if (!files.length) continue;
+        const rows = files
           .sort((a, b) => a.route.localeCompare(b.route))
-          .forEach((file) => {
+          .map((file) => {
             const { size, gzip } = formatFileSize(file.size);
-            const paddedPath = file.route.padEnd(maxPathLength);
-            const sizeStr = `${size.padStart(7)} kB`;
-            const gzipStr = `${gzip.padStart(7)} kB`;
-            console.log(`${paddedPath} │ ${sizeStr} │  ${gzipStr}`);
+            return `${file.route.padEnd(maxPathLength)} │ ${size.padStart(7)} kB │  ${gzip.padStart(7)} kB`;
           });
+        yield* Effect.logInfo(
+          [
+            title,
+            "Path                                          │    Size │ Gzip Size",
+            ...rows,
+          ].join("\n"),
+        );
       }
 
-      if (skipped.length > 0) {
-        console.log("\n💾 Served on-demand:");
-        console.log(
-          "Path                                          │    Size │ Gzip Size",
-        );
-        skipped
-          .sort((a, b) => a.route.localeCompare(b.route))
-          .forEach((file) => {
-            const { size, gzip } = formatFileSize(file.size);
-            const paddedPath = file.route.padEnd(maxPathLength);
-            const sizeStr = `${size.padStart(7)} kB`;
-            const gzipStr = `${gzip.padStart(7)} kB`;
-            console.log(`${paddedPath} │ ${sizeStr} │  ${gzipStr}`);
-          });
-      }
-    }
-
-    // Show detailed verbose info if enabled
-    if (VERBOSE) {
-      if (loaded.length > 0 || skipped.length > 0) {
-        const allFiles = [...loaded, ...skipped].sort((a, b) =>
-          a.route.localeCompare(b.route),
-        );
-        console.log("\n📊 Detailed file information:");
-        console.log(
+      const details = allFiles.map((file) => {
+        const isPreloaded = loaded.includes(file);
+        const status = isPreloaded ? "MEMORY" : "ON-DEMAND";
+        const reason =
+          !isPreloaded && file.size > MAX_PRELOAD_BYTES
+            ? "too large"
+            : !isPreloaded
+              ? "filtered"
+              : "preloaded";
+        const route =
+          file.route.length > 30
+            ? file.route.substring(0, 27) + "..."
+            : file.route;
+        return `${status.padEnd(12)} │ ${route.padEnd(30)} │ ${file.type.padEnd(28)} │ ${reason.padEnd(10)}`;
+      });
+      yield* Effect.logInfo(
+        [
+          "📊 Detailed file information:",
           "Status       │ Path                            │ MIME Type                    │ Reason",
-        );
-        allFiles.forEach((file) => {
-          const isPreloaded = loaded.includes(file);
-          const status = isPreloaded ? "MEMORY" : "ON-DEMAND";
-          const reason =
-            !isPreloaded && file.size > MAX_PRELOAD_BYTES
-              ? "too large"
-              : !isPreloaded
-                ? "filtered"
-                : "preloaded";
-          const route =
-            file.route.length > 30
-              ? file.route.substring(0, 27) + "..."
-              : file.route;
-          console.log(
-            `${status.padEnd(12)} │ ${route.padEnd(30)} │ ${file.type.padEnd(28)} │ ${reason.padEnd(10)}`,
-          );
-        });
-      } else {
-        console.log("\n📊 No files found to display");
-      }
+          ...details,
+        ].join("\n"),
+      );
+    } else if (VERBOSE) {
+      yield* Effect.logInfo("📊 No files found to display");
     }
 
     // Log summary after the file list
-    console.log(); // Empty line for separation
     if (loaded.length > 0) {
-      log.success(
+      yield* Effect.logInfo(
         `Preloaded ${String(loaded.length)} files (${(totalPreloadedBytes / 1024 / 1024).toFixed(2)} MB) into memory`,
       );
     } else {
-      log.info("No files preloaded into memory");
+      yield* Effect.logInfo("No files preloaded into memory");
     }
 
     if (skipped.length > 0) {
       const tooLarge = skipped.filter((f) => f.size > MAX_PRELOAD_BYTES).length;
       const filtered = skipped.length - tooLarge;
-      log.info(
+      yield* Effect.logInfo(
         `${String(skipped.length)} files will be served on-demand (${String(tooLarge)} too large, ${String(filtered)} filtered)`,
       );
     }
@@ -586,7 +549,7 @@ export const serveSite = <E, R>(
   Effect.scoped(
     Effect.gen(function* () {
       const config = yield* serverConfig;
-      log.header("Starting Production Server");
+      yield* Effect.logInfo("Starting Production Server");
 
       const site = yield* Effect.acquireRelease(
         Effect.tryPromise({
@@ -619,7 +582,7 @@ export const serveSite = <E, R>(
 
       const server = yield* listen(config.port);
       yield* server.serve(handle);
-      log.success(
+      yield* Effect.logInfo(
         `Server listening on ${NetAddress.formatUrlUnsafe(server.address, "http")}`,
       );
       return yield* Effect.never;

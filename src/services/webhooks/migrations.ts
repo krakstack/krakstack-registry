@@ -56,63 +56,60 @@ const migrateOriginalReceiver = Migrator.make({})({
   loader: webhookReceiverMigrations,
   table: "krakstack_webhook_receiver_migrations",
 });
-const migrate = (receiver: boolean) =>
-  Effect.gen(function* () {
-    const sql = (yield* SqlClient.SqlClient).withoutTransforms();
-    const db = yield* webhookSql(sql);
-    const { dialect, now } = db;
-    if (dialect === "pg")
-      return yield* receiver
-        ? migrateOriginalReceiver
-        : migrateOriginalWebhooks;
-    const table = receiver
-      ? "krakstack_webhook_receiver_migrations"
-      : "krakstack_webhook_migrations";
-    const id = receiver ? 2 : 3;
-    const mysql = dialect === "mysql";
-    const options = mysql
-      ? sql`ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin`
-      : sql``;
-    const text = mysql ? sql`LONGTEXT` : sql`TEXT`;
-    const statements = [];
-    if (receiver) {
-      statements.push(sql`CREATE TABLE IF NOT EXISTS webhook_receipts (
+const migrate = Effect.fn("Webhooks.migrate")(function* (receiver: boolean) {
+  const sql = (yield* SqlClient.SqlClient).withoutTransforms();
+  const db = yield* webhookSql(sql);
+  const { dialect, now } = db;
+  if (dialect === "pg")
+    return yield* receiver ? migrateOriginalReceiver : migrateOriginalWebhooks;
+  const table = receiver
+    ? "krakstack_webhook_receiver_migrations"
+    : "krakstack_webhook_migrations";
+  const id = receiver ? 2 : 3;
+  const mysql = dialect === "mysql";
+  const options = mysql
+    ? sql`ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin`
+    : sql``;
+  const text = mysql ? sql`LONGTEXT` : sql`TEXT`;
+  const statements = [];
+  if (receiver) {
+    statements.push(sql`CREATE TABLE IF NOT EXISTS webhook_receipts (
         receiver VARCHAR(255) NOT NULL,event_id VARCHAR(255) NOT NULL,body_hash VARCHAR(64) NOT NULL,
         completed_at VARCHAR(32) NOT NULL DEFAULT (${now}), PRIMARY KEY(receiver,event_id)
         ${mysql ? sql`, INDEX webhook_receipts_completed(completed_at)` : sql``}) ${options}`);
-      if (!mysql)
-        statements.push(
-          sql`CREATE INDEX IF NOT EXISTS webhook_receipts_completed ON webhook_receipts(completed_at)`,
-        );
-    } else {
+    if (!mysql)
       statements.push(
-        sql`CREATE TABLE IF NOT EXISTS webhooks (
+        sql`CREATE INDEX IF NOT EXISTS webhook_receipts_completed ON webhook_receipts(completed_at)`,
+      );
+  } else {
+    statements.push(
+      sql`CREATE TABLE IF NOT EXISTS webhooks (
         id VARCHAR(255) PRIMARY KEY NOT NULL,organization_id VARCHAR(255) NOT NULL,name TEXT,url TEXT NOT NULL,
         description ${text},headers ${text},events ${text},secret TEXT NOT NULL,enabled BOOLEAN NOT NULL DEFAULT true,
         created_at VARCHAR(32) NOT NULL DEFAULT (${now}),updated_at VARCHAR(32) NOT NULL DEFAULT (${now})
         ${mysql ? sql`, INDEX krakstack_webhook_organization(organization_id)` : sql``}) ${options}`,
-        sql`CREATE TABLE IF NOT EXISTS webhook_deliveries (
+      sql`CREATE TABLE IF NOT EXISTS webhook_deliveries (
         id VARCHAR(255) PRIMARY KEY NOT NULL,webhook_id VARCHAR(255) NOT NULL,event_id VARCHAR(255),
         event TEXT NOT NULL,data ${text} NOT NULL DEFAULT ('{}'),status VARCHAR(16) NOT NULL DEFAULT 'pending',
         completed_at VARCHAR(32),retry_at VARCHAR(32) NOT NULL DEFAULT (${now}),retries INTEGER NOT NULL DEFAULT 0,
         created_at VARCHAR(32) NOT NULL DEFAULT (${now}),updated_at VARCHAR(32) NOT NULL DEFAULT (${now}),error TEXT,
         UNIQUE(webhook_id,event_id),FOREIGN KEY(webhook_id) REFERENCES webhooks(id) ON DELETE CASCADE
         ${mysql ? sql`, INDEX krakstack_webhook_pending(status,retry_at)` : sql``}) ${options}`,
+    );
+    if (!mysql) {
+      statements.push(
+        sql`CREATE INDEX IF NOT EXISTS krakstack_webhook_organization ON webhooks(organization_id)`,
+        sql`CREATE INDEX IF NOT EXISTS krakstack_webhook_pending ON webhook_deliveries(status,retry_at)`,
       );
-      if (!mysql) {
-        statements.push(
-          sql`CREATE INDEX IF NOT EXISTS krakstack_webhook_organization ON webhooks(organization_id)`,
-          sql`CREATE INDEX IF NOT EXISTS krakstack_webhook_pending ON webhook_deliveries(status,retry_at)`,
-        );
-      }
-      statements.push(sql`CREATE TABLE IF NOT EXISTS webhook_publications (
+    }
+    statements.push(sql`CREATE TABLE IF NOT EXISTS webhook_publications (
         organization_id VARCHAR(255) NOT NULL,event_id VARCHAR(255) NOT NULL,event TEXT NOT NULL,data ${text} NOT NULL,
         PRIMARY KEY(organization_id,event_id)) ${options}`);
-    }
-    return yield* runSqlMigrations(sql, db, table, [
-      { id, name: "portable_webhooks", statements },
-    ]);
-  });
+  }
+  return yield* runSqlMigrations(sql, db, table, [
+    { id, name: "portable_webhooks", statements },
+  ]);
+});
 export const migrateWebhooks = migrate(false);
 export const migrateWebhookReceiver = migrate(true);
 export const webhookMigrationsLayer = Layer.effectDiscard(migrateWebhooks);

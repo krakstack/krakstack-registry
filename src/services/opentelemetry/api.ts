@@ -61,12 +61,13 @@ const readProcessorBody = Effect.fnUntraced(function* () {
   return bytes;
 });
 
-const proxyOtlp = (
-  baseUrl: URL,
-  signal: OtlpSignal,
-  processor: Option.Option<OtlpLogsProcessor["Service"]>,
-) =>
-  Effect.gen(function* () {
+// Tracing the exporter would create more telemetry for the proxy to forward.
+const proxyOtlp = Effect.fnUntraced(
+  function* (
+    baseUrl: URL,
+    signal: OtlpSignal,
+    processor: Option.Option<OtlpLogsProcessor["Service"]>,
+  ) {
     const incoming = yield* HttpServerRequest.HttpServerRequest;
     const client = yield* HttpClient.HttpClient;
     const contentType = incoming.headers["content-type"] ?? "application/json";
@@ -117,19 +118,19 @@ const proxyOtlp = (
         ).pipe(Effect.as(HttpServerResponse.jsonUnsafe({}))),
       ),
     );
-  }).pipe(
-    Effect.withTracerEnabled(false),
-    HttpMiddleware.withLoggerDisabled,
-    Effect.catchTag("OtlpProcessingError", (error) =>
-      Effect.succeed(HttpServerResponse.empty({ status: error.status })),
+  },
+  Effect.withTracerEnabled(false),
+  HttpMiddleware.withLoggerDisabled,
+  Effect.catchTag("OtlpProcessingError", (error) =>
+    Effect.succeed(HttpServerResponse.empty({ status: error.status })),
+  ),
+  Effect.catch((error) =>
+    Effect.logError("Failed to proxy browser telemetry", error).pipe(
+      Effect.as(HttpServerResponse.empty({ status: 502 })),
     ),
-    Effect.catch((error) =>
-      Effect.logError("Failed to proxy browser telemetry", error).pipe(
-        Effect.as(HttpServerResponse.empty({ status: 502 })),
-      ),
-    ),
-    Effect.provide(FetchHttpClient.layer),
-  );
+  ),
+  Effect.provide(FetchHttpClient.layer),
+);
 
 const otlpProxyLayer = (paths: OtlpPaths) =>
   Layer.unwrap(

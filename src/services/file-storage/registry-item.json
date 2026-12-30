@@ -4,7 +4,7 @@
   "type": "registry:lib",
   "meta": {
     "createdAt": "2026-12-28",
-    "updatedAt": "2026-12-28",
+    "updatedAt": "2026-12-30",
     "title": { "en": "File storage", "fr": "Stockage de fichiers" },
     "description": {
       "en": "Read, write and stream private objects with native Cloudflare R2 or S3.",

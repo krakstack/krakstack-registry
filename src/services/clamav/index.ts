@@ -111,6 +111,7 @@ const request = (
       return yield* new ClamAVError({ reason: "InvalidReply" });
     return line;
   }).pipe(
+    Effect.withSpan("ClamAV.request"),
     Effect.scoped,
     Effect.catchTag("SocketError", () =>
       Effect.fail(new ClamAVError({ reason: "Unavailable" })),

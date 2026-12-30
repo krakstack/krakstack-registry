@@ -38,6 +38,121 @@ var importsValues = (node) =>
       specifier.type !== "ImportSpecifier" || specifier.importKind !== "type",
   );
 
+// src/lib/oxlint/rules/effect-spans.ts
+var unnamed = (arg) =>
+  !arg ||
+  arg.type === "FunctionExpression" ||
+  arg.type === "ArrowFunctionExpression" ||
+  arg.type === "ObjectExpression";
+var staticName = (arg) => {
+  if (arg?.type === "Literal" && typeof arg.value === "string")
+    return arg.value;
+  if (arg?.type === "TemplateLiteral" && !arg.expressions.length)
+    return arg.quasis[0]?.value.cooked;
+};
+var requireNamedEffectFn = {
+  createOnce: (context) => ({
+    before: () => /effect|\\u/.test(context.sourceCode.text),
+    CallExpression(node) {
+      if (effectCall(context, node) !== "Effect.fn") return;
+      const first = node.arguments[0];
+      if (unnamed(first) || staticName(first)?.trim() === "")
+        context.report({
+          node,
+          message:
+            'Give this operation a span name with Effect.fn("Service.operation")(\u2026).',
+        });
+    },
+  }),
+};
+var noDynamicSpanNames = {
+  createOnce: (context) => ({
+    before: () => /effect|\\u/.test(context.sourceCode.text),
+    CallExpression(node) {
+      const [first, second] = node.arguments;
+      const method = effectCall(context, node);
+      switch (method) {
+        case "Effect.fn":
+          if (unnamed(first) || staticName(first) !== void 0) return;
+          break;
+        case "Effect.withSpan":
+        case "Effect.withSpanScoped":
+          if (staticName(second)?.trim()) return;
+          break;
+        case "Effect.makeSpan":
+        case "Effect.makeSpanScoped":
+        case "Effect.useSpan":
+          break;
+        default:
+          return;
+      }
+      if (!staticName(first)?.trim())
+        context.report({
+          node,
+          message: `Use a non-empty literal span name for ${method}. Put request-specific values in safe span attributes.`,
+        });
+    },
+  }),
+};
+
+// src/lib/oxlint/rules/prefer-effect-fn.ts
+var factory = (name) =>
+  name?.type === "Identifier" && /^make(?:[A-Z]|$)/.test(name.name);
+var reusable = (fn) => {
+  if (fn.type === "FunctionDeclaration") return !factory(fn.id);
+  if (fn.type !== "ArrowFunctionExpression" && fn.type !== "FunctionExpression")
+    return false;
+  const parent = fn.parent;
+  if (parent.type === "VariableDeclarator") return !factory(parent.id);
+  if (parent.type === "PropertyDefinition") return !factory(parent.key);
+  if (parent.type === "MethodDefinition")
+    return parent.kind === "method" && !factory(parent.key);
+  if (parent.type === "Property") {
+    if (parent.kind !== "init" || factory(parent.key)) return false;
+    return parent.parent.parent?.type !== "CallExpression";
+  }
+  return false;
+};
+var preferEffectFn = {
+  createOnce: (context) => ({
+    before: () => /effect|\\u/.test(context.sourceCode.text),
+    CallExpression(node) {
+      if (effectCall(context, node) !== "Effect.gen") return;
+      let result = node;
+      while (
+        result.parent.type === "MemberExpression" &&
+        !result.parent.computed &&
+        result.parent.property.name === "pipe" &&
+        result.parent.parent.type === "CallExpression"
+      ) {
+        const pipe = result.parent.parent;
+        if (
+          pipe.arguments.some(
+            (arg) =>
+              arg.type === "CallExpression" &&
+              effectCall(context, arg) === "Effect.withSpan",
+          )
+        )
+          return;
+        result = pipe;
+      }
+      const parent = result.parent;
+      const fn =
+        parent.type === "ReturnStatement" &&
+        parent.parent.type === "BlockStatement" &&
+        parent.parent.body.length === 1
+          ? parent.parent.parent
+          : parent;
+      if (fn && reusable(fn))
+        context.report({
+          node: node.callee,
+          message:
+            'Use Effect.fn("Service.operation") for a reusable generator. Reserve Effect.fnUntraced for documented hot paths or an existing span.',
+        });
+    },
+  }),
+};
+
 // src/lib/oxlint/rules/no-manual-effect-runtime-in-tests.ts
 var runtimeMethods = /* @__PURE__ */ new Set([
   "Effect.runPromise",
@@ -417,6 +532,135 @@ var preferSchemaJson = {
   }),
 };
 
+// src/lib/oxlint/rules/require-openapi-annotations.ts
+var apiSymbol = (context, node) => {
+  if (node.type === "MemberExpression" && !node.computed) {
+    const base = apiSymbol(context, node.object);
+    if (base !== void 0)
+      return base ? `${base}.${node.property.name}` : node.property.name;
+  }
+  if (node.type !== "Identifier") return;
+  const binding = importBinding(context.sourceCode.getScope(node), node.name);
+  if (binding?.parent?.type !== "ImportDeclaration") return;
+  const match = /^effect\/(?:unstable\/)?http-api(?:\/(\w+))?$/.exec(
+    binding.parent.source.value,
+  );
+  if (!match) return;
+  if (binding.type === "ImportNamespaceSpecifier") return match[1] ?? "";
+  if (
+    binding.type === "ImportSpecifier" &&
+    binding.imported.type === "Identifier"
+  )
+    return match[1]
+      ? `${match[1]}.${binding.imported.name}`
+      : binding.imported.name;
+};
+var chainedCall = (node) => {
+  const member = node.parent;
+  if (
+    member.type !== "MemberExpression" ||
+    member.computed ||
+    member.object !== node
+  )
+    return;
+  const call = member.parent;
+  if (call.type === "CallExpression" && call.callee === member)
+    return { name: member.property.name, call };
+};
+var nonempty = (value) => {
+  if (value.type === "Literal")
+    return typeof value.value === "string" && value.value.trim() !== "";
+  if (value.type === "TemplateLiteral" && !value.expressions.length)
+    return Boolean(value.quasis[0]?.value.cooked?.trim());
+  return !(value.type === "Identifier" && value.name === "undefined");
+};
+var endpoint =
+  /^HttpApiEndpoint\.(get|query|post|put|patch|delete|head|options)$/;
+var requireOpenApiAnnotations = {
+  createOnce: (context) => {
+    const excluded = /* @__PURE__ */ new WeakSet();
+    return {
+      before: () => /http-api|\\u/.test(context.sourceCode.text),
+      CallExpression(node) {
+        const symbol = apiSymbol(context, node.callee);
+        const custom = symbol === "HttpApiEndpoint.make";
+        const isEndpoint = custom || (symbol && endpoint.test(symbol));
+        if (
+          !isEndpoint &&
+          symbol !== "HttpApi.make" &&
+          symbol !== "HttpApiGroup.make"
+        )
+          return;
+        const definition = custom ? node.parent : node;
+        if (
+          definition.type !== "CallExpression" ||
+          (custom && definition.callee !== node)
+        )
+          return;
+        const required = [isEndpoint ? "summary" : "title", "description"];
+        const fields = /* @__PURE__ */ new Map();
+        const children = [];
+        let chain = chainedCall(definition);
+        let last = definition;
+        while (chain) {
+          const { name, call } = chain;
+          last = call;
+          chain = chainedCall(call);
+          const [key, value] = call.arguments;
+          if (name === "add" && symbol === "HttpApiGroup.make")
+            children.push(...call.arguments);
+          if (!key) continue;
+          if (name === "annotate" && value) {
+            const annotation = apiSymbol(context, key);
+            if (annotation?.startsWith("OpenApi."))
+              fields.set(
+                annotation.slice("OpenApi.".length).toLowerCase(),
+                value,
+              );
+          }
+          if (
+            name !== "annotateMerge" ||
+            key.type !== "CallExpression" ||
+            apiSymbol(context, key.callee) !== "OpenApi.annotations"
+          )
+            continue;
+          const options = key.arguments[0];
+          if (options?.type !== "ObjectExpression") continue;
+          for (const prop of options.properties) {
+            if (prop.type !== "Property") continue;
+            if (!prop.computed && prop.key.type === "Identifier")
+              fields.set(prop.key.name, prop.value);
+            else if (
+              prop.key.type === "Literal" &&
+              typeof prop.key.value === "string"
+            )
+              fields.set(prop.key.value, prop.value);
+          }
+        }
+        const exclude = fields.get("exclude");
+        if (excluded.has(last)) return;
+        if (
+          symbol !== "HttpApi.make" &&
+          exclude?.type === "Literal" &&
+          exclude.value === true
+        ) {
+          for (const child of children) excluded.add(child);
+          return;
+        }
+        const missing = required.filter((name) => {
+          const field = fields.get(name);
+          return !field || !nonempty(field);
+        });
+        if (missing.length)
+          context.report({
+            node: node.callee,
+            message: `${symbol} requires non-empty OpenAPI annotations: ${missing.join(", ")}.`,
+          });
+      },
+    };
+  },
+};
+
 // src/lib/oxlint/rules/require-suppression-reason.ts
 var requireSuppressionReason = {
   createOnce: (context) => ({
@@ -456,8 +700,12 @@ var requireSuppressionReason = {
 var plugin = {
   meta: { name: "krak-stack" },
   rules: {
+    "require-named-effect-fn": requireNamedEffectFn,
+    "no-dynamic-span-names": noDynamicSpanNames,
+    "prefer-effect-fn": preferEffectFn,
     "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTests,
     "prefer-redacted-config": preferRedactedConfig,
+    "require-openapi-annotations": requireOpenApiAnnotations,
     "require-suppression-reason": requireSuppressionReason,
     "no-runtime-globals": noRuntimeGlobals,
     "no-runtime-imports": noRuntimeImports,

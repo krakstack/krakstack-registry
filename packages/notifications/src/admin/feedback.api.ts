@@ -5,6 +5,7 @@ import {
   HttpApiEndpoint,
   HttpApiError,
   HttpApiGroup,
+  OpenApi,
   HttpApiMiddleware,
 } from "effect/http-api";
 import {
@@ -30,6 +31,11 @@ export class SendFeedbackAccess extends HttpApiMiddleware.Service<
 }) {}
 
 export const SendFeedbackGroup = HttpApiGroup.make("sendFeedback")
+  .annotate(OpenApi.Title, "Provider feedback")
+  .annotate(
+    OpenApi.Description,
+    "Accept delivery feedback from authenticated providers or trusted workers.",
+  )
   .add(
     HttpApiEndpoint.post("record", "/send/feedback", {
       payload: FeedbackPayload,
@@ -39,9 +45,19 @@ export const SendFeedbackGroup = HttpApiGroup.make("sendFeedback")
         SendValidationError,
         HttpApiError.InternalServerError,
       ],
-    }),
+    })
+      .annotate(OpenApi.Summary, "Record delivery feedback")
+      .annotate(
+        OpenApi.Description,
+        "Store a feedback event for the authenticated provider and return its receipt.",
+      ),
   )
   .middleware(SendFeedbackAccess);
 export const SendFeedbackApi = HttpApi.make("SendFeedbackApi")
+  .annotate(OpenApi.Title, "Notification feedback API")
+  .annotate(
+    OpenApi.Description,
+    "Ingest provider events for notification deliveries.",
+  )
   .add(SendFeedbackGroup)
   .prefix("/api");
