@@ -848,7 +848,11 @@ export class Events extends Context.Service<Events>()(
                 ),
               ])}`
             : sql``;
-          const predicate = sql`service_name = ${configuration.serviceName} AND organization_id = ${request.organizationId}
+          const organization =
+            request.organizationId === undefined
+              ? sql``
+              : sql`AND organization_id = ${request.organizationId}`;
+          const predicate = sql`service_name = ${configuration.serviceName} ${organization}
             AND ${text("app.event.category")} = ${request.category} ${source} ${event} ${actions} ${filter}`;
           const total = yield* SqlSchema.findOne({
             Request: ListEvents,

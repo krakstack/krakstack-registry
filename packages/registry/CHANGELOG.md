@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.51
+
+### Patch Changes
+
+- Allow trusted server callers to omit `organizationId` in `Events.list` to include all organizations and unassigned events for the service. Tenant HTTP endpoints still require the authenticated organization's ID.
+
 ## 0.11.50
 
 ### Patch Changes

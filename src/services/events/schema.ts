@@ -167,7 +167,8 @@ export type EventQuery = typeof EventQuery.Type;
 export const EventQueryStandard = Schema.toStandardSchemaV1(EventQuery);
 
 export const ListEvents = Schema.Struct({
-  organizationId: Schema.NonEmptyString,
+  // Only trusted instance readers may omit this. Tenant HTTP handlers supply the actor's ID.
+  organizationId: Schema.optionalKey(Schema.NonEmptyString),
   category: Schema.Literals(["audit", "analytics"]),
   ...EventQuery.fields,
 }).annotate({ identifier: "ListEvents" });

@@ -220,10 +220,30 @@ for (const database of databases) {
             yield* record("a", "document.created");
             yield* record("b", "document.deleted");
             yield* record("c", "invoice.created", "org-b");
+            yield* events
+              .track({
+                name: "system.started",
+                category: "audit",
+                target: { id: "system", name: "System", type: "service" },
+              })
+              .pipe(
+                Effect.annotateLogs({
+                  "app.actor.type": "system",
+                  "app.actor.id": "service",
+                }),
+              );
             yield* events.track({
               name: "analytics.clicked",
               identity: { organizationId: "org-a" },
             });
+            const instance = yield* events.list({ category: "audit" });
+            expect(instance.meta.total).toBe(4);
+            expect(instance.data.map((row) => row.eventName).sort()).toEqual([
+              "document.created",
+              "document.deleted",
+              "invoice.created",
+              "system.started",
+            ]);
             const first = yield* events.list({
               category: "audit",
               organizationId: "org-a",
