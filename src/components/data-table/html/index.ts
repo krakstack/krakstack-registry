@@ -91,6 +91,7 @@ import {
   tablePreferencesKey,
   readTablePreferences,
   writeTablePreferences,
+  tableInDialog,
   tableVirtualization,
   tableRowActions,
   viewMessage,
@@ -183,6 +184,7 @@ const PersistPreferences = Mount.makeStream(
           return undefined;
         }
         return Message.PreferencesLoaded({
+          inDialog: tableInDialog(element),
           preferences: readTablePreferences(storageKey, host),
         });
       }),
@@ -331,6 +333,7 @@ export const DataTable = Html.component({
         !features.reordering &&
         status?.error === undefined &&
         rows.length > 0,
+      model.inDialog,
     );
     const ids = rows
       .filter(({ selectable }) => selectable !== false)

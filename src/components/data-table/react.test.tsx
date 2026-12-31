@@ -176,6 +176,37 @@ describe("DataTable selection", () => {
 });
 
 describe("DataTable virtualization", () => {
+  it("defaults to table scrolling in a dialog and honors explicit page scrolling", async () => {
+    const props = {
+      columnDefs: columns,
+      getRowId: (row: Row) => row.id,
+      rowData: [{ id: "1", name: "Record", score: 1 }],
+    };
+    const { container, rerender } = render(
+      <div role="dialog">
+        <DataTable {...props} />
+      </div>,
+    );
+    await waitFor(() =>
+      expect(
+        container.querySelector("[data-table-virtual-viewport]"),
+      ).not.toBeNull(),
+    );
+    rerender(
+      <div role="dialog">
+        <DataTable
+          {...props}
+          features={{ virtualization: { scroll: "page" } }}
+        />
+      </div>,
+    );
+    await waitFor(() =>
+      expect(
+        container.querySelector("[data-table-page-virtualization]"),
+      ).not.toBeNull(),
+    );
+  });
+
   it("virtualizes with page scrolling by default unless disabled", async () => {
     const rows = Array.from({ length: 100 }, (_, index) => ({
       id: String(index),

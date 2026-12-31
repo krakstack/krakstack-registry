@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.52
+
+### Patch Changes
+
+- React and Effect UI HTML data tables now scroll their rows inside native and ARIA dialogs, including alert dialogs. Tables elsewhere keep page scrolling. Explicit virtualization settings take precedence.
+
 ## 0.11.51
 
 ### Patch Changes

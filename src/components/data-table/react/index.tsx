@@ -34,6 +34,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -142,6 +143,7 @@ import {
   tableLayoutWidth,
   tableResizeStep,
   tablePreferencesKey,
+  tableInDialog,
   dataTableOptions,
   dataTableBehaviours,
   DataTableMessage as Message,
@@ -689,7 +691,7 @@ export type DataTablePaginationFeature =
   | { mode: "server"; rowCount: number; pageSizes?: readonly number[] };
 
 export interface DataTableVirtualizationOptions {
-  /** Defaults to "page" (window scrolling). "internal" fills a constrained flex column; "table" caps the viewport height. */
+  /** Defaults to "table" inside dialogs and "page" elsewhere. "internal" fills a constrained flex column. */
   scroll?: "table" | "internal" | "page";
   /** Maximum viewport height in pixels for "table" mode only. Defaults to 480. */
   height?: number;
@@ -745,7 +747,7 @@ export interface DataTableFeatures<TData> extends DataTableCommonFeatures {
   /** Disabled by default. Opt in to client- or server-side pagination. */
   pagination?: DataTablePaginationFeature;
   /** Opt in to windowing flat table rows. Gallery, grouping, and drag keep their normal rendering. */
-  /** Virtualizes with page scrolling by default. Set false to render all rows. */
+  /** Virtualizes with table scrolling in dialogs and page scrolling elsewhere. Set false to render all rows. */
   virtualization?: boolean | DataTableVirtualizationOptions;
   selection?:
     | false
@@ -1384,7 +1386,7 @@ type DataTableStore<TData extends RowData> = {
   model: DataTableModel<TData> & { page: number; paginationVisible: boolean };
   ui: Pick<
     TableModel,
-    "exporting" | "exportFailed" | "failedImages" | "searchDraft"
+    "exporting" | "exportFailed" | "failedImages" | "searchDraft" | "inDialog"
   >;
 };
 
@@ -4028,6 +4030,7 @@ const HydratedDataTable = <TData extends RowData>(
       }
     },
   });
+  const placeholder = useRef<HTMLDivElement>(null);
   const [storageKey] = useState(() =>
     tablePreferencesKey(
       globalThis.window?.location.pathname ?? "/",
@@ -4039,6 +4042,7 @@ const HydratedDataTable = <TData extends RowData>(
     if (!model.preferencesLoaded) {
       send(
         Message.PreferencesLoaded({
+          inDialog: tableInDialog(placeholder.current),
           preferences: readTablePreferences(storageKey),
         }),
       );
@@ -4105,7 +4109,8 @@ const HydratedDataTable = <TData extends RowData>(
   }, [props.rowData, props.columnDefs, config, state]);
   const table: TableView<TData> = [{ ...store, ui: model }, send];
 
-  if (!preferencesLoaded) return <TablePlaceholder props={props} />;
+  if (!preferencesLoaded)
+    return <TablePlaceholder props={props} rootRef={placeholder} />;
   const busy = config.status.loading && !config.status.error;
   const updating = busy && store.model.pageRows.length > 0;
   return (
@@ -4145,10 +4150,13 @@ const serverSnapshot = () => false;
 
 const TablePlaceholder = <TData extends RowData>({
   props,
+  rootRef,
 }: {
   props: DataTableProps<TData>;
+  rootRef?: Ref<HTMLDivElement>;
 }) => (
   <div
+    ref={rootRef}
     aria-busy="true"
     className={cn(
       "invisible w-full max-w-full min-w-0 rounded-md",
@@ -4235,7 +4243,7 @@ const DataTableContent = <TData extends RowData>({
   const virtualization = store.config.features.virtualization;
   if (virtualization !== false && !canDragRows(store)) {
     const options: DataTableVirtualizationOptions = {
-      scroll: "page",
+      scroll: store.ui.inDialog ? "table" : "page",
       ...(typeof virtualization === "object" ? virtualization : {}),
     };
     const rowCount =

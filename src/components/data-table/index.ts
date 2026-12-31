@@ -649,7 +649,10 @@ export const DataTableEvents = UiSchema.TaggedEnum(eventFields).annotate({
 export const DataTableMessage = UiSchema.TaggedEnum({
   ReferenceImageFailed: { src: Schema.String },
   RowActivated: eventFields.RowActivated,
-  PreferencesLoaded: { preferences: Schema.NullOr(DataTablePreferencesSchema) },
+  PreferencesLoaded: {
+    preferences: Schema.NullOr(DataTablePreferencesSchema),
+    inDialog: Schema.optional(Schema.Boolean),
+  },
   ItemActionRequested: eventFields.ItemActionRequested,
   BuiltInExportRequested: {
     format: ExportFormat,
@@ -757,6 +760,7 @@ export const dataTableOptions = {
       }),
     ),
     preferencesLoaded: Schema.Boolean,
+    inDialog: Schema.Boolean,
     columnVisibility: Schema.Record(Schema.String, Schema.Boolean),
     columnSizing: Schema.Record(Schema.String, Schema.Finite),
     view: DataTableViewSchema,
@@ -903,12 +907,16 @@ export const tablePreferences = (
       }
     : null;
 
+export const tableInDialog = (element: Element | null) =>
+  !!element?.closest('dialog, [role="dialog"], [role="alertdialog"]');
+
 export const tableVirtualization = (
   count: number,
   options:
     | NonNullable<NonNullable<DataTableProps["features"]>["virtualization"]>
     | undefined,
   flat: boolean,
+  inDialog = false,
 ) => {
   if (!flat || !count || options === false) return;
   const config = typeof options === "object" ? options : undefined;
@@ -920,7 +928,7 @@ export const tableVirtualization = (
     itemSize,
     overscan,
     initialCount: Math.min(count, Math.ceil(height / itemSize) + overscan),
-    scroll: config?.scroll ?? "page",
+    scroll: config?.scroll ?? (inDialog ? "table" : "page"),
   };
 };
 
@@ -1363,11 +1371,12 @@ const update: (
       $.props.rowData.some(({ id }) => id === rowId)
         ? $.emit(DataTableEvents.RowActivated({ rowId }))
         : $.model,
-    PreferencesLoaded: ($, { preferences }) =>
+    PreferencesLoaded: ($, { preferences, inDialog }) =>
       $.model.preferencesLoaded
         ? $.model
         : $.evolve({
             preferencesLoaded: true,
+            inDialog: inDialog ?? false,
             columnVisibility: {
               ...$.model.columnVisibility,
               ...preferences?.columnVisibility,
@@ -1853,6 +1862,7 @@ export const dataTableBehaviours = {
     },
     columnVisibility: props.initialState?.columnVisibility ?? {},
     preferencesLoaded: false,
+    inDialog: false,
     columnSizing: {},
     view: props.initialState?.view ?? "table",
     grouping: props.features?.grouping?.initial ?? [],

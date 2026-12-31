@@ -305,6 +305,16 @@ describe("DataTable model", () => {
     expect(tableVirtualization(100, false, true)).toBeUndefined();
     expect(tableVirtualization(1, undefined, true)?.scroll).toBe("page");
     expect(tableVirtualization(100, undefined, true)?.scroll).toBe("page");
+    expect(tableVirtualization(100, undefined, true, true)?.scroll).toBe(
+      "table",
+    );
+    expect(
+      tableVirtualization(100, { scroll: "page" }, true, true)?.scroll,
+    ).toBe("page");
+    expect(
+      tableVirtualization(100, { scroll: "internal" }, true, true)?.scroll,
+    ).toBe("internal");
+    expect(tableVirtualization(100, false, true, true)).toBeUndefined();
     expect(tableVirtualization(100, true, true)).toMatchObject({
       itemSize: 64,
       scroll: "page",
