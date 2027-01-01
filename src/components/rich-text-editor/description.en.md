@@ -8,7 +8,9 @@ Model and schema helpers are available from `@krak-stack/registry/rich-text/mode
 
 ## Interface
 
-In Effect UI HTML, handle `onEmit.Changed` and pass the new `value` back to the editor. `contentStyle`, custom `extensions`, `onReady`, and the static `RichTextContent` helper remain React APIs.
+In Effect UI HTML, handle `onEmit.Changed` and pass the new `value` back to the editor. `contentStyle`, `onReady`, and the static `RichTextContent` helper remain React APIs.
+
+Both renderers accept `toolbar` and `extensions` callbacks. Pass them as React props or alongside `props` in Effect UI HTML. Keep callbacks stable across renders. Append `{ id, label, icon, command }` to the default toolbar to run a native Tiptap command. A divider separates each group of custom actions from the preceding built-in controls.
 
 | Prop                 | Purpose                                                            |
 | -------------------- | ------------------------------------------------------------------ |
@@ -22,7 +24,8 @@ In Effect UI HTML, handle `onEmit.Changed` and pass the new `value` back to the 
 | `classes`            | Replace shared classes for the root, surface, toolbar or link form |
 | `contentStyle`       | Editing-surface styles, separate from the toolbar's app theme      |
 | `maxLength`          | Maximum serialized text length, including variable tokens          |
-| `extensions`         | Optional replacement Tiptap extension set                          |
+| `extensions`         | Compose default Tiptap extensions or pass a replacement array      |
+| `toolbar`            | Compose the default toolbar groups and custom actions              |
 | `onReady`            | Receives the underlying Tiptap editor instance                     |
 
 `RichTextDocument` from `schema.ts` validates Tiptap JSON without translating it into another format. `richTextFromString` and `emptyRichText` create native Tiptap documents. `richTextPlainText(value, values)` uses Tiptap's serializer with resolved variable values or readable `{{key}}` tokens. `RichTextContent` uses Tiptap's static React renderer.

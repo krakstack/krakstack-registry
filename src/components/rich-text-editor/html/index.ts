@@ -43,12 +43,18 @@ import { cn } from "@/lib/cn";
 import { resolveRichTextEditorClasses, richTextHtmlBody } from "../classes";
 import {
   EditorAction,
-  type CustomEditorAction,
+  type EditorConfiguration as SharedConfiguration,
+  type ToolbarItem as SharedToolbarItem,
+  type ToolbarAction as SharedToolbarAction,
+  type ToolbarButtonOptions,
+  type ToolbarControl,
   type RichTextEditorEvents,
   RichTextEditorMessage as Message,
   RichTextEditorSurface,
   type RichTextEditorExtensions,
   mountRichTextEditor,
+  resolveToolbar,
+  toolbarControls,
   richTextEditorBehaviours,
   richTextEditorMessages,
   richTextEditorOptions,
@@ -88,36 +94,15 @@ const icons = {
   outdentList: ListIndentDecrease,
 };
 
-type ToolbarButtonOptions = {
-  pressed?: boolean | undefined;
-  blocked?: boolean;
-  divided?: boolean;
-};
-
-export type ToolbarAction = CustomEditorAction & {
-  label: string;
-  icon: typeof Bold;
-};
-const defaultToolbar = [
-  "history",
-  "marks",
-  "variable",
-  "link",
-  "blocks",
-  "listDepth",
-] as const;
-export type ToolbarItem =
-  (typeof defaultToolbar)[number] | keyof typeof icons | ToolbarAction;
-export type EditorConfiguration = {
-  extensions?: RichTextEditorExtensions;
-  toolbar?: (defaults: readonly ToolbarItem[]) => readonly ToolbarItem[];
-};
+export type ToolbarAction = SharedToolbarAction<typeof Bold>;
+export type ToolbarItem = SharedToolbarItem<typeof Bold>;
+export type EditorConfiguration = SharedConfiguration<typeof Bold>;
 
 const buildEditor = (
-  extensions?: RichTextEditorExtensions,
-  items: readonly ToolbarItem[] = defaultToolbar,
+  extensions?: EditorConfiguration["extensions"],
+  toolbar?: EditorConfiguration["toolbar"],
 ) => {
-  const actions = items.filter((item) => typeof item !== "string");
+  const { items, actions } = resolveToolbar(toolbar);
   const Attach = Mount.makeStream(
     "RichTextEditor.editor",
     { args: RichTextEditorSurface.fields },
@@ -329,17 +314,22 @@ const buildEditor = (
         props.compact && !disabled && !model.menuDismissed
           ? model.menuAnchor?.rect
           : undefined;
-      const toolbarItem = (item: ToolbarItem) => {
-        if (typeof item !== "string") {
+      const controls = toolbarControls(items, status, tools, hasVariables);
+      const toolbarItem = (control: ToolbarControl<typeof Bold>) => {
+        if (control.kind === "custom") {
+          const item = control.action;
           return Button(h, {
             element: h.button.on("mousedown", () => undefined, {
               preventDefault: "always",
             }),
             variant: "ghost",
             size: "icon-sm",
+            class: control.divided
+              ? richTextEditorClasses.toolbarDivider
+              : undefined,
             props: {
               type: "button",
-              disabled: disabled || !!status.disabledActions?.includes(item.id),
+              disabled: disabled || control.blocked,
             },
             onPress: Message.Action({
               action: EditorAction.Custom({ id: item.id }),
@@ -349,20 +339,19 @@ const buildEditor = (
             .attrs({ "aria-label": item.label, title: item.label })
             .children(item.icon(h, { size: 16 }));
         }
-        switch (item) {
+        switch (control.kind) {
           case "variable":
             return variableMenu;
           case "link":
             return linkEditor;
-          case "history":
-            return h.div.class(richTextEditorClasses.toolbarGroup).children(
-              iconButton("undo", richTextFormat("undo"), {
-                blocked: !status.undo,
-              }),
-              iconButton("redo", richTextFormat("redo"), {
-                blocked: !status.redo,
-              }),
-            );
+          case "group":
+            return h.div
+              .class(richTextEditorClasses.toolbarGroup)
+              .children(
+                ...control.buttons.map(({ format, options }) =>
+                  iconButton(format, richTextFormat(format), options),
+                ),
+              );
           case "marks":
             return (
               tools.marks.length > 0 &&
@@ -399,42 +388,10 @@ const buildEditor = (
                   ),
               })
             );
-          case "blocks":
-            return tools.blocks.map((kind, index) =>
-              iconButton(kind, richTextFormat(kind), {
-                pressed:
-                  kind === "divider" ? undefined : status.blocks.includes(kind),
-                divided: index === 0,
-              }),
-            );
-          case "listDepth":
-            return tools.listDepth.map((kind, index) =>
-              iconButton(kind, richTextFormat(kind), {
-                blocked: !status[kind],
-                divided: index === 0,
-              }),
-            );
-          case "undo":
-          case "redo":
-          case "indentList":
-          case "outdentList":
-            return iconButton(item, richTextFormat(item), {
-              blocked: !status[item],
-            });
-          default:
-            return (
-              status.available.includes(item) &&
-              iconButton(item, richTextFormat(item), {
-                pressed:
-                  item === "divider"
-                    ? undefined
-                    : [...status.marks, ...status.blocks].includes(item),
-              })
-            );
         }
       };
       const toolbar =
-        items.length > 0 &&
+        controls.length > 0 &&
         h.div
           .attrs({ role: "group", "aria-label": copy.toolbar })
           .class(
@@ -443,7 +400,7 @@ const buildEditor = (
               props.compact && "border-b-0 bg-transparent p-1",
             ),
           )
-          .children(...items.map(toolbarItem));
+          .children(...controls.map(toolbarItem));
       return h.div
         .class(
           inputVariants({
@@ -544,7 +501,7 @@ const configured = ({
   }
   const cached = variants.get(toolbar);
   if (cached) return cached;
-  const editor = buildEditor(extensions, toolbar(defaultToolbar));
+  const editor = buildEditor(extensions, toolbar);
   variants.set(toolbar, editor);
   return editor;
 };

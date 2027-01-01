@@ -12,6 +12,7 @@ import { RichTextEditor, RichTextContent } from "./react";
 import { richTextFromString } from "@/lib/rich-text/model";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Editor } from "@tiptap/core";
+import { Plus } from "lucide-react";
 
 afterEach(cleanup);
 
@@ -23,6 +24,37 @@ const paste = (element: HTMLElement, text: string) =>
   });
 
 describe("native Tiptap controlled editor", () => {
+  it("runs native toolbar commands and updates availability after edits", async () => {
+    render(
+      <RichTextEditor
+        label="Message"
+        value={richTextFromString("Hello")}
+        onChange={vi.fn()}
+        extensions={(defaults) => defaults}
+        toolbar={(defaults) => [
+          ...defaults,
+          {
+            id: "append",
+            icon: Plus,
+            label: "Append once",
+            command: ({ state, tr, dispatch }) => {
+              if (state.doc.textContent.endsWith("!")) return false;
+              if (dispatch) tr.insertText("!", state.doc.content.size - 1);
+              return true;
+            },
+          },
+        ]}
+      />,
+    );
+    const input = await screen.findByRole("textbox", { name: "Message" });
+    const button = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Append once",
+    });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    await waitFor(() => expect(input.textContent).toBe("Hello!"));
+    await waitFor(() => expect(button.disabled).toBe(true));
+  });
   it("updates and removes the whole existing link when the caret is inside it", async () => {
     let editor: Editor | undefined;
     render(

@@ -1,13 +1,15 @@
 import { Schema } from "effect";
 import { EditorContent, useEditor } from "@tiptap/react";
-import type { Editor, Extensions, JSONContent } from "@tiptap/core";
+import type { Editor, JSONContent } from "@tiptap/core";
 import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import {
+  Fragment,
   useContext,
   useEffect,
   useEffectEvent,
   useId,
+  useMemo,
   useRef,
   type CSSProperties,
 } from "react";
@@ -57,6 +59,13 @@ import { cn } from "@/lib/utils";
 import { resolveRichTextEditorClasses, richTextReactBody } from "../classes";
 import {
   EditorAction,
+  type EditorConfiguration as SharedConfiguration,
+  type ToolbarItem as SharedToolbarItem,
+  type ToolbarAction as SharedToolbarAction,
+  type ToolbarButtonOptions,
+  type ToolbarControl,
+  resolveToolbar,
+  toolbarControls,
   RichTextEditorMessage as Message,
   type RichTextEditorSurface,
   richTextEditorBehaviours,
@@ -73,13 +82,12 @@ import {
 import type { RichTextEditorSharedProps } from "../schema";
 
 export type { RichTextEditorMessages } from "../schema";
-export type RichTextEditorProps = RichTextEditorSharedProps & {
-  onChange: (value: JSONContent) => void;
-  contentStyle?: CSSProperties;
-  /** Replace the default extension set, e.g. with React Email's StarterKit. */
-  extensions?: Extensions;
-  onReady?: (editor: Editor) => void;
-};
+export type RichTextEditorProps = RichTextEditorSharedProps &
+  EditorConfiguration & {
+    onChange: (value: JSONContent) => void;
+    contentStyle?: CSSProperties;
+    onReady?: (editor: Editor) => void;
+  };
 
 const icons = {
   undo: Undo2,
@@ -102,6 +110,10 @@ const icons = {
   indentList: ListIndentIncrease,
   outdentList: ListIndentDecrease,
 };
+
+export type ToolbarAction = SharedToolbarAction<typeof Bold>;
+export type ToolbarItem = SharedToolbarItem<typeof Bold>;
+export type EditorConfiguration = SharedConfiguration<typeof Bold>;
 
 const RichTextEditorModel = React.component(richTextEditorOptions).make(
   richTextEditorBehaviours,
@@ -139,10 +151,15 @@ export const RichTextEditor = ({
   onChange,
   contentStyle,
   extensions,
+  toolbar: composeToolbar,
   onReady,
   ...props
 }: RichTextEditorProps) => {
   const { className, compact, disabled, messages, variables } = props;
+  const { items, actions } = useMemo(
+    () => resolveToolbar(composeToolbar),
+    [composeToolbar],
+  );
   const richTextEditorClasses = resolveRichTextEditorClasses(props.classes);
   const locale = useKrakstackLocale(props.locale);
   const copy = richTextEditorMessages(locale, messages);
@@ -193,12 +210,7 @@ export const RichTextEditor = ({
   } | null>(null);
   const editor = useEditor(
     {
-      ...richTextEngineOptions(
-        surface,
-        readSurface,
-        send,
-        extensions && (() => extensions),
-      ),
+      ...richTextEngineOptions(surface, readSurface, send, extensions, actions),
       immediatelyRender: false,
       onCreate: ({ editor }) => onReady?.(editor),
     },
@@ -209,8 +221,9 @@ export const RichTextEditor = ({
     return false;
   };
   useEffect(() => {
-    if (editor && messageLog !== null) sendRichTextEditorStatus(editor, send);
-  }, [editor, messageLog, send]);
+    if (editor && messageLog !== null)
+      sendRichTextEditorStatus(editor, send, actions);
+  }, [editor, messageLog, send, actions]);
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
     const last = previous.current;
@@ -219,21 +232,14 @@ export const RichTextEditor = ({
       editor,
       last?.editor === editor ? last.surface : undefined,
       surface,
+      actions,
     );
   });
   const toolDisabled = disabled || !editor || messageLog === null;
   const iconButton = (
     key: keyof typeof icons,
     onClick: () => void,
-    {
-      pressed,
-      blocked = false,
-      divided = false,
-    }: {
-      pressed?: boolean | undefined;
-      blocked?: boolean;
-      divided?: boolean;
-    } = {},
+    { pressed, blocked = false, divided = false }: ToolbarButtonOptions = {},
   ) => {
     const Icon = icons[key];
     return (
@@ -403,26 +409,49 @@ export const RichTextEditor = ({
       </PopoverContent>
     </Popover>
   );
-  const toolbar = (
-    <div
-      role="group"
-      aria-label={copy.toolbar}
-      className={cn(
-        richTextEditorClasses.toolbar,
-        compact && "border-b-0 bg-transparent p-1",
-      )}
-    >
-      <div className={richTextEditorClasses.toolbarGroup}>
-        {iconButton("undo", () => send(richTextFormat("undo")), {
-          blocked: !status.undo,
-        })}
-        {iconButton("redo", () => send(richTextFormat("redo")), {
-          blocked: !status.redo,
-        })}
-      </div>
-      {(tools.marks.length > 0 || tools.link || variableMenu) && (
-        <div className={richTextEditorClasses.toolbarGroup}>
-          {tools.marks.length > 0 && (
+  const controls = toolbarControls(items, status, tools, !!variables?.length);
+  const toolbarItem = (control: ToolbarControl<typeof Bold>) => {
+    if (control.kind === "custom") {
+      const item = control.action;
+      const Icon = item.icon;
+      return (
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          className={
+            control.divided ? richTextEditorClasses.toolbarDivider : undefined
+          }
+          aria-label={item.label}
+          title={item.label}
+          disabled={toolDisabled || control.blocked}
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={() =>
+            send(
+              Message.Action({ action: EditorAction.Custom({ id: item.id }) }),
+            )
+          }
+        >
+          <Icon aria-hidden="true" />
+        </Button>
+      );
+    }
+    switch (control.kind) {
+      case "variable":
+        return variableMenu;
+      case "link":
+        return linkEditor;
+      case "group":
+        return (
+          <div className={richTextEditorClasses.toolbarGroup}>
+            {control.buttons.map(({ format, options }) =>
+              iconButton(format, () => send(richTextFormat(format)), options),
+            )}
+          </div>
+        );
+      case "marks":
+        return (
+          tools.marks.length > 0 && (
             <ToggleGroup
               multiple
               size="sm"
@@ -455,32 +484,28 @@ export const RichTextEditor = ({
                 );
               })}
             </ToggleGroup>
-          )}
-          {variableMenu}
-          {linkEditor}
-        </div>
+          )
+        );
+    }
+  };
+  const toolbar = controls.length > 0 && (
+    <div
+      role="group"
+      aria-label={copy.toolbar}
+      className={cn(
+        richTextEditorClasses.toolbar,
+        compact && "border-b-0 bg-transparent p-1",
       )}
-      {tools.blocks.length > 0 && (
-        <div className={richTextEditorClasses.toolbarGroup}>
-          {tools.blocks.map((kind, index) =>
-            iconButton(kind, () => send(richTextFormat(kind)), {
-              pressed:
-                kind === "divider" ? undefined : status.blocks.includes(kind),
-              divided: index === 0,
-            }),
-          )}
-        </div>
-      )}
-      {tools.listDepth.length > 0 && (
-        <div className={richTextEditorClasses.toolbarGroup}>
-          {tools.listDepth.map((kind, index) =>
-            iconButton(kind, () => send(richTextFormat(kind)), {
-              blocked: !status[kind],
-              divided: index === 0,
-            }),
-          )}
-        </div>
-      )}
+    >
+      {controls.map((control) => {
+        const key =
+          control.kind === "custom"
+            ? `custom:${control.action.id}`
+            : control.kind === "group"
+              ? control.key
+              : control.kind;
+        return <Fragment key={key}>{toolbarItem(control)}</Fragment>;
+      })}
     </div>
   );
   return (
@@ -497,7 +522,7 @@ export const RichTextEditor = ({
       )}
     >
       {!compact && toolbar}
-      {anchor && (
+      {toolbar && anchor && (
         <Popover
           open
           onOpenChange={(open) => {

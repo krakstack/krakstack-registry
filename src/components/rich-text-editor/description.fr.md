@@ -8,7 +8,9 @@ Les utilitaires de modèle et de schéma sont disponibles dans `@krak-stack/regi
 
 ## Interface
 
-Avec Effect UI HTML, traitez `onEmit.Changed` et transmettez la nouvelle `value` à l’éditeur. `contentStyle`, les `extensions` personnalisées, `onReady` et l’utilitaire de rendu statique `RichTextContent` restent propres à React.
+Avec Effect UI HTML, traitez `onEmit.Changed` et transmettez la nouvelle `value` à l’éditeur. `contentStyle`, `onReady` et l’utilitaire de rendu statique `RichTextContent` restent propres à React.
+
+Les deux versions acceptent les fonctions `toolbar` et `extensions`. Passez-les comme propriétés dans React ou au même niveau que `props` dans Effect UI HTML. Conservez les mêmes fonctions entre les rendus. Ajoutez `{ id, label, icon, command }` à la barre d’outils par défaut pour exécuter une commande native Tiptap. Un séparateur distingue chaque groupe d’actions personnalisées des commandes intégrées qui le précèdent.
 
 | Propriété            | Rôle                                                                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -22,7 +24,8 @@ Avec Effect UI HTML, traitez `onEmit.Changed` et transmettez la nouvelle `value`
 | `classes`            | Remplace les classes communes du conteneur, de la zone de saisie, de la barre ou du formulaire de lien |
 | `contentStyle`       | Style du contenu, séparé du thème de la barre d’outils                                                 |
 | `maxLength`          | Longueur maximale du texte sérialisé, variables comprises                                              |
-| `extensions`         | Ensemble d’extensions Tiptap de remplacement facultatif                                                |
+| `extensions`         | Personnaliser les extensions Tiptap par défaut ou fournir un tableau de remplacement                   |
+| `toolbar`            | Combiner les groupes par défaut et les actions personnalisées                                          |
 | `onReady`            | Reçoit l’instance de l’éditeur Tiptap                                                                  |
 
 `RichTextDocument` dans `schema.ts` valide le JSON Tiptap sans le convertir. `richTextFromString` et `emptyRichText` créent des documents natifs. `richTextPlainText(value, values)` utilise le sérialiseur Tiptap et résout les variables ou affiche `{{key}}`. `RichTextContent` utilise le moteur de rendu React statique de Tiptap.

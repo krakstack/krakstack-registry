@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.54
+
+### Patch Changes
+
+- Support toolbar and extension composition in the React rich-text editor. React and Effect UI now separate custom actions from preceding built-in controls with one divider per group.
+
 ## 0.11.53
 
 ### Patch Changes

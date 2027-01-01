@@ -425,6 +425,125 @@ export type CustomEditorAction = {
   command: Command;
 };
 
+export const defaultToolbar = [
+  "history",
+  "marks",
+  "variable",
+  "link",
+  "blocks",
+  "listDepth",
+] as const;
+
+type ToolbarFormat = Exclude<Format, "unlink">;
+export type ToolbarAction<Icon> = CustomEditorAction & {
+  label: string;
+  icon: Icon;
+};
+export type ToolbarItem<Icon> =
+  (typeof defaultToolbar)[number] | ToolbarFormat | ToolbarAction<Icon>;
+export type EditorConfiguration<Icon> = {
+  extensions?: Extensions | RichTextEditorExtensions;
+  toolbar?: (
+    defaults: readonly ToolbarItem<Icon>[],
+  ) => readonly ToolbarItem<Icon>[];
+};
+
+export const resolveToolbar = <Icon>(
+  toolbar?: EditorConfiguration<Icon>["toolbar"],
+) => {
+  const items: readonly ToolbarItem<Icon>[] =
+    toolbar?.(defaultToolbar) ?? defaultToolbar;
+  return { items, actions: items.filter((item) => typeof item !== "string") };
+};
+
+export type ToolbarButtonOptions = {
+  pressed?: boolean | undefined;
+  blocked?: boolean;
+  divided?: boolean;
+};
+export type ToolbarControl<Icon> =
+  | { kind: "marks" | "variable" | "link" }
+  | {
+      kind: "group";
+      key: string;
+      buttons: { format: ToolbarFormat; options: ToolbarButtonOptions }[];
+    }
+  | {
+      kind: "custom";
+      action: ToolbarAction<Icon>;
+      divided: boolean;
+      blocked: boolean;
+    };
+
+export const toolbarControls = <Icon>(
+  items: readonly ToolbarItem<Icon>[],
+  status: EditorStatus,
+  tools: ReturnType<typeof richTextToolbar>,
+  hasVariables: boolean,
+) => {
+  const controls: ToolbarControl<Icon>[] = [];
+  const button = (format: ToolbarFormat, divided = false) => {
+    switch (format) {
+      case "undo":
+      case "redo":
+      case "indentList":
+      case "outdentList":
+        return { format, options: { blocked: !status[format], divided } };
+      default:
+        if (status.available.includes(format)) {
+          const pressed =
+            format === "divider"
+              ? undefined
+              : [...status.marks, ...status.blocks].includes(format);
+          return { format, options: { pressed, divided } };
+        }
+    }
+  };
+  const group = (
+    key: string,
+    formats: readonly ToolbarFormat[],
+    divided = false,
+  ) => {
+    const buttons = formats
+      .map((format, index) => button(format, divided && index === 0))
+      .filter((value) => value !== undefined);
+    if (buttons.length) controls.push({ kind: "group", key, buttons });
+  };
+  for (const item of items) {
+    if (typeof item !== "string") {
+      const previous = controls.at(-1);
+      controls.push({
+        kind: "custom",
+        action: item,
+        divided: !!previous && previous.kind !== "custom",
+        blocked: !!status.disabledActions?.includes(item.id),
+      });
+      continue;
+    }
+    switch (item) {
+      case "history":
+        group(item, ["undo", "redo"]);
+        break;
+      case "marks":
+        if (tools.marks.length) controls.push({ kind: item });
+        break;
+      case "variable":
+        if (hasVariables) controls.push({ kind: item });
+        break;
+      case "link":
+        if (tools.link) controls.push({ kind: item });
+        break;
+      case "blocks":
+      case "listDepth":
+        group(item, tools[item], true);
+        break;
+      default:
+        group(item, [item]);
+    }
+  }
+  return controls;
+};
+
 const replacementMeta = "krakstackExternalReplacement";
 const emptyVariables: readonly RichTextVariable[] = [];
 const variablesFor = (props: Surface["props"]) =>
@@ -781,7 +900,7 @@ export const richTextEngineOptions = (
   initial: Surface,
   readSurface: () => Surface,
   send: Send,
-  extensions?: RichTextEditorExtensions,
+  extensions?: Extensions | RichTextEditorExtensions,
   actions: readonly CustomEditorAction[] = [],
 ): Pick<
   EditorOptions,
@@ -805,7 +924,9 @@ export const richTextEngineOptions = (
     editable: !initial.props.disabled,
     editorProps: { attributes: editorAttributes(initial) },
     extensions: [
-      ...(extensions?.(defaults, variables) ?? defaults),
+      ...(Array.isArray(extensions)
+        ? extensions
+        : (extensions?.(defaults, variables) ?? defaults)),
       richTextFormattingExtension(readSurface, send),
       richTextValidation({
         maxLength: () => readSurface().props.maxLength,
@@ -864,7 +985,7 @@ export const mountRichTextEditor = (
   node: HTMLDivElement,
   initial: Surface,
   changes: Stream.Stream<Surface>,
-  extensions?: RichTextEditorExtensions,
+  extensions?: Extensions | RichTextEditorExtensions,
   actions: readonly CustomEditorAction[] = [],
 ) =>
   Stream.callback<Message>((queue) =>
