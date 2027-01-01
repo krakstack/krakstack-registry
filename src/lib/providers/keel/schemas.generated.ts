@@ -2,52 +2,53 @@
 
 import * as Schema from "effect/Schema";
 
-export const KeelValuesSchema = Schema.StructWithRest(
-  Schema.Struct({
-    helmProvider: Schema.optionalKey(
-      Schema.StructWithRest(
-        Schema.Struct({ enabled: Schema.optionalKey(Schema.Boolean) }),
-        [
-          Schema.Record(
-            Schema.String,
-            Schema.Json.annotate({ expected: "JSON value" }),
-          ),
-        ],
+export const KeelValuesSchema = /* @__PURE__ */ (() =>
+  Schema.StructWithRest(
+    Schema.Struct({
+      helmProvider: Schema.optionalKey(
+        Schema.StructWithRest(
+          Schema.Struct({ enabled: Schema.optionalKey(Schema.Boolean) }),
+          [
+            Schema.Record(
+              Schema.String,
+              Schema.Json.annotate({ expected: "JSON value" }),
+            ),
+          ],
+        ),
       ),
-    ),
-    polling: Schema.optionalKey(
-      Schema.StructWithRest(
-        Schema.Struct({
-          enabled: Schema.optionalKey(Schema.Boolean),
-          defaultSchedule: Schema.optionalKey(Schema.String),
-        }),
-        [
-          Schema.Record(
-            Schema.String,
-            Schema.Json.annotate({ expected: "JSON value" }),
-          ),
-        ],
+      polling: Schema.optionalKey(
+        Schema.StructWithRest(
+          Schema.Struct({
+            enabled: Schema.optionalKey(Schema.Boolean),
+            defaultSchedule: Schema.optionalKey(Schema.String),
+          }),
+          [
+            Schema.Record(
+              Schema.String,
+              Schema.Json.annotate({ expected: "JSON value" }),
+            ),
+          ],
+        ),
       ),
-    ),
-    service: Schema.optionalKey(
-      Schema.StructWithRest(
-        Schema.Struct({ enabled: Schema.optionalKey(Schema.Boolean) }),
-        [
-          Schema.Record(
-            Schema.String,
-            Schema.Json.annotate({ expected: "JSON value" }),
-          ),
-        ],
+      service: Schema.optionalKey(
+        Schema.StructWithRest(
+          Schema.Struct({ enabled: Schema.optionalKey(Schema.Boolean) }),
+          [
+            Schema.Record(
+              Schema.String,
+              Schema.Json.annotate({ expected: "JSON value" }),
+            ),
+          ],
+        ),
       ),
-    ),
-    nodeSelector: Schema.optionalKey(
-      Schema.Record(Schema.String, Schema.String),
-    ),
-  }),
-  [
-    Schema.Record(
-      Schema.String,
-      Schema.Json.annotate({ expected: "JSON value" }),
-    ),
-  ],
-).annotate({ identifier: "KeelValuesSchema" });
+      nodeSelector: Schema.optionalKey(
+        Schema.Record(Schema.String, Schema.String),
+      ),
+    }),
+    [
+      Schema.Record(
+        Schema.String,
+        Schema.Json.annotate({ expected: "JSON value" }),
+      ),
+    ],
+  ).annotate({ identifier: "KeelValuesSchema" }))();

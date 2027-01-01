@@ -8,7 +8,22 @@ Tree-shakable components and Effect services from the KrakStack registry.
 bun add @krak-stack/registry
 ```
 
-Install the peer dependencies required by the items you use. Each item's registry documentation lists its dependencies and setup.
+All runtime dependencies are optional peers. Install the ones your imports need.
+When upgrading, add any peers you previously received automatically:
+
+- Effect services and components need `effect@^4.2.1`. Components that merge Tailwind classes use `cn@^0.3.0`.
+- Server-side Events (`/events`, `/events/api-builder`) needs `bowser`. Only `/opentelemetry/web-vitals` needs `web-vitals`.
+- Effect UI icons need `lucide@^1.84.0`.
+- React Filter and tables that use it need `class-variance-authority`.
+- `/rich-text/model` needs `@tiptap/core`, `@tiptap/extension-list`, `@tiptap/extension-mention`, `@tiptap/pm`, and `@tiptap/starter-kit`.
+
+Toutes les dépendances d’exécution sont facultatives à l’installation. Lors d’une
+mise à jour, ajoutez celles que vos imports utilisent : `effect` pour les services
+et composants Effect, `cn` pour fusionner les classes Tailwind, `lucide` pour les
+icônes Effect UI, `bowser` pour Events côté serveur et `web-vitals` pour
+`/opentelemetry/web-vitals`. Le composant Filter de React et les tableaux qui
+l’utilisent nécessitent `class-variance-authority`. Pour `/rich-text/model`, installez les cinq paquets
+Tiptap ci-dessus.
 
 The bare package import exposes only `registryVersion`. To measure browser bundle
 size, bundle the subpaths your app imports; the root entry does not load components
@@ -133,7 +148,7 @@ in the KrakStack docs.
 stacks. Install its optional peers only if you use it:
 
 ```sh
-bun add alchemy@2.0.0-beta.88 @alchemy.run/kubernetes@2.0.0-beta.88
+bun add effect@^4.2.1 alchemy@2.0.0-beta.88 @alchemy.run/kubernetes@2.0.0-beta.88
 ```
 
 Register `Kubernetes.providers()` in your stack and keep your existing state
@@ -186,9 +201,9 @@ equivalent primitives from your app. An existing local Select can stay in place.
 
 ## Lucide icons for Effect UI HTML
 
-The npm package generates a named export for every icon in its bundled
-[Lucide catalog](https://lucide.dev/icons/). Import by PascalCase name to render
-inline SVG without React or a separate `lucide` dependency:
+Install `lucide@^1.84.0` and `effect@^4.2.1`. Import icons from the
+[Lucide catalog](https://lucide.dev/icons/) by PascalCase name to render
+inline SVG without React:
 
 ```ts
 import { Camera, Check } from "@krak-stack/registry/lucide-effect";
@@ -205,8 +220,7 @@ custom Lucide `IconNode`.
 En Effect UI HTML, importez les icônes Lucide par leur nom en PascalCase. Elles
 s’affichent en SVG sans React, héritent de la couleur du texte et sont masquées
 aux technologies d’assistance. Donnez un libellé aux boutons composés uniquement
-d’une icône. Le paquet npm fournit tout le catalogue Lucide inclus, sans
-dépendance directe à `lucide`.
+d’une icône. Installez `lucide@^1.84.0` et `effect@^4.2.1`.
 
 ## Map radius selection
 

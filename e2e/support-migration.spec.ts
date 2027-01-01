@@ -287,7 +287,8 @@ for (const { method, html } of [
           type: "module",
           dependencies: {
             cn: "0.3.0",
-            effect: "4.2.0",
+            effect: "4.2.1",
+            ...(html && packaged && { lucide: "^1.84.0" }),
             tailwindcss: "^4.3.1",
             "tw-animate-css": "1.4.0",
             ...(!html && {

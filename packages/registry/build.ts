@@ -240,11 +240,36 @@ const buildRegistry = Effect.gen(function* () {
     }),
   )).flat();
 
-  // The table's model, schemas, and styles are shared across renderers and services.
+  // Share internal modules across renderers and services without adding public exports.
   const privateEntries = yield* Effect.forEach(
-    ["index", "schema", "classes"],
-    Effect.fnUntraced(function* (name) {
-      const path = `components/data-table/${name}`;
+    [
+      "components/data-table/index",
+      "components/data-table/schema",
+      "components/data-table/classes",
+      "components/export/index",
+      "components/filter/index",
+      "components/identicon/index",
+      "components/markdown-input/surface",
+      "components/markdown-input/index",
+      "components/markdown-input/schema",
+      "components/markdown-input/classes",
+      "components/markdown/classes",
+      "components/markdown/schema",
+      "components/rich-text-editor/index",
+      "components/rich-text-editor/classes",
+      "lib/providers/cnpg/connect-postgres",
+      "lib/providers/kubectl/command",
+      "lib/rich-text/tiptap",
+      "lib/rich-text/markdown",
+      "services/assets/client/components/asset-input/index",
+      "services/assets/client/components/asset-input/schema",
+      "services/assets/client/components/asset-table/index",
+      "services/docs/schema",
+      "services/opentelemetry/consent",
+      "services/opentelemetry/events",
+      "services/opentelemetry/schema",
+    ],
+    Effect.fnUntraced(function* (path) {
       const output = resolve(outputRoot, `${path}.js`);
       const source = yield* sourcePath(sourceFor(path));
       if (!source) throw new BuildError(`Source not found for ${path}`);
@@ -252,11 +277,23 @@ const buildRegistry = Effect.gen(function* () {
     }),
   );
 
-  // Reuse public renderer entry points when one registry component imports another.
+  // Resolve shared contracts through the same entry points as consumers.
+  const sharedExports = new Set([
+    "./docs/api",
+    "./events",
+    "./events/api",
+    "./events/queries",
+    "./events/reporting",
+    "./httpapi/adapter",
+    "./qr-code",
+    "./query",
+  ]);
   const sharedModules = new Map(
     [
-      ...entries.filter(({ exportPath }) =>
-        /\/(?:react|html)$/.test(exportPath),
+      ...entries.filter(
+        ({ exportPath }) =>
+          sharedExports.has(exportPath) ||
+          /\/(?:react|html|schema)$/.test(exportPath),
       ),
       ...privateEntries,
     ].map((entry) => [modulePath(relative(sourceRoot, entry.source)), entry]),
@@ -264,6 +301,7 @@ const buildRegistry = Effect.gen(function* () {
   for (const entry of new Map(
     [...entries, ...privateEntries].map((entry) => [entry.output, entry]),
   ).values()) {
+    const provider = entry.output.includes("/lib/providers/");
     const result = yield* Effect.promise(() =>
       Bun.build({
         entrypoints: [entry.source],
@@ -271,6 +309,9 @@ const buildRegistry = Effect.gen(function* () {
         naming: "[name].[ext]",
         outdir: dirname(entry.output),
         packages: "external",
+        minify: { whitespace: provider },
+        // Whitespace minification otherwise strips purity hints for consumers.
+        emitDCEAnnotations: true,
         plugins: [
           sourceAliasPlugin(entry.output),
           ...(entry.output === resolve(outputRoot, "lib/lucide-effect/index.js")
@@ -281,7 +322,7 @@ const buildRegistry = Effect.gen(function* () {
           entry.output.endsWith(".server.js") ||
           entry.output.includes("/oxlint/") ||
           entry.output.endsWith("/services/docs/registry.js") ||
-          entry.output.includes("/lib/providers/") ||
+          provider ||
           entry.output.endsWith("/services/clamav/index.js")
             ? "node"
             : "browser",
@@ -363,7 +404,28 @@ const buildRegistry = Effect.gen(function* () {
 
   const published = new Set<string>();
   const importPattern = /(["'])(@\/[^"']+|\.{1,2}\/[^"']+)\1/g;
-  for (const file of emitted) {
+  // TypeScript also emits declarations for implementation details inlined by
+  // Bun. Publish only the types reachable from a public package export.
+  const declarations = new Set(
+    emitted.filter((file) => file.endsWith(".d.ts")),
+  );
+  const filesToPublish = new Set(
+    emitted.filter((file) => !declarations.has(file)),
+  );
+  for (const entry of Object.values(packageJson.exports)) {
+    if (!Schema.is(RegistryPackageExport)(entry) || !entry.types) continue;
+    const target = entry.types.replace(/^\.\/dist\//, "");
+    if (target.includes("*")) {
+      for (const { name } of componentDirectories) {
+        const file = resolve(outputRoot, target.replace("*", name));
+        if (declarations.has(file)) filesToPublish.add(file);
+      }
+    } else {
+      filesToPublish.add(resolve(outputRoot, target));
+    }
+  }
+  // Set iteration also visits declarations added by transitive imports.
+  for (const file of filesToPublish) {
     if (isConsumerPrimitive(relative(outputRoot, file))) {
       continue;
     }
@@ -381,6 +443,14 @@ const buildRegistry = Effect.gen(function* () {
           ),
         ),
       );
+      for (const specifier of replacements.values()) {
+        if (!specifier.startsWith(".")) continue;
+        const dependency = resolve(
+          dirname(file),
+          specifier.replace(/\.js$/, ".d.ts"),
+        );
+        if (declarations.has(dependency)) filesToPublish.add(dependency);
+      }
       const next = content.replace(
         importPattern,
         (match, quote: string, specifier: string) => {

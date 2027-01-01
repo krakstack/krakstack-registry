@@ -4,7 +4,7 @@
   "type": "registry:lib",
   "meta": {
     "createdAt": "2026-12-15",
-    "updatedAt": "2026-12-15",
+    "updatedAt": "2027-01-01",
     "title": { "en": "Gateway API", "fr": "Gateway API" },
     "description": {
       "en": "Declare typed Kubernetes HTTP routes and cross-namespace references with Alchemy.",

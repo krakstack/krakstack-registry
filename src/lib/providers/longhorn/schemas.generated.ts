@@ -2,2300 +2,2185 @@
 
 import * as Schema from "effect/Schema";
 
-export const LonghornValuesSchema = Schema.StructWithRest(
-  Schema.Struct({
-    persistence: Schema.optionalKey(
-      Schema.StructWithRest(
-        Schema.Struct({
-          defaultClass: Schema.optionalKey(Schema.Boolean),
-          defaultClassReplicaCount: Schema.optionalKey(Schema.Int),
-          reclaimPolicy: Schema.optionalKey(
-            Schema.Literals(["Retain", "Delete"]),
-          ),
-        }),
-        [
-          Schema.Record(
-            Schema.String,
-            Schema.Json.annotate({ expected: "JSON value" }),
-          ),
-        ],
-      ),
-    ),
-    defaultBackupStore: Schema.optionalKey(
-      Schema.StructWithRest(
-        Schema.Struct({
-          backupTarget: Schema.optionalKey(
-            Schema.Union([Schema.String, Schema.Null]),
-          ),
-          backupTargetCredentialSecret: Schema.optionalKey(
-            Schema.Union([Schema.String, Schema.Null]),
-          ),
-          pollInterval: Schema.optionalKey(
-            Schema.Union([
-              Schema.Int.check(
-                Schema.isGreaterThanOrEqualTo(0).annotate({
-                  expected: "a value greater than or equal to 0",
-                }),
-              ),
-              Schema.Null,
-            ]),
-          ),
-        }),
-        [
-          Schema.Record(
-            Schema.String,
-            Schema.Json.annotate({ expected: "JSON value" }),
-          ),
-        ],
-      ),
-    ),
-  }),
-  [
-    Schema.Record(
-      Schema.String,
-      Schema.Json.annotate({ expected: "JSON value" }),
-    ),
-  ],
-).annotate({ identifier: "LonghornValuesSchema" });
+const description0 =
+  "Last time the condition transitioned from one status to another.";
 
-export const BackingImageStatusSchema = Schema.Struct({
-  checksum: Schema.optionalKey(Schema.String),
-  diskFileStatusMap: Schema.optionalKey(
-    Schema.Union([
+const description1 =
+  "Human-readable message indicating details about last transition.";
+
+const description2 =
+  "Unique, one-word, CamelCase reason for the condition's last transition.";
+
+const description3 =
+  "Status is the status of the condition.\nCan be True, False, Unknown.";
+
+const description4 =
+  "RebuildConcurrentSyncLimit controls the maximum number of file synchronization operations that can run\nconcurrently during a single replica rebuild.\nIt is determined by the global setting or the volume spec field with the same name.";
+
+const description5 =
+  "ublkNumberOfQueue controls the number of queues for ublk frontend.";
+
+const description6 =
+  "ublkQueueDepth controls the depth of each queue for ublk frontend.";
+
+const description7 =
+  "A sequence number representing a specific generation of the desired state.\nPopulated by the system. Read-only.";
+
+const description8 =
+  "The unique ID of this attachment. Used to differentiate different attachments of the same volume.";
+
+export const LonghornValuesSchema = /* @__PURE__ */ (() =>
+  Schema.StructWithRest(
+    Schema.Struct({
+      persistence: Schema.optionalKey(
+        Schema.StructWithRest(
+          Schema.Struct({
+            defaultClass: Schema.optionalKey(Schema.Boolean),
+            defaultClassReplicaCount: Schema.optionalKey(Schema.Int),
+            reclaimPolicy: Schema.optionalKey(
+              Schema.Literals(["Retain", "Delete"]),
+            ),
+          }),
+          [
+            Schema.Record(
+              Schema.String,
+              Schema.Json.annotate({ expected: "JSON value" }),
+            ),
+          ],
+        ),
+      ),
+      defaultBackupStore: Schema.optionalKey(
+        Schema.StructWithRest(
+          Schema.Struct({
+            backupTarget: Schema.optionalKey(
+              Schema.Union([Schema.String, Schema.Null]),
+            ),
+            backupTargetCredentialSecret: Schema.optionalKey(
+              Schema.Union([Schema.String, Schema.Null]),
+            ),
+            pollInterval: Schema.optionalKey(
+              Schema.Union([
+                Schema.Int.check(
+                  Schema.isGreaterThanOrEqualTo(0).annotate({
+                    expected: "a value greater than or equal to 0",
+                  }),
+                ),
+                Schema.Null,
+              ]),
+            ),
+          }),
+          [
+            Schema.Record(
+              Schema.String,
+              Schema.Json.annotate({ expected: "JSON value" }),
+            ),
+          ],
+        ),
+      ),
+    }),
+    [
+      Schema.Record(
+        Schema.String,
+        Schema.Json.annotate({ expected: "JSON value" }),
+      ),
+    ],
+  ).annotate({ identifier: "LonghornValuesSchema" }))();
+
+export const BackingImageStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    checksum: Schema.optionalKey(Schema.String),
+    diskFileStatusMap: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            dataEngine: Schema.optionalKey(Schema.Literals(["v1", "v2"])),
+            lastStateTransitionTime: Schema.optionalKey(Schema.String),
+            message: Schema.optionalKey(Schema.String),
+            progress: Schema.optionalKey(Schema.Int),
+            state: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    diskLastRefAtMap: Schema.optionalKey(
+      Schema.Union([Schema.Record(Schema.String, Schema.String), Schema.Null]),
+    ),
+    ownerID: Schema.optionalKey(Schema.String),
+    realSize: Schema.optionalKey(
+      Schema.Number.annotate({
+        description:
+          "Real size of image in bytes, which may be smaller than the size when the file is a sparse file. Will be zero until known (e.g. while a backing image is uploading)",
+        format: "int64",
+      }).check(Schema.isInt().annotate({ expected: "an integer" })),
+    ),
+    size: Schema.optionalKey(
+      Schema.Number.annotate({ format: "int64" }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
+      ),
+    ),
+    uuid: Schema.optionalKey(Schema.String),
+    v2FirstCopyDisk: Schema.optionalKey(Schema.String),
+    v2FirstCopyStatus: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "It is pending -> in-progress -> ready/failed",
+      }),
+    ),
+    virtualSize: Schema.optionalKey(
+      Schema.Number.annotate({
+        description:
+          "Virtual size of image in bytes, which may be larger than physical size. Will be zero until known (e.g. while a backing image is uploading)",
+        format: "int64",
+      }).check(Schema.isInt().annotate({ expected: "an integer" })),
+    ),
+  }).annotate({
+    description:
+      "BackingImageStatus defines the observed state of the Longhorn backing image status",
+    identifier: "BackingImageStatusSchema",
+  }))();
+
+export const BackingImageSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    checksum: Schema.optionalKey(Schema.String),
+    dataEngine: Schema.optionalKey(
+      Schema.Literals(["v1", "v2"]).annotate({ default: "v1" }),
+    ),
+    diskFileSpecMap: Schema.optionalKey(
       Schema.Record(
         Schema.String,
         Schema.Struct({
           dataEngine: Schema.optionalKey(Schema.Literals(["v1", "v2"])),
-          lastStateTransitionTime: Schema.optionalKey(Schema.String),
-          message: Schema.optionalKey(Schema.String),
-          progress: Schema.optionalKey(Schema.Int),
-          state: Schema.optionalKey(Schema.String),
+          evictionRequested: Schema.optionalKey(Schema.Boolean),
         }),
       ),
-      Schema.Null,
-    ]),
-  ),
-  diskLastRefAtMap: Schema.optionalKey(
-    Schema.Union([Schema.Record(Schema.String, Schema.String), Schema.Null]),
-  ),
-  ownerID: Schema.optionalKey(Schema.String),
-  realSize: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "Real size of image in bytes, which may be smaller than the size when the file is a sparse file. Will be zero until known (e.g. while a backing image is uploading)",
-      format: "int64",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  size: Schema.optionalKey(
-    Schema.Number.annotate({ format: "int64" }).check(
-      Schema.isInt().annotate({ expected: "an integer" }),
     ),
-  ),
-  uuid: Schema.optionalKey(Schema.String),
-  v2FirstCopyDisk: Schema.optionalKey(Schema.String),
-  v2FirstCopyStatus: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "It is pending -> in-progress -> ready/failed",
-    }),
-  ),
-  virtualSize: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "Virtual size of image in bytes, which may be larger than physical size. Will be zero until known (e.g. while a backing image is uploading)",
-      format: "int64",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-}).annotate({
-  description:
-    "BackingImageStatus defines the observed state of the Longhorn backing image status",
-  identifier: "BackingImageStatusSchema",
-});
-
-export const BackingImageSpecSchema = Schema.Struct({
-  checksum: Schema.optionalKey(Schema.String),
-  dataEngine: Schema.optionalKey(
-    Schema.Literals(["v1", "v2"]).annotate({ default: "v1" }),
-  ),
-  diskFileSpecMap: Schema.optionalKey(
-    Schema.Record(
-      Schema.String,
-      Schema.Struct({
-        dataEngine: Schema.optionalKey(Schema.Literals(["v1", "v2"])),
-        evictionRequested: Schema.optionalKey(Schema.Boolean),
+    diskSelector: Schema.optionalKey(Schema.Array(Schema.String)),
+    disks: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.String).annotate({
+        description:
+          "Deprecated. We are now using DiskFileSpecMap to assign different spec to the file on different disks.",
       }),
     ),
-  ),
-  diskSelector: Schema.optionalKey(Schema.Array(Schema.String)),
-  disks: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String).annotate({
-      description:
-        "Deprecated. We are now using DiskFileSpecMap to assign different spec to the file on different disks.",
-    }),
-  ),
-  minNumberOfCopies: Schema.optionalKey(Schema.Int),
-  nodeSelector: Schema.optionalKey(Schema.Array(Schema.String)),
-  secret: Schema.optionalKey(Schema.String),
-  secretNamespace: Schema.optionalKey(Schema.String),
-  sourceParameters: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String),
-  ),
-  sourceType: Schema.optionalKey(
-    Schema.Literals([
-      "download",
-      "upload",
-      "export-from-volume",
-      "restore",
-      "clone",
-    ]),
-  ),
-}).annotate({
-  description:
-    "BackingImageSpec defines the desired state of the Longhorn backing image",
-  identifier: "BackingImageSpecSchema",
-});
-
-export const BackingImageDataSourceStatusSchema = Schema.Struct({
-  checksum: Schema.optionalKey(Schema.String),
-  currentState: Schema.optionalKey(Schema.String),
-  ip: Schema.optionalKey(Schema.String),
-  message: Schema.optionalKey(Schema.String),
-  ownerID: Schema.optionalKey(Schema.String),
-  progress: Schema.optionalKey(Schema.Int),
-  runningParameters: Schema.optionalKey(
-    Schema.Union([Schema.Record(Schema.String, Schema.String), Schema.Null]),
-  ),
-  size: Schema.optionalKey(
-    Schema.Number.annotate({ format: "int64" }).check(
-      Schema.isInt().annotate({ expected: "an integer" }),
+    minNumberOfCopies: Schema.optionalKey(Schema.Int),
+    nodeSelector: Schema.optionalKey(Schema.Array(Schema.String)),
+    secret: Schema.optionalKey(Schema.String),
+    secretNamespace: Schema.optionalKey(Schema.String),
+    sourceParameters: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.String),
     ),
-  ),
-  storageIP: Schema.optionalKey(Schema.String),
-}).annotate({
-  description:
-    "BackingImageDataSourceStatus defines the observed state of the Longhorn backing image data source",
-  identifier: "BackingImageDataSourceStatusSchema",
-});
-
-export const BackingImageDataSourceSpecSchema = Schema.Struct({
-  checksum: Schema.optionalKey(Schema.String),
-  diskPath: Schema.optionalKey(Schema.String),
-  diskUUID: Schema.optionalKey(Schema.String),
-  fileTransferred: Schema.optionalKey(Schema.Boolean),
-  nodeID: Schema.optionalKey(Schema.String),
-  parameters: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
-  sourceType: Schema.optionalKey(
-    Schema.Literals([
-      "download",
-      "upload",
-      "export-from-volume",
-      "restore",
-      "clone",
-    ]),
-  ),
-  uuid: Schema.optionalKey(Schema.String),
-}).annotate({
-  description:
-    "BackingImageDataSourceSpec defines the desired state of the Longhorn backing image data source",
-  identifier: "BackingImageDataSourceSpecSchema",
-});
-
-export const BackingImageManagerStatusSchema = Schema.Struct({
-  apiMinVersion: Schema.optionalKey(Schema.Int),
-  apiVersion: Schema.optionalKey(Schema.Int),
-  backingImageFileMap: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          currentChecksum: Schema.optionalKey(Schema.String),
-          message: Schema.optionalKey(Schema.String),
-          name: Schema.optionalKey(Schema.String),
-          progress: Schema.optionalKey(Schema.Int),
-          realSize: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          senderManagerAddress: Schema.optionalKey(Schema.String),
-          sendingReference: Schema.optionalKey(Schema.Int),
-          size: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          state: Schema.optionalKey(Schema.String),
-          uuid: Schema.optionalKey(Schema.String),
-          virtualSize: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  currentState: Schema.optionalKey(Schema.String),
-  ip: Schema.optionalKey(Schema.String),
-  ownerID: Schema.optionalKey(Schema.String),
-  storageIP: Schema.optionalKey(Schema.String),
-}).annotate({
-  description:
-    "BackingImageManagerStatus defines the observed state of the Longhorn backing image manager",
-  identifier: "BackingImageManagerStatusSchema",
-});
-
-export const BackingImageManagerSpecSchema = Schema.Struct({
-  backingImages: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String),
-  ),
-  diskPath: Schema.optionalKey(Schema.String),
-  diskUUID: Schema.optionalKey(Schema.String),
-  image: Schema.optionalKey(Schema.String),
-  nodeID: Schema.optionalKey(Schema.String),
-}).annotate({
-  description:
-    "BackingImageManagerSpec defines the desired state of the Longhorn backing image manager",
-  identifier: "BackingImageManagerSpecSchema",
-});
-
-export const BackupStatusSchema = Schema.Struct({
-  backupCreatedAt: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The snapshot backup upload finished time.",
-    }),
-  ),
-  backupTargetName: Schema.optionalKey(
-    Schema.String.annotate({ description: "The backup target name." }),
-  ),
-  compressionMethod: Schema.optionalKey(
-    Schema.String.annotate({ description: "Compression method" }),
-  ),
-  error: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The error message when taking the snapshot backup.",
-    }),
-  ),
-  labels: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(Schema.String, Schema.String),
-      Schema.Null,
-    ]).annotate({ description: "The labels of snapshot backup." }),
-  ),
-  lastSyncedAt: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description:
-        "The last time that the backup was synced with the remote backup target.",
-      format: "date-time",
-    }),
-  ),
-  messages: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(Schema.String, Schema.String),
-      Schema.Null,
-    ]).annotate({
-      description:
-        "The error messages when calling longhorn engine on listing or inspecting backups.",
-    }),
-  ),
-  newlyUploadDataSize: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "Size in bytes of newly uploaded data",
-    }),
-  ),
-  ownerID: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The node ID on which the controller is responsible to reconcile this backup CR.",
-    }),
-  ),
-  progress: Schema.optionalKey(
-    Schema.Number.annotate({
-      description: "The snapshot backup progress.",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  reUploadedDataSize: Schema.optionalKey(
-    Schema.String.annotate({ description: "Size in bytes of reuploaded data" }),
-  ),
-  replicaAddress: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The address of the replica that runs snapshot backup.",
-    }),
-  ),
-  size: Schema.optionalKey(
-    Schema.String.annotate({ description: "The snapshot size." }),
-  ),
-  snapshotCreatedAt: Schema.optionalKey(
-    Schema.String.annotate({ description: "The snapshot creation time." }),
-  ),
-  snapshotName: Schema.optionalKey(
-    Schema.String.annotate({ description: "The snapshot name." }),
-  ),
-  state: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        'The backup creation state.\nCan be "", "InProgress", "Completed", "Error", "Unknown".',
-    }),
-  ),
-  url: Schema.optionalKey(
-    Schema.String.annotate({ description: "The snapshot backup URL." }),
-  ),
-  volumeBackingImageName: Schema.optionalKey(
-    Schema.String.annotate({ description: "The volume's backing image name." }),
-  ),
-  volumeCreated: Schema.optionalKey(
-    Schema.String.annotate({ description: "The volume creation time." }),
-  ),
-  volumeName: Schema.optionalKey(
-    Schema.String.annotate({ description: "The volume name." }),
-  ),
-  volumeSize: Schema.optionalKey(
-    Schema.String.annotate({ description: "The volume size." }),
-  ),
-}).annotate({
-  description: "BackupStatus defines the observed state of the Longhorn backup",
-  identifier: "BackupStatusSchema",
-});
-
-export const BackupSpecSchema = Schema.Struct({
-  backupBlockSize: Schema.optionalKey(
-    Schema.Literals(["-1", "2097152", "16777216"]).annotate({
-      description:
-        "The backup block size. 0 means the legacy default size 2MiB, and -1 indicate the block size is invalid.",
-      format: "int64",
-    }),
-  ),
-  backupMode: Schema.optionalKey(
-    Schema.Literals(["full", "incremental"]).annotate({
-      description:
-        'The backup mode of this backup.\nCan be "full" or "incremental"',
-    }),
-  ),
-  labels: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String).annotate({
-      description: "The labels of snapshot backup.",
-    }),
-  ),
-  snapshotName: Schema.optionalKey(
-    Schema.String.annotate({ description: "The snapshot name." }),
-  ),
-  syncRequestedAt: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description: "The time to request run sync the remote backup.",
-      format: "date-time",
-    }),
-  ),
-}).annotate({
-  description: "BackupSpec defines the desired state of the Longhorn backup",
-  identifier: "BackupSpecSchema",
-});
-
-export const BackupBackingImageStatusSchema = Schema.Struct({
-  backingImage: Schema.optionalKey(
-    Schema.String.annotate({ description: "The backing image name." }),
-  ),
-  backupCreatedAt: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The backing image backup upload finished time.",
-    }),
-  ),
-  checksum: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The checksum of the backing image.",
-    }),
-  ),
-  compressionMethod: Schema.optionalKey(
-    Schema.String.annotate({ description: "Compression method" }),
-  ),
-  error: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The error message when taking the backing image backup.",
-    }),
-  ),
-  labels: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(Schema.String, Schema.String),
-      Schema.Null,
-    ]).annotate({ description: "The labels of backing image backup." }),
-  ),
-  lastSyncedAt: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description:
-        "The last time that the backing image backup was synced with the remote backup target.",
-      format: "date-time",
-    }),
-  ),
-  managerAddress: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The address of the backing image manager that runs backing image backup.",
-    }),
-  ),
-  messages: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(Schema.String, Schema.String),
-      Schema.Null,
-    ]).annotate({
-      description:
-        "The error messages when listing or inspecting backing image backup.",
-    }),
-  ),
-  ownerID: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The node ID on which the controller is responsible to reconcile this CR.",
-    }),
-  ),
-  progress: Schema.optionalKey(
-    Schema.Number.annotate({
-      description: "The backing image backup progress.",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  secret: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "Record the secret if this backup backing image is encrypted",
-    }),
-  ),
-  secretNamespace: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "Record the secret namespace if this backup backing image is encrypted",
-    }),
-  ),
-  size: Schema.optionalKey(
-    Schema.Number.annotate({
-      description: "The backing image size.",
-      format: "int64",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  state: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        'The backing image backup creation state.\nCan be "", "InProgress", "Completed", "Error", "Unknown".',
-    }),
-  ),
-  url: Schema.optionalKey(
-    Schema.String.annotate({ description: "The backing image backup URL." }),
-  ),
-}).annotate({
-  description:
-    "BackupBackingImageStatus defines the observed state of the Longhorn backing image backup",
-  identifier: "BackupBackingImageStatusSchema",
-});
-
-export const BackupBackingImageSpecSchema = Schema.Struct({
-  backingImage: Schema.String.annotate({
-    description: "The backing image name.",
-  }),
-  backupTargetName: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description: "The backup target name.",
-    }),
-  ),
-  labels: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String).annotate({
-      description: "The labels of backing image backup.",
-    }),
-  ),
-  syncRequestedAt: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description:
-        "The time to request run sync the remote backing image backup.",
-      format: "date-time",
-    }),
-  ),
-  userCreated: Schema.Boolean.annotate({
-    description: "Is this CR created by user through API or UI.",
-  }),
-}).annotate({
-  description:
-    "BackupBackingImageSpec defines the desired state of the Longhorn backing image backup",
-  identifier: "BackupBackingImageSpecSchema",
-});
-
-export const BackupTargetStatusSchema = Schema.Struct({
-  available: Schema.optionalKey(
-    Schema.Boolean.annotate({
-      description:
-        "Available indicates if the remote backup target is available or not.",
-    }),
-  ),
-  conditions: Schema.optionalKey(
-    Schema.Union([
-      Schema.Array(
-        Schema.Struct({
-          lastProbeTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Last time we probed the condition.",
-            }),
-          ),
-          lastTransitionTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Last time the condition transitioned from one status to another.",
-            }),
-          ),
-          message: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Human-readable message indicating details about last transition.",
-            }),
-          ),
-          reason: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Unique, one-word, CamelCase reason for the condition's last transition.",
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Status is the status of the condition.\nCan be True, False, Unknown.",
-            }),
-          ),
-          type: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Type is the type of the condition.",
-            }),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]).annotate({
-      description:
-        "Records the reason on why the backup target is unavailable.",
-    }),
-  ),
-  lastSyncedAt: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description:
-        "The last time that the controller synced with the remote backup target.",
-      format: "date-time",
-    }),
-  ),
-  ownerID: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The node ID on which the controller is responsible to reconcile this backup target CR.",
-    }),
-  ),
-}).annotate({
-  description:
-    "BackupTargetStatus defines the observed state of the Longhorn backup target",
-  identifier: "BackupTargetStatusSchema",
-});
-
-export const BackupTargetSpecSchema = Schema.Struct({
-  backupTargetURL: Schema.optionalKey(
-    Schema.String.annotate({ description: "The backup target URL." }),
-  ),
-  credentialSecret: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The backup target credential secret.",
-    }),
-  ),
-  pollInterval: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The interval that the cluster needs to run sync with the backup target.",
-    }),
-  ),
-  syncRequestedAt: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description: "The time to request run sync the remote backup target.",
-      format: "date-time",
-    }),
-  ),
-}).annotate({
-  description:
-    "BackupTargetSpec defines the desired state of the Longhorn backup target",
-  identifier: "BackupTargetSpecSchema",
-});
-
-export const BackupVolumeStatusSchema = Schema.Struct({
-  backingImageChecksum: Schema.optionalKey(
-    Schema.String.annotate({ description: "the backing image checksum." }),
-  ),
-  backingImageName: Schema.optionalKey(
-    Schema.String.annotate({ description: "The backing image name." }),
-  ),
-  createdAt: Schema.optionalKey(
-    Schema.String.annotate({ description: "The backup volume creation time." }),
-  ),
-  dataStored: Schema.optionalKey(
-    Schema.String.annotate({ description: "The backup volume block count." }),
-  ),
-  labels: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(Schema.String, Schema.String),
-      Schema.Null,
-    ]).annotate({ description: "The backup volume labels." }),
-  ),
-  lastBackupAt: Schema.optionalKey(
-    Schema.String.annotate({ description: "The latest volume backup time." }),
-  ),
-  lastBackupName: Schema.optionalKey(
-    Schema.String.annotate({ description: "The latest volume backup name." }),
-  ),
-  lastModificationTime: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description: "The backup volume config last modification time.",
-      format: "date-time",
-    }),
-  ),
-  lastSyncedAt: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description:
-        "The last time that the backup volume was synced into the cluster.",
-      format: "date-time",
-    }),
-  ),
-  messages: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(Schema.String, Schema.String),
-      Schema.Null,
-    ]).annotate({
-      description:
-        "The error messages when call longhorn engine on list or inspect backup volumes.",
-    }),
-  ),
-  ownerID: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The node ID on which the controller is responsible to reconcile this backup volume CR.",
-    }),
-  ),
-  size: Schema.optionalKey(
-    Schema.String.annotate({ description: "The backup volume size." }),
-  ),
-  storageClassName: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "the storage class name of pv/pvc binding with the volume.",
-    }),
-  ),
-}).annotate({
-  description:
-    "BackupVolumeStatus defines the observed state of the Longhorn backup volume",
-  identifier: "BackupVolumeStatusSchema",
-});
-
-export const BackupVolumeSpecSchema = Schema.Struct({
-  backupTargetName: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description: "The backup target name that the backup volume was synced.",
-    }),
-  ),
-  syncRequestedAt: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description: "The time to request run sync the remote backup volume.",
-      format: "date-time",
-    }),
-  ),
-  volumeName: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The volume name that the backup volume was used to backup.",
-    }),
-  ),
-}).annotate({
-  description:
-    "BackupVolumeSpec defines the desired state of the Longhorn backup volume",
-  identifier: "BackupVolumeSpecSchema",
-});
-
-export const EngineStatusSchema = Schema.Struct({
-  backupStatus: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          backupURL: Schema.optionalKey(Schema.String),
-          error: Schema.optionalKey(Schema.String),
-          progress: Schema.optionalKey(Schema.Int),
-          replicaAddress: Schema.optionalKey(Schema.String),
-          snapshotName: Schema.optionalKey(Schema.String),
-          state: Schema.optionalKey(Schema.String),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  cloneStatus: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          error: Schema.optionalKey(Schema.String),
-          fromReplicaAddress: Schema.optionalKey(Schema.String),
-          isCloning: Schema.optionalKey(Schema.Boolean),
-          progress: Schema.optionalKey(Schema.Int),
-          snapshotName: Schema.optionalKey(Schema.String),
-          state: Schema.optionalKey(Schema.String),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  conditions: Schema.optionalKey(
-    Schema.Union([
-      Schema.Array(
-        Schema.Struct({
-          lastProbeTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Last time we probed the condition.",
-            }),
-          ),
-          lastTransitionTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Last time the condition transitioned from one status to another.",
-            }),
-          ),
-          message: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Human-readable message indicating details about last transition.",
-            }),
-          ),
-          reason: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Unique, one-word, CamelCase reason for the condition's last transition.",
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Status is the status of the condition.\nCan be True, False, Unknown.",
-            }),
-          ),
-          type: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Type is the type of the condition.",
-            }),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  currentImage: Schema.optionalKey(Schema.String),
-  currentReplicaAddressMap: Schema.optionalKey(
-    Schema.Union([Schema.Record(Schema.String, Schema.String), Schema.Null]),
-  ),
-  currentSize: Schema.optionalKey(Schema.String.annotate({ format: "int64" })),
-  currentState: Schema.optionalKey(Schema.String),
-  endpoint: Schema.optionalKey(Schema.String),
-  instanceManagerName: Schema.optionalKey(Schema.String),
-  ip: Schema.optionalKey(Schema.String),
-  isExpanding: Schema.optionalKey(Schema.Boolean),
-  lastExpansionError: Schema.optionalKey(Schema.String),
-  lastExpansionFailedAt: Schema.optionalKey(Schema.String),
-  lastRestoredBackup: Schema.optionalKey(Schema.String),
-  logFetched: Schema.optionalKey(Schema.Boolean),
-  ownerID: Schema.optionalKey(Schema.String),
-  port: Schema.optionalKey(Schema.Int),
-  purgeStatus: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          error: Schema.optionalKey(Schema.String),
-          isPurging: Schema.optionalKey(Schema.Boolean),
-          progress: Schema.optionalKey(Schema.Int),
-          state: Schema.optionalKey(Schema.String),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  rebuildConcurrentSyncLimit: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "RebuildConcurrentSyncLimit controls the maximum number of file synchronization operations that can run\nconcurrently during a single replica rebuild.\nIt is determined by the global setting or the volume spec field with the same name.",
-    })
-      .check(Schema.isInt().annotate({ expected: "an integer" }))
-      .check(
-        Schema.isGreaterThanOrEqualTo(0).annotate({
-          expected: "a value greater than or equal to 0",
-        }),
-      ),
-  ),
-  rebuildStatus: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          appliedRebuildingMBps: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          error: Schema.optionalKey(Schema.String),
-          fromReplicaAddress: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Deprecated. We are now using FromReplicaAddressList to list all source replicas.",
-            }),
-          ),
-          fromReplicaAddressList: Schema.optionalKey(
-            Schema.Array(Schema.String),
-          ),
-          isRebuilding: Schema.optionalKey(Schema.Boolean),
-          progress: Schema.optionalKey(Schema.Int),
-          state: Schema.optionalKey(Schema.String),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  replicaModeMap: Schema.optionalKey(
-    Schema.Union([Schema.Record(Schema.String, Schema.String), Schema.Null]),
-  ),
-  replicaTransitionTimeMap: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String).annotate({
-      description:
-        "ReplicaTransitionTimeMap records the time a replica in ReplicaModeMap transitions from one mode to another (or\nfrom not being in the ReplicaModeMap to being in it). This information is sometimes required by other controllers\n(e.g. the volume controller uses it to determine the correct value for replica.Spec.lastHealthyAt).",
-    }),
-  ),
-  restoreStatus: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          backupURL: Schema.optionalKey(Schema.String),
-          currentRestoringBackup: Schema.optionalKey(Schema.String),
-          error: Schema.optionalKey(Schema.String),
-          filename: Schema.optionalKey(Schema.String),
-          isRestoring: Schema.optionalKey(Schema.Boolean),
-          lastRestored: Schema.optionalKey(Schema.String),
-          progress: Schema.optionalKey(Schema.Int),
-          state: Schema.optionalKey(Schema.String),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  salvageExecuted: Schema.optionalKey(Schema.Boolean),
-  snapshotMaxCount: Schema.optionalKey(Schema.Int),
-  snapshotMaxSize: Schema.optionalKey(
-    Schema.String.annotate({ format: "int64" }),
-  ),
-  snapshots: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          children: Schema.optionalKey(
-            Schema.Union([
-              Schema.Record(Schema.String, Schema.Boolean),
-              Schema.Null,
-            ]),
-          ),
-          created: Schema.optionalKey(Schema.String),
-          labels: Schema.optionalKey(
-            Schema.Union([
-              Schema.Record(Schema.String, Schema.String),
-              Schema.Null,
-            ]),
-          ),
-          name: Schema.optionalKey(Schema.String),
-          parent: Schema.optionalKey(Schema.String),
-          removed: Schema.optionalKey(Schema.Boolean),
-          size: Schema.optionalKey(Schema.String),
-          usercreated: Schema.optionalKey(Schema.Boolean),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  snapshotsError: Schema.optionalKey(Schema.String),
-  started: Schema.optionalKey(Schema.Boolean),
-  starting: Schema.optionalKey(Schema.Boolean),
-  storageIP: Schema.optionalKey(Schema.String),
-  ublkID: Schema.optionalKey(
-    Schema.Number.annotate({ format: "int32" }).check(
-      Schema.isInt().annotate({ expected: "an integer" }),
+    sourceType: Schema.optionalKey(
+      Schema.Literals([
+        "download",
+        "upload",
+        "export-from-volume",
+        "restore",
+        "clone",
+      ]),
     ),
-  ),
-  unmapMarkSnapChainRemovedEnabled: Schema.optionalKey(Schema.Boolean),
-  uuid: Schema.optionalKey(Schema.String),
-}).annotate({
-  description: "EngineStatus defines the observed state of the Longhorn engine",
-  identifier: "EngineStatusSchema",
-});
+  }).annotate({
+    description:
+      "BackingImageSpec defines the desired state of the Longhorn backing image",
+    identifier: "BackingImageSpecSchema",
+  }))();
 
-export const EngineSpecSchema = Schema.Struct({
-  active: Schema.optionalKey(Schema.Boolean),
-  backupVolume: Schema.optionalKey(Schema.String),
-  dataEngine: Schema.optionalKey(Schema.Literals(["v1", "v2"])),
-  desireState: Schema.optionalKey(Schema.String),
-  disableFrontend: Schema.optionalKey(Schema.Boolean),
-  frontend: Schema.optionalKey(
-    Schema.Literals(["blockdev", "iscsi", "nvmf", "ublk", ""]),
-  ),
-  image: Schema.optionalKey(Schema.String),
-  logRequested: Schema.optionalKey(Schema.Boolean),
-  nodeID: Schema.optionalKey(Schema.String),
-  rebuildConcurrentSyncLimit: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "RebuildConcurrentSyncLimit controls the maximum number of file synchronization operations that can run\nconcurrently during a single replica rebuild.\nIt is determined by the global setting or the volume spec field with the same name.",
-    })
-      .check(Schema.isInt().annotate({ expected: "an integer" }))
-      .check(
-        Schema.isGreaterThanOrEqualTo(0).annotate({
-          expected: "a value greater than or equal to 0",
-        }),
-      )
-      .check(
-        Schema.isLessThanOrEqualTo(5).annotate({
-          expected: "a value less than or equal to 5",
-        }),
+export const BackingImageDataSourceStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    checksum: Schema.optionalKey(Schema.String),
+    currentState: Schema.optionalKey(Schema.String),
+    ip: Schema.optionalKey(Schema.String),
+    message: Schema.optionalKey(Schema.String),
+    ownerID: Schema.optionalKey(Schema.String),
+    progress: Schema.optionalKey(Schema.Int),
+    runningParameters: Schema.optionalKey(
+      Schema.Union([Schema.Record(Schema.String, Schema.String), Schema.Null]),
+    ),
+    size: Schema.optionalKey(
+      Schema.Number.annotate({ format: "int64" }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
       ),
-  ),
-  replicaAddressMap: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String),
-  ),
-  requestedBackupRestore: Schema.optionalKey(Schema.String),
-  requestedDataSource: Schema.optionalKey(Schema.String),
-  revisionCounterDisabled: Schema.optionalKey(Schema.Boolean),
-  salvageRequested: Schema.optionalKey(Schema.Boolean),
-  snapshotMaxCount: Schema.optionalKey(Schema.Int),
-  snapshotMaxSize: Schema.optionalKey(
-    Schema.String.annotate({ format: "int64" }),
-  ),
-  ublkNumberOfQueue: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "ublkNumberOfQueue controls the number of queues for ublk frontend.",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  ublkQueueDepth: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "ublkQueueDepth controls the depth of each queue for ublk frontend.",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  unmapMarkSnapChainRemovedEnabled: Schema.optionalKey(Schema.Boolean),
-  upgradedReplicaAddressMap: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String),
-  ),
-  volumeName: Schema.optionalKey(Schema.String),
-  volumeSize: Schema.optionalKey(Schema.String.annotate({ format: "int64" })),
-}).annotate({
-  description: "EngineSpec defines the desired state of the Longhorn engine",
-  identifier: "EngineSpecSchema",
-});
+    ),
+    storageIP: Schema.optionalKey(Schema.String),
+  }).annotate({
+    description:
+      "BackingImageDataSourceStatus defines the observed state of the Longhorn backing image data source",
+    identifier: "BackingImageDataSourceStatusSchema",
+  }))();
 
-export const EngineFrontendStatusSchema = Schema.Struct({
-  activePath: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "ActivePath is the currently active frontend path address.",
-    }),
-  ),
-  conditions: Schema.optionalKey(
-    Schema.Union([
-      Schema.Array(
-        Schema.Struct({
-          lastProbeTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Last time we probed the condition.",
-            }),
-          ),
-          lastTransitionTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Last time the condition transitioned from one status to another.",
-            }),
-          ),
-          message: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Human-readable message indicating details about last transition.",
-            }),
-          ),
-          reason: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Unique, one-word, CamelCase reason for the condition's last transition.",
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Status is the status of the condition.\nCan be True, False, Unknown.",
-            }),
-          ),
-          type: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Type is the type of the condition.",
-            }),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  currentImage: Schema.optionalKey(Schema.String),
-  currentSize: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "CurrentSize is the current size of the frontend device in bytes, as\nobserved from the data plane. It is 0 while the engine frontend is not\nrunning.",
-      format: "int64",
-    }),
-  ),
-  currentState: Schema.optionalKey(Schema.String),
-  endpoint: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "Endpoint is the initiator endpoint (e.g., /dev/longhorn/vol-name)",
-    }),
-  ),
-  instanceManagerName: Schema.optionalKey(Schema.String),
-  ip: Schema.optionalKey(Schema.String),
-  logFetched: Schema.optionalKey(Schema.Boolean),
-  ownerID: Schema.optionalKey(Schema.String),
-  paths: Schema.optionalKey(
-    Schema.Array(
-      Schema.Struct({
-        anaState: Schema.optionalKey(Schema.String),
-        engineName: Schema.optionalKey(Schema.String),
-        nguid: Schema.optionalKey(Schema.String),
-        nqn: Schema.optionalKey(Schema.String),
-        targetIP: Schema.optionalKey(Schema.String),
-        targetPort: Schema.optionalKey(Schema.Int),
+export const BackingImageDataSourceSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    checksum: Schema.optionalKey(Schema.String),
+    diskPath: Schema.optionalKey(Schema.String),
+    diskUUID: Schema.optionalKey(Schema.String),
+    fileTransferred: Schema.optionalKey(Schema.Boolean),
+    nodeID: Schema.optionalKey(Schema.String),
+    parameters: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+    sourceType: Schema.optionalKey(
+      Schema.Literals([
+        "download",
+        "upload",
+        "export-from-volume",
+        "restore",
+        "clone",
+      ]),
+    ),
+    uuid: Schema.optionalKey(Schema.String),
+  }).annotate({
+    description:
+      "BackingImageDataSourceSpec defines the desired state of the Longhorn backing image data source",
+    identifier: "BackingImageDataSourceSpecSchema",
+  }))();
+
+export const BackingImageManagerStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    apiMinVersion: Schema.optionalKey(Schema.Int),
+    apiVersion: Schema.optionalKey(Schema.Int),
+    backingImageFileMap: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            currentChecksum: Schema.optionalKey(Schema.String),
+            message: Schema.optionalKey(Schema.String),
+            name: Schema.optionalKey(Schema.String),
+            progress: Schema.optionalKey(Schema.Int),
+            realSize: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            senderManagerAddress: Schema.optionalKey(Schema.String),
+            sendingReference: Schema.optionalKey(Schema.Int),
+            size: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            state: Schema.optionalKey(Schema.String),
+            uuid: Schema.optionalKey(Schema.String),
+            virtualSize: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    currentState: Schema.optionalKey(Schema.String),
+    ip: Schema.optionalKey(Schema.String),
+    ownerID: Schema.optionalKey(Schema.String),
+    storageIP: Schema.optionalKey(Schema.String),
+  }).annotate({
+    description:
+      "BackingImageManagerStatus defines the observed state of the Longhorn backing image manager",
+    identifier: "BackingImageManagerStatusSchema",
+  }))();
+
+export const BackingImageManagerSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    backingImages: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.String),
+    ),
+    diskPath: Schema.optionalKey(Schema.String),
+    diskUUID: Schema.optionalKey(Schema.String),
+    image: Schema.optionalKey(Schema.String),
+    nodeID: Schema.optionalKey(Schema.String),
+  }).annotate({
+    description:
+      "BackingImageManagerSpec defines the desired state of the Longhorn backing image manager",
+    identifier: "BackingImageManagerSpecSchema",
+  }))();
+
+export const BackupStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    backupCreatedAt: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The snapshot backup upload finished time.",
       }),
-    ).annotate({
-      description:
-        "Paths describes the currently known frontend multipath state.",
-    }),
-  ),
-  port: Schema.optionalKey(Schema.Int),
-  preferredPath: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "PreferredPath is the preferred frontend path address.",
-    }),
-  ),
-  salvageExecuted: Schema.optionalKey(Schema.Boolean),
-  started: Schema.optionalKey(Schema.Boolean),
-  starting: Schema.optionalKey(Schema.Boolean),
-  storageIP: Schema.optionalKey(Schema.String),
-  switchoverPhase: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "SwitchoverPhase is the last completed switchover phase reported by the data plane.",
-    }),
-  ),
-  targetIP: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "TargetIP is the currently connected IP address of the v2 engine target",
-    }),
-  ),
-  targetPort: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "TargetPort is the currently connected port of the v2 engine target",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  ublkID: Schema.optionalKey(
-    Schema.Number.annotate({ format: "int32" }).check(
-      Schema.isInt().annotate({ expected: "an integer" }),
     ),
-  ),
-  uuid: Schema.optionalKey(Schema.String),
-}).annotate({
-  description:
-    "EngineFrontendStatus defines the observed state of the Longhorn engine frontend",
-  identifier: "EngineFrontendStatusSchema",
-});
+    backupTargetName: Schema.optionalKey(
+      Schema.String.annotate({ description: "The backup target name." }),
+    ),
+    compressionMethod: Schema.optionalKey(
+      Schema.String.annotate({ description: "Compression method" }),
+    ),
+    error: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The error message when taking the snapshot backup.",
+      }),
+    ),
+    labels: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(Schema.String, Schema.String),
+        Schema.Null,
+      ]).annotate({ description: "The labels of snapshot backup." }),
+    ),
+    lastSyncedAt: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description:
+          "The last time that the backup was synced with the remote backup target.",
+        format: "date-time",
+      }),
+    ),
+    messages: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(Schema.String, Schema.String),
+        Schema.Null,
+      ]).annotate({
+        description:
+          "The error messages when calling longhorn engine on listing or inspecting backups.",
+      }),
+    ),
+    newlyUploadDataSize: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "Size in bytes of newly uploaded data",
+      }),
+    ),
+    ownerID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The node ID on which the controller is responsible to reconcile this backup CR.",
+      }),
+    ),
+    progress: Schema.optionalKey(
+      Schema.Number.annotate({
+        description: "The snapshot backup progress.",
+      }).check(Schema.isInt().annotate({ expected: "an integer" })),
+    ),
+    reUploadedDataSize: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "Size in bytes of reuploaded data",
+      }),
+    ),
+    replicaAddress: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The address of the replica that runs snapshot backup.",
+      }),
+    ),
+    size: Schema.optionalKey(
+      Schema.String.annotate({ description: "The snapshot size." }),
+    ),
+    snapshotCreatedAt: Schema.optionalKey(
+      Schema.String.annotate({ description: "The snapshot creation time." }),
+    ),
+    snapshotName: Schema.optionalKey(
+      Schema.String.annotate({ description: "The snapshot name." }),
+    ),
+    state: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          'The backup creation state.\nCan be "", "InProgress", "Completed", "Error", "Unknown".',
+      }),
+    ),
+    url: Schema.optionalKey(
+      Schema.String.annotate({ description: "The snapshot backup URL." }),
+    ),
+    volumeBackingImageName: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The volume's backing image name.",
+      }),
+    ),
+    volumeCreated: Schema.optionalKey(
+      Schema.String.annotate({ description: "The volume creation time." }),
+    ),
+    volumeName: Schema.optionalKey(
+      Schema.String.annotate({ description: "The volume name." }),
+    ),
+    volumeSize: Schema.optionalKey(
+      Schema.String.annotate({ description: "The volume size." }),
+    ),
+  }).annotate({
+    description:
+      "BackupStatus defines the observed state of the Longhorn backup",
+    identifier: "BackupStatusSchema",
+  }))();
 
-export const EngineFrontendSpecSchema = Schema.Struct({
-  active: Schema.optionalKey(Schema.Boolean),
-  dataEngine: Schema.optionalKey(Schema.Literals(["v1", "v2"])),
-  desireState: Schema.optionalKey(Schema.String),
-  disableFrontend: Schema.optionalKey(Schema.Boolean),
-  engineName: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "EngineName is the name of the v2 engine target (required for EngineFrontend instance creation)",
-    }),
-  ),
-  frontend: Schema.optionalKey(
-    Schema.Literals(["blockdev", "iscsi", "nvmf", "ublk", ""]),
-  ),
-  image: Schema.optionalKey(Schema.String),
-  logRequested: Schema.optionalKey(Schema.Boolean),
-  nodeID: Schema.optionalKey(Schema.String),
-  salvageRequested: Schema.optionalKey(Schema.Boolean),
-  size: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "Size is the desired size of the frontend device in bytes, as requested\nby the volume owner. The EngineFrontend controller drives the frontend\ndevice toward this size independently of the engine's target size.",
-      format: "int64",
-    }),
-  ),
-  targetIP: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "TargetIP is the IP address of the v2 engine target",
-    }),
-  ),
-  targetPort: Schema.optionalKey(
-    Schema.Number.annotate({
-      description: "TargetPort is the port of the v2 engine target",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  ublkNumberOfQueue: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "ublkNumberOfQueue controls the number of queues for ublk frontend.",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  ublkQueueDepth: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "ublkQueueDepth controls the depth of each queue for ublk frontend.",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  volumeName: Schema.optionalKey(Schema.String),
-  volumeSize: Schema.optionalKey(Schema.String.annotate({ format: "int64" })),
-}).annotate({
-  description:
-    "EngineFrontendSpec defines the desired state of the Longhorn engine frontend (v2 initiator)",
-  identifier: "EngineFrontendSpecSchema",
-});
+export const BackupSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    backupBlockSize: Schema.optionalKey(
+      Schema.Literals(["-1", "2097152", "16777216"]).annotate({
+        description:
+          "The backup block size. 0 means the legacy default size 2MiB, and -1 indicate the block size is invalid.",
+        format: "int64",
+      }),
+    ),
+    backupMode: Schema.optionalKey(
+      Schema.Literals(["full", "incremental"]).annotate({
+        description:
+          'The backup mode of this backup.\nCan be "full" or "incremental"',
+      }),
+    ),
+    labels: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.String).annotate({
+        description: "The labels of snapshot backup.",
+      }),
+    ),
+    snapshotName: Schema.optionalKey(
+      Schema.String.annotate({ description: "The snapshot name." }),
+    ),
+    syncRequestedAt: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description: "The time to request run sync the remote backup.",
+        format: "date-time",
+      }),
+    ),
+  }).annotate({
+    description: "BackupSpec defines the desired state of the Longhorn backup",
+    identifier: "BackupSpecSchema",
+  }))();
 
-export const EngineImageStatusSchema = Schema.Struct({
-  buildDate: Schema.optionalKey(Schema.String),
-  cliAPIMinVersion: Schema.optionalKey(Schema.Int),
-  cliAPIVersion: Schema.optionalKey(Schema.Int),
-  conditions: Schema.optionalKey(
-    Schema.Union([
-      Schema.Array(
-        Schema.Struct({
-          lastProbeTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Last time we probed the condition.",
-            }),
-          ),
-          lastTransitionTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Last time the condition transitioned from one status to another.",
-            }),
-          ),
-          message: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Human-readable message indicating details about last transition.",
-            }),
-          ),
-          reason: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Unique, one-word, CamelCase reason for the condition's last transition.",
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Status is the status of the condition.\nCan be True, False, Unknown.",
-            }),
-          ),
-          type: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Type is the type of the condition.",
-            }),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  controllerAPIMinVersion: Schema.optionalKey(Schema.Int),
-  controllerAPIVersion: Schema.optionalKey(Schema.Int),
-  dataFormatMinVersion: Schema.optionalKey(Schema.Int),
-  dataFormatVersion: Schema.optionalKey(Schema.Int),
-  gitCommit: Schema.optionalKey(Schema.String),
-  incompatible: Schema.optionalKey(Schema.Boolean),
-  noRefSince: Schema.optionalKey(Schema.String),
-  nodeDeploymentMap: Schema.optionalKey(
-    Schema.Union([Schema.Record(Schema.String, Schema.Boolean), Schema.Null]),
-  ),
-  ownerID: Schema.optionalKey(Schema.String),
-  refCount: Schema.optionalKey(Schema.Int),
-  state: Schema.optionalKey(Schema.String),
-  version: Schema.optionalKey(Schema.String),
-}).annotate({
-  description:
-    "EngineImageStatus defines the observed state of the Longhorn engine image",
-  identifier: "EngineImageStatusSchema",
-});
+export const BackupBackingImageStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    backingImage: Schema.optionalKey(
+      Schema.String.annotate({ description: "The backing image name." }),
+    ),
+    backupCreatedAt: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The backing image backup upload finished time.",
+      }),
+    ),
+    checksum: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The checksum of the backing image.",
+      }),
+    ),
+    compressionMethod: Schema.optionalKey(
+      Schema.String.annotate({ description: "Compression method" }),
+    ),
+    error: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The error message when taking the backing image backup.",
+      }),
+    ),
+    labels: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(Schema.String, Schema.String),
+        Schema.Null,
+      ]).annotate({ description: "The labels of backing image backup." }),
+    ),
+    lastSyncedAt: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description:
+          "The last time that the backing image backup was synced with the remote backup target.",
+        format: "date-time",
+      }),
+    ),
+    managerAddress: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The address of the backing image manager that runs backing image backup.",
+      }),
+    ),
+    messages: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(Schema.String, Schema.String),
+        Schema.Null,
+      ]).annotate({
+        description:
+          "The error messages when listing or inspecting backing image backup.",
+      }),
+    ),
+    ownerID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The node ID on which the controller is responsible to reconcile this CR.",
+      }),
+    ),
+    progress: Schema.optionalKey(
+      Schema.Number.annotate({
+        description: "The backing image backup progress.",
+      }).check(Schema.isInt().annotate({ expected: "an integer" })),
+    ),
+    secret: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "Record the secret if this backup backing image is encrypted",
+      }),
+    ),
+    secretNamespace: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "Record the secret namespace if this backup backing image is encrypted",
+      }),
+    ),
+    size: Schema.optionalKey(
+      Schema.Number.annotate({
+        description: "The backing image size.",
+        format: "int64",
+      }).check(Schema.isInt().annotate({ expected: "an integer" })),
+    ),
+    state: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          'The backing image backup creation state.\nCan be "", "InProgress", "Completed", "Error", "Unknown".',
+      }),
+    ),
+    url: Schema.optionalKey(
+      Schema.String.annotate({ description: "The backing image backup URL." }),
+    ),
+  }).annotate({
+    description:
+      "BackupBackingImageStatus defines the observed state of the Longhorn backing image backup",
+    identifier: "BackupBackingImageStatusSchema",
+  }))();
 
-export const EngineImageSpecSchema = Schema.Struct({
-  image: Schema.String.check(
-    Schema.isMinLength(1).annotate({
-      expected: "a value with a length of at least 1",
+export const BackupBackingImageSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    backingImage: Schema.String.annotate({
+      description: "The backing image name.",
     }),
-  ),
-}).annotate({
-  description:
-    "EngineImageSpec defines the desired state of the Longhorn engine image",
-  identifier: "EngineImageSpecSchema",
-});
+    backupTargetName: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description: "The backup target name.",
+      }),
+    ),
+    labels: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.String).annotate({
+        description: "The labels of backing image backup.",
+      }),
+    ),
+    syncRequestedAt: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description:
+          "The time to request run sync the remote backing image backup.",
+        format: "date-time",
+      }),
+    ),
+    userCreated: Schema.Boolean.annotate({
+      description: "Is this CR created by user through API or UI.",
+    }),
+  }).annotate({
+    description:
+      "BackupBackingImageSpec defines the desired state of the Longhorn backing image backup",
+    identifier: "BackupBackingImageSpecSchema",
+  }))();
 
-export const InstanceManagerStatusSchema = Schema.Struct({
-  apiMinVersion: Schema.optionalKey(Schema.Int),
-  apiVersion: Schema.optionalKey(Schema.Int),
-  backingImages: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          currentChecksum: Schema.optionalKey(Schema.String),
-          diskUUID: Schema.optionalKey(Schema.String),
-          message: Schema.optionalKey(Schema.String),
-          name: Schema.optionalKey(Schema.String),
-          progress: Schema.optionalKey(Schema.Int),
-          size: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
+export const BackupTargetStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    available: Schema.optionalKey(
+      Schema.Boolean.annotate({
+        description:
+          "Available indicates if the remote backup target is available or not.",
+      }),
+    ),
+    conditions: Schema.optionalKey(
+      Schema.Union([
+        Schema.Array(
+          Schema.Struct({
+            lastProbeTime: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Last time we probed the condition.",
+              }),
             ),
-          ),
-          state: Schema.optionalKey(Schema.String),
-          uuid: Schema.optionalKey(Schema.String),
-        }),
+            lastTransitionTime: Schema.optionalKey(
+              Schema.String.annotate({ description: description0 }),
+            ),
+            message: Schema.optionalKey(
+              Schema.String.annotate({ description: description1 }),
+            ),
+            reason: Schema.optionalKey(
+              Schema.String.annotate({ description: description2 }),
+            ),
+            status: Schema.optionalKey(
+              Schema.String.annotate({ description: description3 }),
+            ),
+            type: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Type is the type of the condition.",
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]).annotate({
+        description:
+          "Records the reason on why the backup target is unavailable.",
+      }),
+    ),
+    lastSyncedAt: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description:
+          "The last time that the controller synced with the remote backup target.",
+        format: "date-time",
+      }),
+    ),
+    ownerID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The node ID on which the controller is responsible to reconcile this backup target CR.",
+      }),
+    ),
+  }).annotate({
+    description:
+      "BackupTargetStatus defines the observed state of the Longhorn backup target",
+    identifier: "BackupTargetStatusSchema",
+  }))();
+
+export const BackupTargetSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    backupTargetURL: Schema.optionalKey(
+      Schema.String.annotate({ description: "The backup target URL." }),
+    ),
+    credentialSecret: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The backup target credential secret.",
+      }),
+    ),
+    pollInterval: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The interval that the cluster needs to run sync with the backup target.",
+      }),
+    ),
+    syncRequestedAt: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description: "The time to request run sync the remote backup target.",
+        format: "date-time",
+      }),
+    ),
+  }).annotate({
+    description:
+      "BackupTargetSpec defines the desired state of the Longhorn backup target",
+    identifier: "BackupTargetSpecSchema",
+  }))();
+
+export const BackupVolumeStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    backingImageChecksum: Schema.optionalKey(
+      Schema.String.annotate({ description: "the backing image checksum." }),
+    ),
+    backingImageName: Schema.optionalKey(
+      Schema.String.annotate({ description: "The backing image name." }),
+    ),
+    createdAt: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The backup volume creation time.",
+      }),
+    ),
+    dataStored: Schema.optionalKey(
+      Schema.String.annotate({ description: "The backup volume block count." }),
+    ),
+    labels: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(Schema.String, Schema.String),
+        Schema.Null,
+      ]).annotate({ description: "The backup volume labels." }),
+    ),
+    lastBackupAt: Schema.optionalKey(
+      Schema.String.annotate({ description: "The latest volume backup time." }),
+    ),
+    lastBackupName: Schema.optionalKey(
+      Schema.String.annotate({ description: "The latest volume backup name." }),
+    ),
+    lastModificationTime: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description: "The backup volume config last modification time.",
+        format: "date-time",
+      }),
+    ),
+    lastSyncedAt: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description:
+          "The last time that the backup volume was synced into the cluster.",
+        format: "date-time",
+      }),
+    ),
+    messages: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(Schema.String, Schema.String),
+        Schema.Null,
+      ]).annotate({
+        description:
+          "The error messages when call longhorn engine on list or inspect backup volumes.",
+      }),
+    ),
+    ownerID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The node ID on which the controller is responsible to reconcile this backup volume CR.",
+      }),
+    ),
+    size: Schema.optionalKey(
+      Schema.String.annotate({ description: "The backup volume size." }),
+    ),
+    storageClassName: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "the storage class name of pv/pvc binding with the volume.",
+      }),
+    ),
+  }).annotate({
+    description:
+      "BackupVolumeStatus defines the observed state of the Longhorn backup volume",
+    identifier: "BackupVolumeStatusSchema",
+  }))();
+
+export const BackupVolumeSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    backupTargetName: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description:
+          "The backup target name that the backup volume was synced.",
+      }),
+    ),
+    syncRequestedAt: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description: "The time to request run sync the remote backup volume.",
+        format: "date-time",
+      }),
+    ),
+    volumeName: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The volume name that the backup volume was used to backup.",
+      }),
+    ),
+  }).annotate({
+    description:
+      "BackupVolumeSpec defines the desired state of the Longhorn backup volume",
+    identifier: "BackupVolumeSpecSchema",
+  }))();
+
+export const EngineStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    backupStatus: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            backupURL: Schema.optionalKey(Schema.String),
+            error: Schema.optionalKey(Schema.String),
+            progress: Schema.optionalKey(Schema.Int),
+            replicaAddress: Schema.optionalKey(Schema.String),
+            snapshotName: Schema.optionalKey(Schema.String),
+            state: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    cloneStatus: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            error: Schema.optionalKey(Schema.String),
+            fromReplicaAddress: Schema.optionalKey(Schema.String),
+            isCloning: Schema.optionalKey(Schema.Boolean),
+            progress: Schema.optionalKey(Schema.Int),
+            snapshotName: Schema.optionalKey(Schema.String),
+            state: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    conditions: Schema.optionalKey(
+      Schema.Union([
+        Schema.Array(
+          Schema.Struct({
+            lastProbeTime: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Last time we probed the condition.",
+              }),
+            ),
+            lastTransitionTime: Schema.optionalKey(
+              Schema.String.annotate({ description: description0 }),
+            ),
+            message: Schema.optionalKey(
+              Schema.String.annotate({ description: description1 }),
+            ),
+            reason: Schema.optionalKey(
+              Schema.String.annotate({ description: description2 }),
+            ),
+            status: Schema.optionalKey(
+              Schema.String.annotate({ description: description3 }),
+            ),
+            type: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Type is the type of the condition.",
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    currentImage: Schema.optionalKey(Schema.String),
+    currentReplicaAddressMap: Schema.optionalKey(
+      Schema.Union([Schema.Record(Schema.String, Schema.String), Schema.Null]),
+    ),
+    currentSize: Schema.optionalKey(
+      Schema.String.annotate({ format: "int64" }),
+    ),
+    currentState: Schema.optionalKey(Schema.String),
+    endpoint: Schema.optionalKey(Schema.String),
+    instanceManagerName: Schema.optionalKey(Schema.String),
+    ip: Schema.optionalKey(Schema.String),
+    isExpanding: Schema.optionalKey(Schema.Boolean),
+    lastExpansionError: Schema.optionalKey(Schema.String),
+    lastExpansionFailedAt: Schema.optionalKey(Schema.String),
+    lastRestoredBackup: Schema.optionalKey(Schema.String),
+    logFetched: Schema.optionalKey(Schema.Boolean),
+    ownerID: Schema.optionalKey(Schema.String),
+    port: Schema.optionalKey(Schema.Int),
+    purgeStatus: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            error: Schema.optionalKey(Schema.String),
+            isPurging: Schema.optionalKey(Schema.Boolean),
+            progress: Schema.optionalKey(Schema.Int),
+            state: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    rebuildConcurrentSyncLimit: Schema.optionalKey(
+      Schema.Number.annotate({ description: description4 })
+        .check(Schema.isInt().annotate({ expected: "an integer" }))
+        .check(
+          Schema.isGreaterThanOrEqualTo(0).annotate({
+            expected: "a value greater than or equal to 0",
+          }),
+        ),
+    ),
+    rebuildStatus: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            appliedRebuildingMBps: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            error: Schema.optionalKey(Schema.String),
+            fromReplicaAddress: Schema.optionalKey(
+              Schema.String.annotate({
+                description:
+                  "Deprecated. We are now using FromReplicaAddressList to list all source replicas.",
+              }),
+            ),
+            fromReplicaAddressList: Schema.optionalKey(
+              Schema.Array(Schema.String),
+            ),
+            isRebuilding: Schema.optionalKey(Schema.Boolean),
+            progress: Schema.optionalKey(Schema.Int),
+            state: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    replicaModeMap: Schema.optionalKey(
+      Schema.Union([Schema.Record(Schema.String, Schema.String), Schema.Null]),
+    ),
+    replicaTransitionTimeMap: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.String).annotate({
+        description:
+          "ReplicaTransitionTimeMap records the time a replica in ReplicaModeMap transitions from one mode to another (or\nfrom not being in the ReplicaModeMap to being in it). This information is sometimes required by other controllers\n(e.g. the volume controller uses it to determine the correct value for replica.Spec.lastHealthyAt).",
+      }),
+    ),
+    restoreStatus: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            backupURL: Schema.optionalKey(Schema.String),
+            currentRestoringBackup: Schema.optionalKey(Schema.String),
+            error: Schema.optionalKey(Schema.String),
+            filename: Schema.optionalKey(Schema.String),
+            isRestoring: Schema.optionalKey(Schema.Boolean),
+            lastRestored: Schema.optionalKey(Schema.String),
+            progress: Schema.optionalKey(Schema.Int),
+            state: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    salvageExecuted: Schema.optionalKey(Schema.Boolean),
+    snapshotMaxCount: Schema.optionalKey(Schema.Int),
+    snapshotMaxSize: Schema.optionalKey(
+      Schema.String.annotate({ format: "int64" }),
+    ),
+    snapshots: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            children: Schema.optionalKey(
+              Schema.Union([
+                Schema.Record(Schema.String, Schema.Boolean),
+                Schema.Null,
+              ]),
+            ),
+            created: Schema.optionalKey(Schema.String),
+            labels: Schema.optionalKey(
+              Schema.Union([
+                Schema.Record(Schema.String, Schema.String),
+                Schema.Null,
+              ]),
+            ),
+            name: Schema.optionalKey(Schema.String),
+            parent: Schema.optionalKey(Schema.String),
+            removed: Schema.optionalKey(Schema.Boolean),
+            size: Schema.optionalKey(Schema.String),
+            usercreated: Schema.optionalKey(Schema.Boolean),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    snapshotsError: Schema.optionalKey(Schema.String),
+    started: Schema.optionalKey(Schema.Boolean),
+    starting: Schema.optionalKey(Schema.Boolean),
+    storageIP: Schema.optionalKey(Schema.String),
+    ublkID: Schema.optionalKey(
+      Schema.Number.annotate({ format: "int32" }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
       ),
-      Schema.Null,
-    ]),
-  ),
-  conditions: Schema.optionalKey(
-    Schema.Union([
+    ),
+    unmapMarkSnapChainRemovedEnabled: Schema.optionalKey(Schema.Boolean),
+    uuid: Schema.optionalKey(Schema.String),
+  }).annotate({
+    description:
+      "EngineStatus defines the observed state of the Longhorn engine",
+    identifier: "EngineStatusSchema",
+  }))();
+
+export const EngineSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    active: Schema.optionalKey(Schema.Boolean),
+    backupVolume: Schema.optionalKey(Schema.String),
+    dataEngine: Schema.optionalKey(Schema.Literals(["v1", "v2"])),
+    desireState: Schema.optionalKey(Schema.String),
+    disableFrontend: Schema.optionalKey(Schema.Boolean),
+    frontend: Schema.optionalKey(
+      Schema.Literals(["blockdev", "iscsi", "nvmf", "ublk", ""]),
+    ),
+    image: Schema.optionalKey(Schema.String),
+    logRequested: Schema.optionalKey(Schema.Boolean),
+    nodeID: Schema.optionalKey(Schema.String),
+    rebuildConcurrentSyncLimit: Schema.optionalKey(
+      Schema.Number.annotate({ description: description4 })
+        .check(Schema.isInt().annotate({ expected: "an integer" }))
+        .check(
+          Schema.isGreaterThanOrEqualTo(0).annotate({
+            expected: "a value greater than or equal to 0",
+          }),
+        )
+        .check(
+          Schema.isLessThanOrEqualTo(5).annotate({
+            expected: "a value less than or equal to 5",
+          }),
+        ),
+    ),
+    replicaAddressMap: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.String),
+    ),
+    requestedBackupRestore: Schema.optionalKey(Schema.String),
+    requestedDataSource: Schema.optionalKey(Schema.String),
+    revisionCounterDisabled: Schema.optionalKey(Schema.Boolean),
+    salvageRequested: Schema.optionalKey(Schema.Boolean),
+    snapshotMaxCount: Schema.optionalKey(Schema.Int),
+    snapshotMaxSize: Schema.optionalKey(
+      Schema.String.annotate({ format: "int64" }),
+    ),
+    ublkNumberOfQueue: Schema.optionalKey(
+      Schema.Number.annotate({ description: description5 }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
+      ),
+    ),
+    ublkQueueDepth: Schema.optionalKey(
+      Schema.Number.annotate({ description: description6 }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
+      ),
+    ),
+    unmapMarkSnapChainRemovedEnabled: Schema.optionalKey(Schema.Boolean),
+    upgradedReplicaAddressMap: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.String),
+    ),
+    volumeName: Schema.optionalKey(Schema.String),
+    volumeSize: Schema.optionalKey(Schema.String.annotate({ format: "int64" })),
+  }).annotate({
+    description: "EngineSpec defines the desired state of the Longhorn engine",
+    identifier: "EngineSpecSchema",
+  }))();
+
+export const EngineFrontendStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    activePath: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "ActivePath is the currently active frontend path address.",
+      }),
+    ),
+    conditions: Schema.optionalKey(
+      Schema.Union([
+        Schema.Array(
+          Schema.Struct({
+            lastProbeTime: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Last time we probed the condition.",
+              }),
+            ),
+            lastTransitionTime: Schema.optionalKey(
+              Schema.String.annotate({ description: description0 }),
+            ),
+            message: Schema.optionalKey(
+              Schema.String.annotate({ description: description1 }),
+            ),
+            reason: Schema.optionalKey(
+              Schema.String.annotate({ description: description2 }),
+            ),
+            status: Schema.optionalKey(
+              Schema.String.annotate({ description: description3 }),
+            ),
+            type: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Type is the type of the condition.",
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    currentImage: Schema.optionalKey(Schema.String),
+    currentSize: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "CurrentSize is the current size of the frontend device in bytes, as\nobserved from the data plane. It is 0 while the engine frontend is not\nrunning.",
+        format: "int64",
+      }),
+    ),
+    currentState: Schema.optionalKey(Schema.String),
+    endpoint: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "Endpoint is the initiator endpoint (e.g., /dev/longhorn/vol-name)",
+      }),
+    ),
+    instanceManagerName: Schema.optionalKey(Schema.String),
+    ip: Schema.optionalKey(Schema.String),
+    logFetched: Schema.optionalKey(Schema.Boolean),
+    ownerID: Schema.optionalKey(Schema.String),
+    paths: Schema.optionalKey(
       Schema.Array(
         Schema.Struct({
-          lastProbeTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Last time we probed the condition.",
-            }),
-          ),
-          lastTransitionTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Last time the condition transitioned from one status to another.",
-            }),
-          ),
-          message: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Human-readable message indicating details about last transition.",
-            }),
-          ),
-          reason: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Unique, one-word, CamelCase reason for the condition's last transition.",
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Status is the status of the condition.\nCan be True, False, Unknown.",
-            }),
-          ),
-          type: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Type is the type of the condition.",
-            }),
-          ),
+          anaState: Schema.optionalKey(Schema.String),
+          engineName: Schema.optionalKey(Schema.String),
+          nguid: Schema.optionalKey(Schema.String),
+          nqn: Schema.optionalKey(Schema.String),
+          targetIP: Schema.optionalKey(Schema.String),
+          targetPort: Schema.optionalKey(Schema.Int),
         }),
+      ).annotate({
+        description:
+          "Paths describes the currently known frontend multipath state.",
+      }),
+    ),
+    port: Schema.optionalKey(Schema.Int),
+    preferredPath: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "PreferredPath is the preferred frontend path address.",
+      }),
+    ),
+    salvageExecuted: Schema.optionalKey(Schema.Boolean),
+    started: Schema.optionalKey(Schema.Boolean),
+    starting: Schema.optionalKey(Schema.Boolean),
+    storageIP: Schema.optionalKey(Schema.String),
+    switchoverPhase: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "SwitchoverPhase is the last completed switchover phase reported by the data plane.",
+      }),
+    ),
+    targetIP: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "TargetIP is the currently connected IP address of the v2 engine target",
+      }),
+    ),
+    targetPort: Schema.optionalKey(
+      Schema.Number.annotate({
+        description:
+          "TargetPort is the currently connected port of the v2 engine target",
+      }).check(Schema.isInt().annotate({ expected: "an integer" })),
+    ),
+    ublkID: Schema.optionalKey(
+      Schema.Number.annotate({ format: "int32" }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
       ),
-      Schema.Null,
-    ]),
-  ),
-  currentState: Schema.optionalKey(Schema.String),
-  dataEngineStatus: Schema.optionalKey(
-    Schema.Struct({
-      v2: Schema.optionalKey(
-        Schema.Struct({
-          cpuMask: Schema.optionalKey(Schema.String),
-          interruptModeEnabled: Schema.optionalKey(
-            Schema.Literals(["", "true", "false"]).annotate({
-              description:
-                "InterruptModeEnabled indicates whether the V2 data engine is running in\ninterrupt mode (true) or polling mode (false). Set by Longhorn manager;\nread-only to users.",
-            }),
-          ),
-        }),
-      ),
-    }),
-  ),
-  instanceEngineFrontends: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          spec: Schema.optionalKey(
-            Schema.Struct({
-              dataEngine: Schema.optionalKey(Schema.String),
-              name: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.Struct({
-              activePath: Schema.optionalKey(Schema.String),
-              conditions: Schema.optionalKey(
-                Schema.Union([
-                  Schema.Record(Schema.String, Schema.Boolean),
-                  Schema.Null,
-                ]),
-              ),
-              endpoint: Schema.optionalKey(Schema.String),
-              errorMsg: Schema.optionalKey(Schema.String),
-              frontend: Schema.optionalKey(Schema.String),
-              listen: Schema.optionalKey(Schema.String),
-              paths: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({
-                    anaState: Schema.optionalKey(Schema.String),
-                    engineName: Schema.optionalKey(Schema.String),
-                    nguid: Schema.optionalKey(Schema.String),
-                    nqn: Schema.optionalKey(Schema.String),
-                    targetIP: Schema.optionalKey(Schema.String),
-                    targetPort: Schema.optionalKey(Schema.Int),
-                  }),
-                ),
-              ),
-              portEnd: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              portStart: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              preferredPath: Schema.optionalKey(Schema.String),
-              resourceVersion: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              state: Schema.optionalKey(Schema.String),
-              targetPortEnd: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              targetPortStart: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              type: Schema.optionalKey(Schema.String),
-              ublkID: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              uuid: Schema.optionalKey(Schema.String),
-            }),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  instanceEngines: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          spec: Schema.optionalKey(
-            Schema.Struct({
-              dataEngine: Schema.optionalKey(Schema.String),
-              name: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.Struct({
-              activePath: Schema.optionalKey(Schema.String),
-              conditions: Schema.optionalKey(
-                Schema.Union([
-                  Schema.Record(Schema.String, Schema.Boolean),
-                  Schema.Null,
-                ]),
-              ),
-              endpoint: Schema.optionalKey(Schema.String),
-              errorMsg: Schema.optionalKey(Schema.String),
-              frontend: Schema.optionalKey(Schema.String),
-              listen: Schema.optionalKey(Schema.String),
-              paths: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({
-                    anaState: Schema.optionalKey(Schema.String),
-                    engineName: Schema.optionalKey(Schema.String),
-                    nguid: Schema.optionalKey(Schema.String),
-                    nqn: Schema.optionalKey(Schema.String),
-                    targetIP: Schema.optionalKey(Schema.String),
-                    targetPort: Schema.optionalKey(Schema.Int),
-                  }),
-                ),
-              ),
-              portEnd: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              portStart: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              preferredPath: Schema.optionalKey(Schema.String),
-              resourceVersion: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              state: Schema.optionalKey(Schema.String),
-              targetPortEnd: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              targetPortStart: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              type: Schema.optionalKey(Schema.String),
-              ublkID: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              uuid: Schema.optionalKey(Schema.String),
-            }),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  instanceReplicas: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          spec: Schema.optionalKey(
-            Schema.Struct({
-              dataEngine: Schema.optionalKey(Schema.String),
-              name: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.Struct({
-              activePath: Schema.optionalKey(Schema.String),
-              conditions: Schema.optionalKey(
-                Schema.Union([
-                  Schema.Record(Schema.String, Schema.Boolean),
-                  Schema.Null,
-                ]),
-              ),
-              endpoint: Schema.optionalKey(Schema.String),
-              errorMsg: Schema.optionalKey(Schema.String),
-              frontend: Schema.optionalKey(Schema.String),
-              listen: Schema.optionalKey(Schema.String),
-              paths: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({
-                    anaState: Schema.optionalKey(Schema.String),
-                    engineName: Schema.optionalKey(Schema.String),
-                    nguid: Schema.optionalKey(Schema.String),
-                    nqn: Schema.optionalKey(Schema.String),
-                    targetIP: Schema.optionalKey(Schema.String),
-                    targetPort: Schema.optionalKey(Schema.Int),
-                  }),
-                ),
-              ),
-              portEnd: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              portStart: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              preferredPath: Schema.optionalKey(Schema.String),
-              resourceVersion: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              state: Schema.optionalKey(Schema.String),
-              targetPortEnd: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              targetPortStart: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              type: Schema.optionalKey(Schema.String),
-              ublkID: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              uuid: Schema.optionalKey(Schema.String),
-            }),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  ip: Schema.optionalKey(Schema.String),
-  ownerID: Schema.optionalKey(Schema.String),
-  proxyApiMinVersion: Schema.optionalKey(Schema.Int),
-  proxyApiVersion: Schema.optionalKey(Schema.Int),
-}).annotate({
-  description:
-    "InstanceManagerStatus defines the observed state of the Longhorn instance manager",
-  identifier: "InstanceManagerStatusSchema",
-});
+    ),
+    uuid: Schema.optionalKey(Schema.String),
+  }).annotate({
+    description:
+      "EngineFrontendStatus defines the observed state of the Longhorn engine frontend",
+    identifier: "EngineFrontendStatusSchema",
+  }))();
 
-export const InstanceManagerSpecSchema = Schema.Struct({
-  dataEngine: Schema.optionalKey(Schema.String),
-  dataEngineSpec: Schema.optionalKey(
-    Schema.Struct({
-      v2: Schema.optionalKey(
-        Schema.Struct({ cpuMask: Schema.optionalKey(Schema.String) }),
+export const EngineFrontendSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    active: Schema.optionalKey(Schema.Boolean),
+    dataEngine: Schema.optionalKey(Schema.Literals(["v1", "v2"])),
+    desireState: Schema.optionalKey(Schema.String),
+    disableFrontend: Schema.optionalKey(Schema.Boolean),
+    engineName: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "EngineName is the name of the v2 engine target (required for EngineFrontend instance creation)",
+      }),
+    ),
+    frontend: Schema.optionalKey(
+      Schema.Literals(["blockdev", "iscsi", "nvmf", "ublk", ""]),
+    ),
+    image: Schema.optionalKey(Schema.String),
+    logRequested: Schema.optionalKey(Schema.Boolean),
+    nodeID: Schema.optionalKey(Schema.String),
+    salvageRequested: Schema.optionalKey(Schema.Boolean),
+    size: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "Size is the desired size of the frontend device in bytes, as requested\nby the volume owner. The EngineFrontend controller drives the frontend\ndevice toward this size independently of the engine's target size.",
+        format: "int64",
+      }),
+    ),
+    targetIP: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "TargetIP is the IP address of the v2 engine target",
+      }),
+    ),
+    targetPort: Schema.optionalKey(
+      Schema.Number.annotate({
+        description: "TargetPort is the port of the v2 engine target",
+      }).check(Schema.isInt().annotate({ expected: "an integer" })),
+    ),
+    ublkNumberOfQueue: Schema.optionalKey(
+      Schema.Number.annotate({ description: description5 }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
       ),
-    }),
-  ),
-  image: Schema.optionalKey(Schema.String),
-  nodeID: Schema.optionalKey(Schema.String),
-  type: Schema.optionalKey(Schema.Literals(["aio", "engine", "replica"])),
-}).annotate({
-  description:
-    "InstanceManagerSpec defines the desired state of the Longhorn instance manager",
-  identifier: "InstanceManagerSpecSchema",
-});
+    ),
+    ublkQueueDepth: Schema.optionalKey(
+      Schema.Number.annotate({ description: description6 }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
+      ),
+    ),
+    volumeName: Schema.optionalKey(Schema.String),
+    volumeSize: Schema.optionalKey(Schema.String.annotate({ format: "int64" })),
+  }).annotate({
+    description:
+      "EngineFrontendSpec defines the desired state of the Longhorn engine frontend (v2 initiator)",
+    identifier: "EngineFrontendSpecSchema",
+  }))();
 
-export const NodeStatusSchema = Schema.Struct({
-  autoEvicting: Schema.optionalKey(Schema.Boolean),
-  conditions: Schema.optionalKey(
-    Schema.Union([
-      Schema.Array(
-        Schema.Struct({
-          lastProbeTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Last time we probed the condition.",
-            }),
-          ),
-          lastTransitionTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Last time the condition transitioned from one status to another.",
-            }),
-          ),
-          message: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Human-readable message indicating details about last transition.",
-            }),
-          ),
-          reason: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Unique, one-word, CamelCase reason for the condition's last transition.",
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Status is the status of the condition.\nCan be True, False, Unknown.",
-            }),
-          ),
-          type: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Type is the type of the condition.",
-            }),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  diskStatus: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          conditions: Schema.optionalKey(
-            Schema.Union([
-              Schema.Array(
-                Schema.Struct({
-                  lastProbeTime: Schema.optionalKey(
-                    Schema.String.annotate({
-                      description: "Last time we probed the condition.",
-                    }),
-                  ),
-                  lastTransitionTime: Schema.optionalKey(
-                    Schema.String.annotate({
-                      description:
-                        "Last time the condition transitioned from one status to another.",
-                    }),
-                  ),
-                  message: Schema.optionalKey(
-                    Schema.String.annotate({
-                      description:
-                        "Human-readable message indicating details about last transition.",
-                    }),
-                  ),
-                  reason: Schema.optionalKey(
-                    Schema.String.annotate({
-                      description:
-                        "Unique, one-word, CamelCase reason for the condition's last transition.",
-                    }),
-                  ),
-                  status: Schema.optionalKey(
-                    Schema.String.annotate({
-                      description:
-                        "Status is the status of the condition.\nCan be True, False, Unknown.",
-                    }),
-                  ),
-                  type: Schema.optionalKey(
-                    Schema.String.annotate({
-                      description: "Type is the type of the condition.",
-                    }),
-                  ),
-                }),
+export const EngineImageStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    buildDate: Schema.optionalKey(Schema.String),
+    cliAPIMinVersion: Schema.optionalKey(Schema.Int),
+    cliAPIVersion: Schema.optionalKey(Schema.Int),
+    conditions: Schema.optionalKey(
+      Schema.Union([
+        Schema.Array(
+          Schema.Struct({
+            lastProbeTime: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Last time we probed the condition.",
+              }),
+            ),
+            lastTransitionTime: Schema.optionalKey(
+              Schema.String.annotate({ description: description0 }),
+            ),
+            message: Schema.optionalKey(
+              Schema.String.annotate({ description: description1 }),
+            ),
+            reason: Schema.optionalKey(
+              Schema.String.annotate({ description: description2 }),
+            ),
+            status: Schema.optionalKey(
+              Schema.String.annotate({ description: description3 }),
+            ),
+            type: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Type is the type of the condition.",
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    controllerAPIMinVersion: Schema.optionalKey(Schema.Int),
+    controllerAPIVersion: Schema.optionalKey(Schema.Int),
+    dataFormatMinVersion: Schema.optionalKey(Schema.Int),
+    dataFormatVersion: Schema.optionalKey(Schema.Int),
+    gitCommit: Schema.optionalKey(Schema.String),
+    incompatible: Schema.optionalKey(Schema.Boolean),
+    noRefSince: Schema.optionalKey(Schema.String),
+    nodeDeploymentMap: Schema.optionalKey(
+      Schema.Union([Schema.Record(Schema.String, Schema.Boolean), Schema.Null]),
+    ),
+    ownerID: Schema.optionalKey(Schema.String),
+    refCount: Schema.optionalKey(Schema.Int),
+    state: Schema.optionalKey(Schema.String),
+    version: Schema.optionalKey(Schema.String),
+  }).annotate({
+    description:
+      "EngineImageStatus defines the observed state of the Longhorn engine image",
+    identifier: "EngineImageStatusSchema",
+  }))();
+
+export const EngineImageSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    image: Schema.String.check(
+      Schema.isMinLength(1).annotate({
+        expected: "a value with a length of at least 1",
+      }),
+    ),
+  }).annotate({
+    description:
+      "EngineImageSpec defines the desired state of the Longhorn engine image",
+    identifier: "EngineImageSpecSchema",
+  }))();
+
+export const InstanceManagerStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    apiMinVersion: Schema.optionalKey(Schema.Int),
+    apiVersion: Schema.optionalKey(Schema.Int),
+    backingImages: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            currentChecksum: Schema.optionalKey(Schema.String),
+            diskUUID: Schema.optionalKey(Schema.String),
+            message: Schema.optionalKey(Schema.String),
+            name: Schema.optionalKey(Schema.String),
+            progress: Schema.optionalKey(Schema.Int),
+            size: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
               ),
-              Schema.Null,
-            ]),
-          ),
-          diskDriver: Schema.optionalKey(Schema.String),
-          diskName: Schema.optionalKey(Schema.String),
-          diskPath: Schema.optionalKey(Schema.String),
-          diskType: Schema.optionalKey(Schema.String),
-          diskUUID: Schema.optionalKey(Schema.String),
-          filesystemType: Schema.optionalKey(Schema.String),
-          healthData: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
+            ),
+            state: Schema.optionalKey(Schema.String),
+            uuid: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    conditions: Schema.optionalKey(
+      Schema.Union([
+        Schema.Array(
+          Schema.Struct({
+            lastProbeTime: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Last time we probed the condition.",
+              }),
+            ),
+            lastTransitionTime: Schema.optionalKey(
+              Schema.String.annotate({ description: description0 }),
+            ),
+            message: Schema.optionalKey(
+              Schema.String.annotate({ description: description1 }),
+            ),
+            reason: Schema.optionalKey(
+              Schema.String.annotate({ description: description2 }),
+            ),
+            status: Schema.optionalKey(
+              Schema.String.annotate({ description: description3 }),
+            ),
+            type: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Type is the type of the condition.",
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    currentState: Schema.optionalKey(Schema.String),
+    dataEngineStatus: Schema.optionalKey(
+      Schema.Struct({
+        v2: Schema.optionalKey(
+          Schema.Struct({
+            cpuMask: Schema.optionalKey(Schema.String),
+            interruptModeEnabled: Schema.optionalKey(
+              Schema.Literals(["", "true", "false"]).annotate({
+                description:
+                  "InterruptModeEnabled indicates whether the V2 data engine is running in\ninterrupt mode (true) or polling mode (false). Set by Longhorn manager;\nread-only to users.",
+              }),
+            ),
+          }),
+        ),
+      }),
+    ),
+    instanceEngineFrontends: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            spec: Schema.optionalKey(
               Schema.Struct({
-                attributes: Schema.optionalKey(
+                dataEngine: Schema.optionalKey(Schema.String),
+                name: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            status: Schema.optionalKey(
+              Schema.Struct({
+                activePath: Schema.optionalKey(Schema.String),
+                conditions: Schema.optionalKey(
+                  Schema.Union([
+                    Schema.Record(Schema.String, Schema.Boolean),
+                    Schema.Null,
+                  ]),
+                ),
+                endpoint: Schema.optionalKey(Schema.String),
+                errorMsg: Schema.optionalKey(Schema.String),
+                frontend: Schema.optionalKey(Schema.String),
+                listen: Schema.optionalKey(Schema.String),
+                paths: Schema.optionalKey(
                   Schema.Array(
                     Schema.Struct({
-                      id: Schema.optionalKey(Schema.Int),
-                      name: Schema.optionalKey(Schema.String),
-                      rawString: Schema.optionalKey(Schema.String),
-                      rawValue: Schema.optionalKey(
-                        Schema.Number.annotate({ format: "int64" }).check(
-                          Schema.isInt().annotate({ expected: "an integer" }),
-                        ),
-                      ),
-                      threshold: Schema.optionalKey(Schema.Int),
-                      value: Schema.optionalKey(Schema.Int),
-                      whenFailed: Schema.optionalKey(Schema.String),
-                      worst: Schema.optionalKey(Schema.Int),
+                      anaState: Schema.optionalKey(Schema.String),
+                      engineName: Schema.optionalKey(Schema.String),
+                      nguid: Schema.optionalKey(Schema.String),
+                      nqn: Schema.optionalKey(Schema.String),
+                      targetIP: Schema.optionalKey(Schema.String),
+                      targetPort: Schema.optionalKey(Schema.Int),
                     }),
                   ),
                 ),
-                capacity: Schema.optionalKey(
+                portEnd: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                portStart: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                preferredPath: Schema.optionalKey(Schema.String),
+                resourceVersion: Schema.optionalKey(
                   Schema.Number.annotate({ format: "int64" }).check(
                     Schema.isInt().annotate({ expected: "an integer" }),
                   ),
                 ),
-                diskName: Schema.optionalKey(Schema.String),
-                diskType: Schema.optionalKey(Schema.String),
-                firmwareVersion: Schema.optionalKey(Schema.String),
-                healthStatus: Schema.optionalKey(
-                  Schema.Literals(["FAILED", "PASSED", "UNKNOWN", "WARNING"]),
+                state: Schema.optionalKey(Schema.String),
+                targetPortEnd: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
                 ),
-                modelName: Schema.optionalKey(Schema.String),
-                serialNumber: Schema.optionalKey(Schema.String),
-                source: Schema.optionalKey(Schema.Literals(["SMART", "SPDK"])),
-                temperature: Schema.optionalKey(Schema.Int),
+                targetPortStart: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                type: Schema.optionalKey(Schema.String),
+                ublkID: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                uuid: Schema.optionalKey(Schema.String),
               }),
             ),
-          ),
-          healthDataLastCollectedAt: Schema.optionalKey(
-            Schema.String.annotate({ format: "date-time" }),
-          ),
-          instanceManagerName: Schema.optionalKey(Schema.String),
-          scheduledBackingImage: Schema.optionalKey(
-            Schema.Union([
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    instanceEngines: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            spec: Schema.optionalKey(
+              Schema.Struct({
+                dataEngine: Schema.optionalKey(Schema.String),
+                name: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            status: Schema.optionalKey(
+              Schema.Struct({
+                activePath: Schema.optionalKey(Schema.String),
+                conditions: Schema.optionalKey(
+                  Schema.Union([
+                    Schema.Record(Schema.String, Schema.Boolean),
+                    Schema.Null,
+                  ]),
+                ),
+                endpoint: Schema.optionalKey(Schema.String),
+                errorMsg: Schema.optionalKey(Schema.String),
+                frontend: Schema.optionalKey(Schema.String),
+                listen: Schema.optionalKey(Schema.String),
+                paths: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      anaState: Schema.optionalKey(Schema.String),
+                      engineName: Schema.optionalKey(Schema.String),
+                      nguid: Schema.optionalKey(Schema.String),
+                      nqn: Schema.optionalKey(Schema.String),
+                      targetIP: Schema.optionalKey(Schema.String),
+                      targetPort: Schema.optionalKey(Schema.Int),
+                    }),
+                  ),
+                ),
+                portEnd: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                portStart: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                preferredPath: Schema.optionalKey(Schema.String),
+                resourceVersion: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                state: Schema.optionalKey(Schema.String),
+                targetPortEnd: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                targetPortStart: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                type: Schema.optionalKey(Schema.String),
+                ublkID: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                uuid: Schema.optionalKey(Schema.String),
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    instanceReplicas: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            spec: Schema.optionalKey(
+              Schema.Struct({
+                dataEngine: Schema.optionalKey(Schema.String),
+                name: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            status: Schema.optionalKey(
+              Schema.Struct({
+                activePath: Schema.optionalKey(Schema.String),
+                conditions: Schema.optionalKey(
+                  Schema.Union([
+                    Schema.Record(Schema.String, Schema.Boolean),
+                    Schema.Null,
+                  ]),
+                ),
+                endpoint: Schema.optionalKey(Schema.String),
+                errorMsg: Schema.optionalKey(Schema.String),
+                frontend: Schema.optionalKey(Schema.String),
+                listen: Schema.optionalKey(Schema.String),
+                paths: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      anaState: Schema.optionalKey(Schema.String),
+                      engineName: Schema.optionalKey(Schema.String),
+                      nguid: Schema.optionalKey(Schema.String),
+                      nqn: Schema.optionalKey(Schema.String),
+                      targetIP: Schema.optionalKey(Schema.String),
+                      targetPort: Schema.optionalKey(Schema.Int),
+                    }),
+                  ),
+                ),
+                portEnd: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                portStart: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                preferredPath: Schema.optionalKey(Schema.String),
+                resourceVersion: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                state: Schema.optionalKey(Schema.String),
+                targetPortEnd: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                targetPortStart: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                type: Schema.optionalKey(Schema.String),
+                ublkID: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                uuid: Schema.optionalKey(Schema.String),
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    ip: Schema.optionalKey(Schema.String),
+    ownerID: Schema.optionalKey(Schema.String),
+    proxyApiMinVersion: Schema.optionalKey(Schema.Int),
+    proxyApiVersion: Schema.optionalKey(Schema.Int),
+  }).annotate({
+    description:
+      "InstanceManagerStatus defines the observed state of the Longhorn instance manager",
+    identifier: "InstanceManagerStatusSchema",
+  }))();
+
+export const InstanceManagerSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    dataEngine: Schema.optionalKey(Schema.String),
+    dataEngineSpec: Schema.optionalKey(
+      Schema.Struct({
+        v2: Schema.optionalKey(
+          Schema.Struct({ cpuMask: Schema.optionalKey(Schema.String) }),
+        ),
+      }),
+    ),
+    image: Schema.optionalKey(Schema.String),
+    nodeID: Schema.optionalKey(Schema.String),
+    type: Schema.optionalKey(Schema.Literals(["aio", "engine", "replica"])),
+  }).annotate({
+    description:
+      "InstanceManagerSpec defines the desired state of the Longhorn instance manager",
+    identifier: "InstanceManagerSpecSchema",
+  }))();
+
+export const NodeStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    autoEvicting: Schema.optionalKey(Schema.Boolean),
+    conditions: Schema.optionalKey(
+      Schema.Union([
+        Schema.Array(
+          Schema.Struct({
+            lastProbeTime: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Last time we probed the condition.",
+              }),
+            ),
+            lastTransitionTime: Schema.optionalKey(
+              Schema.String.annotate({ description: description0 }),
+            ),
+            message: Schema.optionalKey(
+              Schema.String.annotate({ description: description1 }),
+            ),
+            reason: Schema.optionalKey(
+              Schema.String.annotate({ description: description2 }),
+            ),
+            status: Schema.optionalKey(
+              Schema.String.annotate({ description: description3 }),
+            ),
+            type: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Type is the type of the condition.",
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    diskStatus: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(
+          Schema.String,
+          Schema.Struct({
+            conditions: Schema.optionalKey(
+              Schema.Union([
+                Schema.Array(
+                  Schema.Struct({
+                    lastProbeTime: Schema.optionalKey(
+                      Schema.String.annotate({
+                        description: "Last time we probed the condition.",
+                      }),
+                    ),
+                    lastTransitionTime: Schema.optionalKey(
+                      Schema.String.annotate({ description: description0 }),
+                    ),
+                    message: Schema.optionalKey(
+                      Schema.String.annotate({ description: description1 }),
+                    ),
+                    reason: Schema.optionalKey(
+                      Schema.String.annotate({ description: description2 }),
+                    ),
+                    status: Schema.optionalKey(
+                      Schema.String.annotate({ description: description3 }),
+                    ),
+                    type: Schema.optionalKey(
+                      Schema.String.annotate({
+                        description: "Type is the type of the condition.",
+                      }),
+                    ),
+                  }),
+                ),
+                Schema.Null,
+              ]),
+            ),
+            diskDriver: Schema.optionalKey(Schema.String),
+            diskName: Schema.optionalKey(Schema.String),
+            diskPath: Schema.optionalKey(Schema.String),
+            diskType: Schema.optionalKey(Schema.String),
+            diskUUID: Schema.optionalKey(Schema.String),
+            filesystemType: Schema.optionalKey(Schema.String),
+            healthData: Schema.optionalKey(
               Schema.Record(
                 Schema.String,
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
+                Schema.Struct({
+                  attributes: Schema.optionalKey(
+                    Schema.Array(
+                      Schema.Struct({
+                        id: Schema.optionalKey(Schema.Int),
+                        name: Schema.optionalKey(Schema.String),
+                        rawString: Schema.optionalKey(Schema.String),
+                        rawValue: Schema.optionalKey(
+                          Schema.Number.annotate({ format: "int64" }).check(
+                            Schema.isInt().annotate({ expected: "an integer" }),
+                          ),
+                        ),
+                        threshold: Schema.optionalKey(Schema.Int),
+                        value: Schema.optionalKey(Schema.Int),
+                        whenFailed: Schema.optionalKey(Schema.String),
+                        worst: Schema.optionalKey(Schema.Int),
+                      }),
+                    ),
+                  ),
+                  capacity: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int64" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  diskName: Schema.optionalKey(Schema.String),
+                  diskType: Schema.optionalKey(Schema.String),
+                  firmwareVersion: Schema.optionalKey(Schema.String),
+                  healthStatus: Schema.optionalKey(
+                    Schema.Literals(["FAILED", "PASSED", "UNKNOWN", "WARNING"]),
+                  ),
+                  modelName: Schema.optionalKey(Schema.String),
+                  serialNumber: Schema.optionalKey(Schema.String),
+                  source: Schema.optionalKey(
+                    Schema.Literals(["SMART", "SPDK"]),
+                  ),
+                  temperature: Schema.optionalKey(Schema.Int),
+                }),
+              ),
+            ),
+            healthDataLastCollectedAt: Schema.optionalKey(
+              Schema.String.annotate({ format: "date-time" }),
+            ),
+            instanceManagerName: Schema.optionalKey(Schema.String),
+            scheduledBackingImage: Schema.optionalKey(
+              Schema.Union([
+                Schema.Record(
+                  Schema.String,
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
                 ),
-              ),
-              Schema.Null,
-            ]),
-          ),
-          scheduledReplica: Schema.optionalKey(
-            Schema.Union([
-              Schema.Record(
-                Schema.String,
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
+                Schema.Null,
+              ]),
+            ),
+            scheduledReplica: Schema.optionalKey(
+              Schema.Union([
+                Schema.Record(
+                  Schema.String,
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
                 ),
+                Schema.Null,
+              ]),
+            ),
+            storageAvailable: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
               ),
-              Schema.Null,
-            ]),
-          ),
-          storageAvailable: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
             ),
-          ),
-          storageMaximum: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
+            storageMaximum: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
             ),
-          ),
-          storageScheduled: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
+            storageScheduled: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
             ),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  region: Schema.optionalKey(Schema.String),
-  snapshotCheckStatus: Schema.optionalKey(
-    Schema.Struct({
-      lastPeriodicCheckedAt: Schema.optionalKey(
-        Schema.String.annotate({ format: "date-time" }),
-      ),
-    }),
-  ),
-  zone: Schema.optionalKey(Schema.String),
-}).annotate({
-  description: "NodeStatus defines the observed state of the Longhorn node",
-  identifier: "NodeStatusSchema",
-});
-
-export const NodeSpecSchema = Schema.Struct({
-  allowScheduling: Schema.optionalKey(Schema.Boolean),
-  disks: Schema.optionalKey(
-    Schema.Record(
-      Schema.String,
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    region: Schema.optionalKey(Schema.String),
+    snapshotCheckStatus: Schema.optionalKey(
       Schema.Struct({
-        allowScheduling: Schema.optionalKey(Schema.Boolean),
-        diskDriver: Schema.optionalKey(
-          Schema.Literals(["", "auto", "aio", "nvme"]),
+        lastPeriodicCheckedAt: Schema.optionalKey(
+          Schema.String.annotate({ format: "date-time" }),
         ),
-        diskType: Schema.optionalKey(Schema.Literals(["filesystem", "block"])),
-        evictionRequested: Schema.optionalKey(Schema.Boolean),
-        path: Schema.optionalKey(Schema.String),
-        storageReserved: Schema.optionalKey(
-          Schema.Number.annotate({ format: "int64" }).check(
-            Schema.isInt().annotate({ expected: "an integer" }),
-          ),
-        ),
-        tags: Schema.optionalKey(Schema.Array(Schema.String)),
       }),
     ),
-  ),
-  evictionRequested: Schema.optionalKey(Schema.Boolean),
-  instanceManagerCPURequest: Schema.optionalKey(Schema.Int),
-  name: Schema.optionalKey(Schema.String),
-  tags: Schema.optionalKey(Schema.Array(Schema.String)),
-}).annotate({
-  description: "NodeSpec defines the desired state of the Longhorn node",
-  identifier: "NodeSpecSchema",
-});
+    zone: Schema.optionalKey(Schema.String),
+  }).annotate({
+    description: "NodeStatus defines the observed state of the Longhorn node",
+    identifier: "NodeStatusSchema",
+  }))();
 
-export const OrphanStatusSchema = Schema.Struct({
-  conditions: Schema.optionalKey(
-    Schema.Union([
-      Schema.Array(
+export const NodeSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    allowScheduling: Schema.optionalKey(Schema.Boolean),
+    disks: Schema.optionalKey(
+      Schema.Record(
+        Schema.String,
         Schema.Struct({
-          lastProbeTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Last time we probed the condition.",
-            }),
+          allowScheduling: Schema.optionalKey(Schema.Boolean),
+          diskDriver: Schema.optionalKey(
+            Schema.Literals(["", "auto", "aio", "nvme"]),
           ),
-          lastTransitionTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Last time the condition transitioned from one status to another.",
-            }),
+          diskType: Schema.optionalKey(
+            Schema.Literals(["filesystem", "block"]),
           ),
-          message: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Human-readable message indicating details about last transition.",
-            }),
+          evictionRequested: Schema.optionalKey(Schema.Boolean),
+          path: Schema.optionalKey(Schema.String),
+          storageReserved: Schema.optionalKey(
+            Schema.Number.annotate({ format: "int64" }).check(
+              Schema.isInt().annotate({ expected: "an integer" }),
+            ),
           ),
-          reason: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Unique, one-word, CamelCase reason for the condition's last transition.",
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Status is the status of the condition.\nCan be True, False, Unknown.",
-            }),
-          ),
-          type: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Type is the type of the condition.",
-            }),
-          ),
+          tags: Schema.optionalKey(Schema.Array(Schema.String)),
         }),
       ),
-      Schema.Null,
-    ]),
-  ),
-  ownerID: Schema.optionalKey(Schema.String),
-}).annotate({
-  description:
-    "OrphanStatus defines the observed state of the Longhorn orphaned data",
-  identifier: "OrphanStatusSchema",
-});
-
-export const OrphanSpecSchema = Schema.Struct({
-  dataEngine: Schema.optionalKey(
-    Schema.Literals(["v1", "v2"]).annotate({
-      description:
-        'The type of data engine for instance orphan.\nCan be "v1", "v2".',
-    }),
-  ),
-  nodeID: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The node ID on which the controller is responsible to reconcile this orphan CR.",
-    }),
-  ),
-  orphanType: Schema.optionalKey(
-    Schema.String.annotate({
-      description: 'The type of the orphaned data.\nCan be "replica".',
-    }),
-  ),
-  parameters: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String).annotate({
-      description: "The parameters of the orphaned data",
-    }),
-  ),
-}).annotate({
-  description:
-    "OrphanSpec defines the desired state of the Longhorn orphaned data",
-  identifier: "OrphanSpecSchema",
-});
-
-export const RecurringJobStatusSchema = Schema.Struct({
-  executionCount: Schema.optionalKey(
-    Schema.Number.annotate({
-      description: "The number of jobs that have been triggered.",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  ownerID: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The owner ID which is responsible to reconcile this recurring job CR.",
-    }),
-  ),
-}).annotate({
-  description:
-    "RecurringJobStatus defines the observed state of the Longhorn recurring job",
-  identifier: "RecurringJobStatusSchema",
-});
-
-export const RecurringJobSpecSchema = Schema.Struct({
-  concurrency: Schema.optionalKey(
-    Schema.Number.annotate({
-      description: "The concurrency of taking the snapshot/backup.",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  cron: Schema.optionalKey(
-    Schema.String.annotate({ description: "The cron setting." }),
-  ),
-  groups: Schema.optionalKey(
-    Schema.Array(Schema.String).annotate({
-      description: "The recurring job group.",
-    }),
-  ),
-  labels: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String).annotate({
-      description: "The label of the snapshot/backup.",
-    }),
-  ),
-  name: Schema.optionalKey(
-    Schema.String.annotate({ description: "The recurring job name." }),
-  ),
-  parameters: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.String).annotate({
-      description:
-        'The parameters of the snapshot/backup.\nSupport parameters: "full-backup-interval", "volume-backup-policy".',
-    }),
-  ),
-  retain: Schema.optionalKey(
-    Schema.Number.annotate({
-      description: "The retain count of the snapshot/backup.",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  task: Schema.optionalKey(
-    Schema.Literals([
-      "snapshot",
-      "snapshot-force-create",
-      "snapshot-cleanup",
-      "snapshot-delete",
-      "backup",
-      "backup-force-create",
-      "filesystem-trim",
-      "system-backup",
-    ]).annotate({
-      description:
-        'The recurring job task.\nCan be "snapshot", "snapshot-force-create", "snapshot-cleanup", "snapshot-delete", "backup", "backup-force-create", "filesystem-trim" or "system-backup".',
-    }),
-  ),
-}).annotate({
-  description:
-    "RecurringJobSpec defines the desired state of the Longhorn recurring job",
-  identifier: "RecurringJobSpecSchema",
-});
-
-export const ReplicaStatusSchema = Schema.Struct({
-  conditions: Schema.optionalKey(
-    Schema.Union([
-      Schema.Array(
-        Schema.Struct({
-          lastProbeTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Last time we probed the condition.",
-            }),
-          ),
-          lastTransitionTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Last time the condition transitioned from one status to another.",
-            }),
-          ),
-          message: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Human-readable message indicating details about last transition.",
-            }),
-          ),
-          reason: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Unique, one-word, CamelCase reason for the condition's last transition.",
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Status is the status of the condition.\nCan be True, False, Unknown.",
-            }),
-          ),
-          type: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Type is the type of the condition.",
-            }),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  currentImage: Schema.optionalKey(Schema.String),
-  currentState: Schema.optionalKey(Schema.String),
-  instanceManagerName: Schema.optionalKey(Schema.String),
-  ip: Schema.optionalKey(Schema.String),
-  logFetched: Schema.optionalKey(Schema.Boolean),
-  ownerID: Schema.optionalKey(Schema.String),
-  port: Schema.optionalKey(Schema.Int),
-  salvageExecuted: Schema.optionalKey(Schema.Boolean),
-  started: Schema.optionalKey(Schema.Boolean),
-  starting: Schema.optionalKey(Schema.Boolean),
-  storageIP: Schema.optionalKey(Schema.String),
-  ublkID: Schema.optionalKey(
-    Schema.Number.annotate({ format: "int32" }).check(
-      Schema.isInt().annotate({ expected: "an integer" }),
     ),
-  ),
-  uuid: Schema.optionalKey(Schema.String),
-}).annotate({
-  description:
-    "ReplicaStatus defines the observed state of the Longhorn replica",
-  identifier: "ReplicaStatusSchema",
-});
+    evictionRequested: Schema.optionalKey(Schema.Boolean),
+    instanceManagerCPURequest: Schema.optionalKey(Schema.Int),
+    name: Schema.optionalKey(Schema.String),
+    tags: Schema.optionalKey(Schema.Array(Schema.String)),
+  }).annotate({
+    description: "NodeSpec defines the desired state of the Longhorn node",
+    identifier: "NodeSpecSchema",
+  }))();
 
-export const ReplicaSpecSchema = Schema.Struct({
-  active: Schema.optionalKey(Schema.Boolean),
-  backingImage: Schema.optionalKey(Schema.String),
-  dataDirectoryName: Schema.optionalKey(Schema.String),
-  dataEngine: Schema.optionalKey(Schema.Literals(["v1", "v2"])),
-  desireState: Schema.optionalKey(Schema.String),
-  diskID: Schema.optionalKey(Schema.String),
-  diskPath: Schema.optionalKey(Schema.String),
-  engineName: Schema.optionalKey(Schema.String),
-  evictionRequested: Schema.optionalKey(Schema.Boolean),
-  failedAt: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "FailedAt is set when a running replica fails or when a running engine is unable to use a replica for any reason.\nFailedAt indicates the time the failure occurred. When FailedAt is set, a replica is likely to have useful\n(though possibly stale) data. A replica with FailedAt set must be rebuilt from a non-failed replica (or it can\nbe used in a salvage if all replicas are failed). FailedAt is cleared before a rebuild or salvage. FailedAt may\nbe later than the corresponding entry in an engine's replicaTransitionTimeMap because it is set when the volume\ncontroller acknowledges the change.",
-    }),
-  ),
-  hardNodeAffinity: Schema.optionalKey(Schema.String),
-  healthyAt: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "HealthyAt is set the first time a replica becomes read/write in an engine after creation or rebuild. HealthyAt\nindicates the time the last successful rebuild occurred. When HealthyAt is set, a replica is likely to have\nuseful (though possibly stale) data. HealthyAt is cleared before a rebuild. HealthyAt may be later than the\ncorresponding entry in an engine's replicaTransitionTimeMap because it is set when the volume controller\nacknowledges the change.",
-    }),
-  ),
-  image: Schema.optionalKey(Schema.String),
-  lastFailedAt: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "LastFailedAt is always set at the same time as FailedAt. Unlike FailedAt, LastFailedAt is never cleared.\nLastFailedAt is not a reliable indicator of the state of a replica's data. For example, a replica with\nLastFailedAt may already be healthy and in use again. However, because it is never cleared, it can be compared to\nLastHealthyAt to help prevent dangerous replica deletion in some corner cases. LastFailedAt may be later than the\ncorresponding entry in an engine's replicaTransitionTimeMap because it is set when the volume controller\nacknowledges the change.",
-    }),
-  ),
-  lastHealthyAt: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "LastHealthyAt is set every time a replica becomes read/write in an engine. Unlike HealthyAt, LastHealthyAt is\nnever cleared. LastHealthyAt is not a reliable indicator of the state of a replica's data. For example, a\nreplica with LastHealthyAt set may be in the middle of a rebuild. However, because it is never cleared, it can be\ncompared to LastFailedAt to help prevent dangerous replica deletion in some corner cases. LastHealthyAt may be\nlater than the corresponding entry in an engine's replicaTransitionTimeMap because it is set when the volume\ncontroller acknowledges the change.",
-    }),
-  ),
-  logRequested: Schema.optionalKey(Schema.Boolean),
-  migrationEngineName: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "MigrationEngineName is indicating the migrating engine which current connected to this replica. This is only\nused for live migration of v2 data engine",
-    }),
-  ),
-  nodeID: Schema.optionalKey(Schema.String),
-  rebuildRetryCount: Schema.optionalKey(Schema.Int),
-  revisionCounterDisabled: Schema.optionalKey(Schema.Boolean),
-  salvageRequested: Schema.optionalKey(Schema.Boolean),
-  snapshotMaxCount: Schema.optionalKey(Schema.Int),
-  snapshotMaxSize: Schema.optionalKey(
-    Schema.String.annotate({ format: "int64" }),
-  ),
-  unmapMarkDiskChainRemovedEnabled: Schema.optionalKey(Schema.Boolean),
-  volumeName: Schema.optionalKey(Schema.String),
-  volumeSize: Schema.optionalKey(Schema.String.annotate({ format: "int64" })),
-}).annotate({
-  description: "ReplicaSpec defines the desired state of the Longhorn replica",
-  identifier: "ReplicaSpecSchema",
-});
-
-export const SettingStatusSchema = Schema.Struct({
-  applied: Schema.Boolean.annotate({ description: "The setting is applied." }),
-}).annotate({
-  description: "The status of the setting.",
-  identifier: "SettingStatusSchema",
-});
-
-export const SettingFieldsSchema = Schema.Struct({
-  value: Schema.String.annotate({
+export const OrphanStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    conditions: Schema.optionalKey(
+      Schema.Union([
+        Schema.Array(
+          Schema.Struct({
+            lastProbeTime: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Last time we probed the condition.",
+              }),
+            ),
+            lastTransitionTime: Schema.optionalKey(
+              Schema.String.annotate({ description: description0 }),
+            ),
+            message: Schema.optionalKey(
+              Schema.String.annotate({ description: description1 }),
+            ),
+            reason: Schema.optionalKey(
+              Schema.String.annotate({ description: description2 }),
+            ),
+            status: Schema.optionalKey(
+              Schema.String.annotate({ description: description3 }),
+            ),
+            type: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Type is the type of the condition.",
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    ownerID: Schema.optionalKey(Schema.String),
+  }).annotate({
     description:
-      "The value of the setting.\n- It can be a non-JSON formatted string that is applied to all the applicable data engines listed in the setting definition.\n- It can be a JSON formatted string that contains values for applicable data engines listed in the setting definition's Default.",
-  }),
-}).annotate({ identifier: "SettingFieldsSchema" });
+      "OrphanStatus defines the observed state of the Longhorn orphaned data",
+    identifier: "OrphanStatusSchema",
+  }))();
 
-export const ShareManagerStatusSchema = Schema.Struct({
-  currentImage: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The image currently used by the share manager pod",
-    }),
-  ),
-  endpoint: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "NFS endpoint that can access the mounted filesystem of the volume",
-    }),
-  ),
-  ownerID: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The node ID on which the controller is responsible to reconcile this share manager resource",
-    }),
-  ),
-  state: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The state of the share manager resource",
-    }),
-  ),
-}).annotate({
-  description:
-    "ShareManagerStatus defines the observed state of the Longhorn share manager",
-  identifier: "ShareManagerStatusSchema",
-});
-
-export const ShareManagerSpecSchema = Schema.Struct({
-  image: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "Share manager image used for creating a share manager pod",
-    }),
-  ),
-}).annotate({
-  description:
-    "ShareManagerSpec defines the desired state of the Longhorn share manager",
-  identifier: "ShareManagerSpecSchema",
-});
-
-export const SnapshotStatusSchema = Schema.Struct({
-  checksum: Schema.optionalKey(Schema.String),
-  checksumCalculatedAt: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "ChecksumCalculatedAt is the RFC3339 timestamp indicating when the checksum\nfor this snapshot was last calculated or updated.",
-    }),
-  ),
-  children: Schema.optionalKey(
-    Schema.Union([Schema.Record(Schema.String, Schema.Boolean), Schema.Null]),
-  ),
-  creationTime: Schema.optionalKey(Schema.String),
-  error: Schema.optionalKey(Schema.String),
-  labels: Schema.optionalKey(
-    Schema.Union([Schema.Record(Schema.String, Schema.String), Schema.Null]),
-  ),
-  markRemoved: Schema.optionalKey(Schema.Boolean),
-  ownerID: Schema.optionalKey(Schema.String),
-  parent: Schema.optionalKey(Schema.String),
-  readyToUse: Schema.optionalKey(Schema.Boolean),
-  requestedTime: Schema.optionalKey(Schema.String),
-  restoreSize: Schema.optionalKey(
-    Schema.Number.annotate({ format: "int64" }).check(
-      Schema.isInt().annotate({ expected: "an integer" }),
+export const OrphanSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    dataEngine: Schema.optionalKey(
+      Schema.Literals(["v1", "v2"]).annotate({
+        description:
+          'The type of data engine for instance orphan.\nCan be "v1", "v2".',
+      }),
     ),
-  ),
-  size: Schema.optionalKey(
-    Schema.Number.annotate({ format: "int64" }).check(
-      Schema.isInt().annotate({ expected: "an integer" }),
+    nodeID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The node ID on which the controller is responsible to reconcile this orphan CR.",
+      }),
     ),
-  ),
-  userCreated: Schema.optionalKey(Schema.Boolean),
-}).annotate({
-  description: "SnapshotStatus defines the observed state of Longhorn Snapshot",
-  identifier: "SnapshotStatusSchema",
-});
-
-export const SnapshotSpecSchema = Schema.Struct({
-  createSnapshot: Schema.optionalKey(
-    Schema.Boolean.annotate({ description: "require creating a new snapshot" }),
-  ),
-  labels: Schema.optionalKey(
-    Schema.Union([
-      Schema.Record(Schema.String, Schema.String),
-      Schema.Null,
-    ]).annotate({ description: "The labels of snapshot" }),
-  ),
-  volume: Schema.String.annotate({
+    orphanType: Schema.optionalKey(
+      Schema.String.annotate({
+        description: 'The type of the orphaned data.\nCan be "replica".',
+      }),
+    ),
+    parameters: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.String).annotate({
+        description: "The parameters of the orphaned data",
+      }),
+    ),
+  }).annotate({
     description:
-      "the volume that this snapshot belongs to.\nThis field is immutable after creation.",
-  }),
-}).annotate({
-  description: "SnapshotSpec defines the desired state of Longhorn Snapshot",
-  identifier: "SnapshotSpecSchema",
-});
+      "OrphanSpec defines the desired state of the Longhorn orphaned data",
+    identifier: "OrphanSpecSchema",
+  }))();
 
-export const SupportBundleStatusSchema = Schema.Struct({
-  conditions: Schema.optionalKey(
-    Schema.Array(
-      Schema.Struct({
-        lastProbeTime: Schema.optionalKey(
-          Schema.String.annotate({
-            description: "Last time we probed the condition.",
-          }),
-        ),
-        lastTransitionTime: Schema.optionalKey(
-          Schema.String.annotate({
-            description:
-              "Last time the condition transitioned from one status to another.",
-          }),
-        ),
-        message: Schema.optionalKey(
-          Schema.String.annotate({
-            description:
-              "Human-readable message indicating details about last transition.",
-          }),
-        ),
-        reason: Schema.optionalKey(
-          Schema.String.annotate({
-            description:
-              "Unique, one-word, CamelCase reason for the condition's last transition.",
-          }),
-        ),
-        status: Schema.optionalKey(
-          Schema.String.annotate({
-            description:
-              "Status is the status of the condition.\nCan be True, False, Unknown.",
-          }),
-        ),
-        type: Schema.optionalKey(
-          Schema.String.annotate({
-            description: "Type is the type of the condition.",
-          }),
-        ),
+export const RecurringJobStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    executionCount: Schema.optionalKey(
+      Schema.Number.annotate({
+        description: "The number of jobs that have been triggered.",
+      }).check(Schema.isInt().annotate({ expected: "an integer" })),
+    ),
+    ownerID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The owner ID which is responsible to reconcile this recurring job CR.",
       }),
     ),
-  ),
-  filename: Schema.optionalKey(Schema.String),
-  filesize: Schema.optionalKey(
-    Schema.Number.annotate({ format: "int64" }).check(
-      Schema.isInt().annotate({ expected: "an integer" }),
+  }).annotate({
+    description:
+      "RecurringJobStatus defines the observed state of the Longhorn recurring job",
+    identifier: "RecurringJobStatusSchema",
+  }))();
+
+export const RecurringJobSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    concurrency: Schema.optionalKey(
+      Schema.Number.annotate({
+        description: "The concurrency of taking the snapshot/backup.",
+      }).check(Schema.isInt().annotate({ expected: "an integer" })),
     ),
-  ),
-  image: Schema.optionalKey(
-    Schema.String.annotate({ description: "The support bundle manager image" }),
-  ),
-  managerIP: Schema.optionalKey(
-    Schema.String.annotate({ description: "The support bundle manager IP" }),
-  ),
-  ownerID: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The current responsible controller node ID",
-    }),
-  ),
-  progress: Schema.optionalKey(Schema.Int),
-  state: Schema.optionalKey(Schema.String),
-}).annotate({
-  description:
-    "SupportBundleStatus defines the observed state of the Longhorn SupportBundle",
-  identifier: "SupportBundleStatusSchema",
-});
+    cron: Schema.optionalKey(
+      Schema.String.annotate({ description: "The cron setting." }),
+    ),
+    groups: Schema.optionalKey(
+      Schema.Array(Schema.String).annotate({
+        description: "The recurring job group.",
+      }),
+    ),
+    labels: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.String).annotate({
+        description: "The label of the snapshot/backup.",
+      }),
+    ),
+    name: Schema.optionalKey(
+      Schema.String.annotate({ description: "The recurring job name." }),
+    ),
+    parameters: Schema.optionalKey(
+      Schema.Record(Schema.String, Schema.String).annotate({
+        description:
+          'The parameters of the snapshot/backup.\nSupport parameters: "full-backup-interval", "volume-backup-policy".',
+      }),
+    ),
+    retain: Schema.optionalKey(
+      Schema.Number.annotate({
+        description: "The retain count of the snapshot/backup.",
+      }).check(Schema.isInt().annotate({ expected: "an integer" })),
+    ),
+    task: Schema.optionalKey(
+      Schema.Literals([
+        "snapshot",
+        "snapshot-force-create",
+        "snapshot-cleanup",
+        "snapshot-delete",
+        "backup",
+        "backup-force-create",
+        "filesystem-trim",
+        "system-backup",
+      ]).annotate({
+        description:
+          'The recurring job task.\nCan be "snapshot", "snapshot-force-create", "snapshot-cleanup", "snapshot-delete", "backup", "backup-force-create", "filesystem-trim" or "system-backup".',
+      }),
+    ),
+  }).annotate({
+    description:
+      "RecurringJobSpec defines the desired state of the Longhorn recurring job",
+    identifier: "RecurringJobSpecSchema",
+  }))();
 
-export const SupportBundleSpecSchema = Schema.Struct({
-  description: Schema.String.annotate({
-    description: "A brief description of the issue",
-  }),
-  issueURL: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description: "The issue URL",
-    }),
-  ),
-  nodeID: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The preferred responsible controller node ID.",
-    }),
-  ),
-}).annotate({
-  description:
-    "SupportBundleSpec defines the desired state of the Longhorn SupportBundle",
-  identifier: "SupportBundleSpecSchema",
-});
+export const ReplicaStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    conditions: Schema.optionalKey(
+      Schema.Union([
+        Schema.Array(
+          Schema.Struct({
+            lastProbeTime: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Last time we probed the condition.",
+              }),
+            ),
+            lastTransitionTime: Schema.optionalKey(
+              Schema.String.annotate({ description: description0 }),
+            ),
+            message: Schema.optionalKey(
+              Schema.String.annotate({ description: description1 }),
+            ),
+            reason: Schema.optionalKey(
+              Schema.String.annotate({ description: description2 }),
+            ),
+            status: Schema.optionalKey(
+              Schema.String.annotate({ description: description3 }),
+            ),
+            type: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Type is the type of the condition.",
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    currentImage: Schema.optionalKey(Schema.String),
+    currentState: Schema.optionalKey(Schema.String),
+    instanceManagerName: Schema.optionalKey(Schema.String),
+    ip: Schema.optionalKey(Schema.String),
+    logFetched: Schema.optionalKey(Schema.Boolean),
+    ownerID: Schema.optionalKey(Schema.String),
+    port: Schema.optionalKey(Schema.Int),
+    salvageExecuted: Schema.optionalKey(Schema.Boolean),
+    started: Schema.optionalKey(Schema.Boolean),
+    starting: Schema.optionalKey(Schema.Boolean),
+    storageIP: Schema.optionalKey(Schema.String),
+    ublkID: Schema.optionalKey(
+      Schema.Number.annotate({ format: "int32" }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
+      ),
+    ),
+    uuid: Schema.optionalKey(Schema.String),
+  }).annotate({
+    description:
+      "ReplicaStatus defines the observed state of the Longhorn replica",
+    identifier: "ReplicaStatusSchema",
+  }))();
 
-export const SystemBackupStatusSchema = Schema.Struct({
-  conditions: Schema.optionalKey(
-    Schema.Union([
+export const ReplicaSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    active: Schema.optionalKey(Schema.Boolean),
+    backingImage: Schema.optionalKey(Schema.String),
+    dataDirectoryName: Schema.optionalKey(Schema.String),
+    dataEngine: Schema.optionalKey(Schema.Literals(["v1", "v2"])),
+    desireState: Schema.optionalKey(Schema.String),
+    diskID: Schema.optionalKey(Schema.String),
+    diskPath: Schema.optionalKey(Schema.String),
+    engineName: Schema.optionalKey(Schema.String),
+    evictionRequested: Schema.optionalKey(Schema.Boolean),
+    failedAt: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "FailedAt is set when a running replica fails or when a running engine is unable to use a replica for any reason.\nFailedAt indicates the time the failure occurred. When FailedAt is set, a replica is likely to have useful\n(though possibly stale) data. A replica with FailedAt set must be rebuilt from a non-failed replica (or it can\nbe used in a salvage if all replicas are failed). FailedAt is cleared before a rebuild or salvage. FailedAt may\nbe later than the corresponding entry in an engine's replicaTransitionTimeMap because it is set when the volume\ncontroller acknowledges the change.",
+      }),
+    ),
+    hardNodeAffinity: Schema.optionalKey(Schema.String),
+    healthyAt: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "HealthyAt is set the first time a replica becomes read/write in an engine after creation or rebuild. HealthyAt\nindicates the time the last successful rebuild occurred. When HealthyAt is set, a replica is likely to have\nuseful (though possibly stale) data. HealthyAt is cleared before a rebuild. HealthyAt may be later than the\ncorresponding entry in an engine's replicaTransitionTimeMap because it is set when the volume controller\nacknowledges the change.",
+      }),
+    ),
+    image: Schema.optionalKey(Schema.String),
+    lastFailedAt: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "LastFailedAt is always set at the same time as FailedAt. Unlike FailedAt, LastFailedAt is never cleared.\nLastFailedAt is not a reliable indicator of the state of a replica's data. For example, a replica with\nLastFailedAt may already be healthy and in use again. However, because it is never cleared, it can be compared to\nLastHealthyAt to help prevent dangerous replica deletion in some corner cases. LastFailedAt may be later than the\ncorresponding entry in an engine's replicaTransitionTimeMap because it is set when the volume controller\nacknowledges the change.",
+      }),
+    ),
+    lastHealthyAt: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "LastHealthyAt is set every time a replica becomes read/write in an engine. Unlike HealthyAt, LastHealthyAt is\nnever cleared. LastHealthyAt is not a reliable indicator of the state of a replica's data. For example, a\nreplica with LastHealthyAt set may be in the middle of a rebuild. However, because it is never cleared, it can be\ncompared to LastFailedAt to help prevent dangerous replica deletion in some corner cases. LastHealthyAt may be\nlater than the corresponding entry in an engine's replicaTransitionTimeMap because it is set when the volume\ncontroller acknowledges the change.",
+      }),
+    ),
+    logRequested: Schema.optionalKey(Schema.Boolean),
+    migrationEngineName: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "MigrationEngineName is indicating the migrating engine which current connected to this replica. This is only\nused for live migration of v2 data engine",
+      }),
+    ),
+    nodeID: Schema.optionalKey(Schema.String),
+    rebuildRetryCount: Schema.optionalKey(Schema.Int),
+    revisionCounterDisabled: Schema.optionalKey(Schema.Boolean),
+    salvageRequested: Schema.optionalKey(Schema.Boolean),
+    snapshotMaxCount: Schema.optionalKey(Schema.Int),
+    snapshotMaxSize: Schema.optionalKey(
+      Schema.String.annotate({ format: "int64" }),
+    ),
+    unmapMarkDiskChainRemovedEnabled: Schema.optionalKey(Schema.Boolean),
+    volumeName: Schema.optionalKey(Schema.String),
+    volumeSize: Schema.optionalKey(Schema.String.annotate({ format: "int64" })),
+  }).annotate({
+    description:
+      "ReplicaSpec defines the desired state of the Longhorn replica",
+    identifier: "ReplicaSpecSchema",
+  }))();
+
+export const SettingStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    applied: Schema.Boolean.annotate({
+      description: "The setting is applied.",
+    }),
+  }).annotate({
+    description: "The status of the setting.",
+    identifier: "SettingStatusSchema",
+  }))();
+
+export const SettingFieldsSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    value: Schema.String.annotate({
+      description:
+        "The value of the setting.\n- It can be a non-JSON formatted string that is applied to all the applicable data engines listed in the setting definition.\n- It can be a JSON formatted string that contains values for applicable data engines listed in the setting definition's Default.",
+    }),
+  }).annotate({ identifier: "SettingFieldsSchema" }))();
+
+export const ShareManagerStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    currentImage: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The image currently used by the share manager pod",
+      }),
+    ),
+    endpoint: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "NFS endpoint that can access the mounted filesystem of the volume",
+      }),
+    ),
+    ownerID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The node ID on which the controller is responsible to reconcile this share manager resource",
+      }),
+    ),
+    state: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The state of the share manager resource",
+      }),
+    ),
+  }).annotate({
+    description:
+      "ShareManagerStatus defines the observed state of the Longhorn share manager",
+    identifier: "ShareManagerStatusSchema",
+  }))();
+
+export const ShareManagerSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    image: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "Share manager image used for creating a share manager pod",
+      }),
+    ),
+  }).annotate({
+    description:
+      "ShareManagerSpec defines the desired state of the Longhorn share manager",
+    identifier: "ShareManagerSpecSchema",
+  }))();
+
+export const SnapshotStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    checksum: Schema.optionalKey(Schema.String),
+    checksumCalculatedAt: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "ChecksumCalculatedAt is the RFC3339 timestamp indicating when the checksum\nfor this snapshot was last calculated or updated.",
+      }),
+    ),
+    children: Schema.optionalKey(
+      Schema.Union([Schema.Record(Schema.String, Schema.Boolean), Schema.Null]),
+    ),
+    creationTime: Schema.optionalKey(Schema.String),
+    error: Schema.optionalKey(Schema.String),
+    labels: Schema.optionalKey(
+      Schema.Union([Schema.Record(Schema.String, Schema.String), Schema.Null]),
+    ),
+    markRemoved: Schema.optionalKey(Schema.Boolean),
+    ownerID: Schema.optionalKey(Schema.String),
+    parent: Schema.optionalKey(Schema.String),
+    readyToUse: Schema.optionalKey(Schema.Boolean),
+    requestedTime: Schema.optionalKey(Schema.String),
+    restoreSize: Schema.optionalKey(
+      Schema.Number.annotate({ format: "int64" }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
+      ),
+    ),
+    size: Schema.optionalKey(
+      Schema.Number.annotate({ format: "int64" }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
+      ),
+    ),
+    userCreated: Schema.optionalKey(Schema.Boolean),
+  }).annotate({
+    description:
+      "SnapshotStatus defines the observed state of Longhorn Snapshot",
+    identifier: "SnapshotStatusSchema",
+  }))();
+
+export const SnapshotSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    createSnapshot: Schema.optionalKey(
+      Schema.Boolean.annotate({
+        description: "require creating a new snapshot",
+      }),
+    ),
+    labels: Schema.optionalKey(
+      Schema.Union([
+        Schema.Record(Schema.String, Schema.String),
+        Schema.Null,
+      ]).annotate({ description: "The labels of snapshot" }),
+    ),
+    volume: Schema.String.annotate({
+      description:
+        "the volume that this snapshot belongs to.\nThis field is immutable after creation.",
+    }),
+  }).annotate({
+    description: "SnapshotSpec defines the desired state of Longhorn Snapshot",
+    identifier: "SnapshotSpecSchema",
+  }))();
+
+export const SupportBundleStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    conditions: Schema.optionalKey(
       Schema.Array(
         Schema.Struct({
           lastProbeTime: Schema.optionalKey(
@@ -2304,28 +2189,16 @@ export const SystemBackupStatusSchema = Schema.Struct({
             }),
           ),
           lastTransitionTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Last time the condition transitioned from one status to another.",
-            }),
+            Schema.String.annotate({ description: description0 }),
           ),
           message: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Human-readable message indicating details about last transition.",
-            }),
+            Schema.String.annotate({ description: description1 }),
           ),
           reason: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Unique, one-word, CamelCase reason for the condition's last transition.",
-            }),
+            Schema.String.annotate({ description: description2 }),
           ),
           status: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Status is the status of the condition.\nCan be True, False, Unknown.",
-            }),
+            Schema.String.annotate({ description: description3 }),
           ),
           type: Schema.optionalKey(
             Schema.String.annotate({
@@ -2334,533 +2207,575 @@ export const SystemBackupStatusSchema = Schema.Struct({
           ),
         }),
       ),
-      Schema.Null,
-    ]),
-  ),
-  createdAt: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "The system backup creation time.",
-      format: "date-time",
-    }),
-  ),
-  gitCommit: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description: "The saved Longhorn manager git commit.",
-    }),
-  ),
-  lastSyncedAt: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description:
-        "The last time that the system backup was synced into the cluster.",
-      format: "date-time",
-    }),
-  ),
-  managerImage: Schema.optionalKey(
-    Schema.String.annotate({ description: "The saved manager image." }),
-  ),
-  ownerID: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The node ID of the responsible controller to reconcile this SystemBackup.",
-    }),
-  ),
-  state: Schema.optionalKey(
-    Schema.String.annotate({ description: "The system backup state." }),
-  ),
-  version: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description: "The saved Longhorn version.",
-    }),
-  ),
-}).annotate({
-  description:
-    "SystemBackupStatus defines the observed state of the Longhorn SystemBackup",
-  identifier: "SystemBackupStatusSchema",
-});
-
-export const SystemBackupSpecSchema = Schema.Struct({
-  volumeBackupPolicy: Schema.optionalKey(
-    Schema.Union([Schema.String, Schema.Null]).annotate({
-      description:
-        'The create volume backup policy\nCan be "if-not-present", "always" or "disabled"',
-    }),
-  ),
-}).annotate({
-  description:
-    "SystemBackupSpec defines the desired state of the Longhorn SystemBackup",
-  identifier: "SystemBackupSpecSchema",
-});
-
-export const SystemRestoreStatusSchema = Schema.Struct({
-  conditions: Schema.optionalKey(
-    Schema.Union([
-      Schema.Array(
-        Schema.Struct({
-          lastProbeTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Last time we probed the condition.",
-            }),
-          ),
-          lastTransitionTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Last time the condition transitioned from one status to another.",
-            }),
-          ),
-          message: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Human-readable message indicating details about last transition.",
-            }),
-          ),
-          reason: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Unique, one-word, CamelCase reason for the condition's last transition.",
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Status is the status of the condition.\nCan be True, False, Unknown.",
-            }),
-          ),
-          type: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Type is the type of the condition.",
-            }),
-          ),
-        }),
-      ),
-      Schema.Null,
-    ]),
-  ),
-  ownerID: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The node ID of the responsible controller to reconcile this SystemRestore.",
-    }),
-  ),
-  sourceURL: Schema.optionalKey(
-    Schema.String.annotate({ description: "The source system backup URL." }),
-  ),
-  state: Schema.optionalKey(
-    Schema.String.annotate({ description: "The system restore state." }),
-  ),
-}).annotate({
-  description:
-    "SystemRestoreStatus defines the observed state of the Longhorn SystemRestore",
-  identifier: "SystemRestoreStatusSchema",
-});
-
-export const SystemRestoreSpecSchema = Schema.Struct({
-  systemBackup: Schema.String.annotate({
-    description: "The system backup name in the object store.",
-  }),
-}).annotate({
-  description:
-    "SystemRestoreSpec defines the desired state of the Longhorn SystemRestore",
-  identifier: "SystemRestoreSpecSchema",
-});
-
-export const VolumeStatusSchema = Schema.Struct({
-  actualSize: Schema.optionalKey(
-    Schema.Number.annotate({ format: "int64" }).check(
-      Schema.isInt().annotate({ expected: "an integer" }),
     ),
-  ),
-  cloneStatus: Schema.optionalKey(
-    Schema.Struct({
-      attemptCount: Schema.optionalKey(Schema.Int),
-      nextAllowedAttemptAt: Schema.optionalKey(Schema.String),
-      snapshot: Schema.optionalKey(Schema.String),
-      sourceVolume: Schema.optionalKey(Schema.String),
-      state: Schema.optionalKey(Schema.String),
-    }),
-  ),
-  conditions: Schema.optionalKey(
-    Schema.Union([
-      Schema.Array(
-        Schema.Struct({
-          lastProbeTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Last time we probed the condition.",
-            }),
-          ),
-          lastTransitionTime: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Last time the condition transitioned from one status to another.",
-            }),
-          ),
-          message: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Human-readable message indicating details about last transition.",
-            }),
-          ),
-          reason: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Unique, one-word, CamelCase reason for the condition's last transition.",
-            }),
-          ),
-          status: Schema.optionalKey(
-            Schema.String.annotate({
-              description:
-                "Status is the status of the condition.\nCan be True, False, Unknown.",
-            }),
-          ),
-          type: Schema.optionalKey(
-            Schema.String.annotate({
-              description: "Type is the type of the condition.",
-            }),
-          ),
-        }),
+    filename: Schema.optionalKey(Schema.String),
+    filesize: Schema.optionalKey(
+      Schema.Number.annotate({ format: "int64" }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
       ),
-      Schema.Null,
-    ]),
-  ),
-  currentEngineNodeID: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "the node that the engine (target) is currently running on.",
-    }),
-  ),
-  currentImage: Schema.optionalKey(Schema.String),
-  currentMigrationNodeID: Schema.optionalKey(
-    Schema.String.annotate({
-      description: "the node that this volume is currently migrating to",
-    }),
-  ),
-  currentNodeID: Schema.optionalKey(Schema.String),
-  expansionRequired: Schema.optionalKey(Schema.Boolean),
-  frontendDisabled: Schema.optionalKey(Schema.Boolean),
-  isStandby: Schema.optionalKey(Schema.Boolean),
-  kubernetesStatus: Schema.optionalKey(
-    Schema.Struct({
-      lastPVCRefAt: Schema.optionalKey(Schema.String),
-      lastPodRefAt: Schema.optionalKey(Schema.String),
-      namespace: Schema.optionalKey(
-        Schema.String.annotate({
-          description: "determine if PVC/Namespace is history or not",
-        }),
-      ),
-      pvName: Schema.optionalKey(Schema.String),
-      pvStatus: Schema.optionalKey(Schema.String),
-      pvcName: Schema.optionalKey(Schema.String),
-      workloadsStatus: Schema.optionalKey(
-        Schema.Union([
-          Schema.Array(
-            Schema.Struct({
-              podName: Schema.optionalKey(Schema.String),
-              podStatus: Schema.optionalKey(Schema.String),
-              workloadName: Schema.optionalKey(Schema.String),
-              workloadType: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          Schema.Null,
-        ]).annotate({
-          description: "determine if Pod/Workload is history or not",
-        }),
-      ),
-    }),
-  ),
-  lastAutoSalvagedAt: Schema.optionalKey(Schema.String),
-  lastBackup: Schema.optionalKey(Schema.String),
-  lastBackupAt: Schema.optionalKey(Schema.String),
-  lastDegradedAt: Schema.optionalKey(Schema.String),
-  lastOnDemandSnapshotHashingCompleteAt: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        'LastOnDemandSnapshotHashingCompleteAt is the RFC3339 timestamp (e.g., "2026-03-16T10:30:00Z") when the\nmost recent on-demand snapshot checksum calculation completed.\nWhen this value matches SnapshotHashingRequestedAt, the requested on-demand checksum calculation is considered complete.',
-    }),
-  ),
-  ownerID: Schema.optionalKey(Schema.String),
-  remountRequestedAt: Schema.optionalKey(Schema.String),
-  restoreInitiated: Schema.optionalKey(Schema.Boolean),
-  restoreRequired: Schema.optionalKey(Schema.Boolean),
-  robustness: Schema.optionalKey(Schema.String),
-  shareEndpoint: Schema.optionalKey(Schema.String),
-  shareState: Schema.optionalKey(Schema.String),
-  state: Schema.optionalKey(Schema.String),
-  switchoverState: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "SwitchoverState describes the current progress of a v2 engine live switchover.\nEmpty when no switchover is in progress.",
-    }),
-  ),
-}).annotate({
-  description: "VolumeStatus defines the observed state of the Longhorn volume",
-  identifier: "VolumeStatusSchema",
-});
-
-export const VolumeSpecSchema = Schema.Struct({
-  Standby: Schema.optionalKey(Schema.Boolean),
-  accessMode: Schema.optionalKey(Schema.Literals(["rwo", "rwop", "rwx"])),
-  backingImage: Schema.optionalKey(Schema.String),
-  backupBlockSize: Schema.optionalKey(
-    Schema.Literals(["2097152", "16777216"]).annotate({
-      description:
-        "BackupBlockSize indicate the block size to create backups. The block size is immutable.",
-      format: "int64",
-    }),
-  ),
-  backupCompressionMethod: Schema.optionalKey(
-    Schema.Literals(["none", "lz4", "gzip"]),
-  ),
-  backupTargetName: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "The backup target name that the volume will be backed up to or is synced.",
-    }),
-  ),
-  cloneMode: Schema.optionalKey(
-    Schema.Literals(["", "full-copy", "linked-clone"]),
-  ),
-  dataEngine: Schema.optionalKey(Schema.Literals(["v1", "v2"])),
-  dataLocality: Schema.optionalKey(
-    Schema.Literals(["disabled", "best-effort", "strict-local"]),
-  ),
-  dataSource: Schema.optionalKey(Schema.String),
-  disableFrontend: Schema.optionalKey(Schema.Boolean),
-  diskSelector: Schema.optionalKey(Schema.Array(Schema.String)),
-  encrypted: Schema.optionalKey(Schema.Boolean),
-  engineNodeID: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "engineNodeID defines the node where the backend engine (target) runs.\nIf empty, falls back to NodeID.",
-    }),
-  ),
-  freezeFilesystemForSnapshot: Schema.optionalKey(
-    Schema.Literals(["ignored", "enabled", "disabled"]).annotate({
-      description:
-        "Setting that freezes the filesystem on the root partition before a snapshot is created.",
-    }),
-  ),
-  fromBackup: Schema.optionalKey(Schema.String),
-  frontend: Schema.optionalKey(
-    Schema.Literals(["blockdev", "iscsi", "nvmf", "ublk", ""]),
-  ),
-  image: Schema.optionalKey(Schema.String),
-  lastAttachedBy: Schema.optionalKey(Schema.String),
-  migratable: Schema.optionalKey(Schema.Boolean),
-  migrationNodeID: Schema.optionalKey(Schema.String),
-  nodeID: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        "nodeID defines the node where the volume is attached (where the frontend initiator runs).",
-    }),
-  ),
-  nodeSelector: Schema.optionalKey(Schema.Array(Schema.String)),
-  numberOfReplicas: Schema.optionalKey(Schema.Int),
-  offlineRebuilding: Schema.optionalKey(
-    Schema.Literals(["ignored", "disabled", "enabled"]).annotate({
-      description:
-        "Specifies whether Longhorn should rebuild replicas while the detached volume is degraded.\n- ignored: Use the global setting for offline replica rebuilding.\n- enabled: Enable offline rebuilding for this volume, regardless of the global setting.\n- disabled: Disable offline rebuilding for this volume, regardless of the global setting",
-    }),
-  ),
-  rebuildConcurrentSyncLimit: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "RebuildConcurrentSyncLimit controls the maximum number of file synchronization operations that can run\nconcurrently during a single replica rebuild.\nWhen set to 0, it means following the global setting.",
-    })
-      .check(Schema.isInt().annotate({ expected: "an integer" }))
-      .check(
-        Schema.isGreaterThanOrEqualTo(0).annotate({
-          expected: "a value greater than or equal to 0",
-        }),
-      )
-      .check(
-        Schema.isLessThanOrEqualTo(5).annotate({
-          expected: "a value less than or equal to 5",
-        }),
-      ),
-  ),
-  replicaAutoBalance: Schema.optionalKey(
-    Schema.Literals(["ignored", "disabled", "least-effort", "best-effort"]),
-  ),
-  replicaDiskSoftAntiAffinity: Schema.optionalKey(
-    Schema.Literals(["ignored", "enabled", "disabled"]).annotate({
-      description:
-        "Replica disk soft anti affinity of the volume. Set enabled to allow replicas to be scheduled in the same disk.",
-    }),
-  ),
-  replicaRebuildingBandwidthLimit: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "ReplicaRebuildingBandwidthLimit controls the maximum write bandwidth (in megabytes per second) allowed on the destination replica during the rebuilding process. Set this value to 0 to disable bandwidth limiting.",
-      format: "int64",
-    })
-      .check(Schema.isInt().annotate({ expected: "an integer" }))
-      .check(
-        Schema.isGreaterThanOrEqualTo(0).annotate({
-          expected: "a value greater than or equal to 0",
-        }),
-      ),
-  ),
-  replicaSoftAntiAffinity: Schema.optionalKey(
-    Schema.Literals(["ignored", "enabled", "disabled"]).annotate({
-      description:
-        "Replica soft anti affinity of the volume. Set enabled to allow replicas to be scheduled on the same node.",
-    }),
-  ),
-  replicaZoneSoftAntiAffinity: Schema.optionalKey(
-    Schema.Literals(["ignored", "enabled", "disabled"]).annotate({
-      description:
-        "Replica zone soft anti affinity of the volume. Set enabled to allow replicas to be scheduled in the same zone.",
-    }),
-  ),
-  restoreVolumeRecurringJob: Schema.optionalKey(
-    Schema.Literals(["ignored", "enabled", "disabled"]),
-  ),
-  revisionCounterDisabled: Schema.optionalKey(Schema.Boolean),
-  size: Schema.optionalKey(Schema.String.annotate({ format: "int64" })),
-  snapshotDataIntegrity: Schema.optionalKey(
-    Schema.Literals(["ignored", "disabled", "enabled", "fast-check"]),
-  ),
-  snapshotHashingRequestedAt: Schema.optionalKey(
-    Schema.String.annotate({
-      description:
-        'SnapshotHashingRequestedAt is the RFC3339 timestamp (e.g., "2026-03-16T10:30:00Z") when an on-demand snapshot checksum calculation is requested.\nWhen this value is set and is later than LastOnDemandSnapshotHashingCompleteAt, the system will calculate checksums\nfor all user snapshots.\n\nIf SnapshotHashingRequestedAt differs from LastOnDemandSnapshotHashingCompleteAt, it indicates that a hashing request\nis still in progress, and a new request will be rejected.',
-    }),
-  ),
-  snapshotMaxCount: Schema.optionalKey(Schema.Int),
-  snapshotMaxSize: Schema.optionalKey(
-    Schema.String.annotate({ format: "int64" }),
-  ),
-  staleReplicaTimeout: Schema.optionalKey(Schema.Int),
-  ublkNumberOfQueue: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "ublkNumberOfQueue controls the number of queues for ublk frontend.",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  ublkQueueDepth: Schema.optionalKey(
-    Schema.Number.annotate({
-      description:
-        "ublkQueueDepth controls the depth of each queue for ublk frontend.",
-    }).check(Schema.isInt().annotate({ expected: "an integer" })),
-  ),
-  unmapMarkSnapChainRemoved: Schema.optionalKey(
-    Schema.Literals(["ignored", "disabled", "enabled"]),
-  ),
-}).annotate({
-  description: "VolumeSpec defines the desired state of the Longhorn volume",
-  identifier: "VolumeSpecSchema",
-});
-
-export const VolumeAttachmentStatusSchema = Schema.Struct({
-  attachmentTicketStatuses: Schema.optionalKey(
-    Schema.Record(
-      Schema.String,
-      Schema.Struct({
-        conditions: Schema.Union([
-          Schema.Array(
-            Schema.Struct({
-              lastProbeTime: Schema.optionalKey(
-                Schema.String.annotate({
-                  description: "Last time we probed the condition.",
-                }),
-              ),
-              lastTransitionTime: Schema.optionalKey(
-                Schema.String.annotate({
-                  description:
-                    "Last time the condition transitioned from one status to another.",
-                }),
-              ),
-              message: Schema.optionalKey(
-                Schema.String.annotate({
-                  description:
-                    "Human-readable message indicating details about last transition.",
-                }),
-              ),
-              reason: Schema.optionalKey(
-                Schema.String.annotate({
-                  description:
-                    "Unique, one-word, CamelCase reason for the condition's last transition.",
-                }),
-              ),
-              status: Schema.optionalKey(
-                Schema.String.annotate({
-                  description:
-                    "Status is the status of the condition.\nCan be True, False, Unknown.",
-                }),
-              ),
-              type: Schema.optionalKey(
-                Schema.String.annotate({
-                  description: "Type is the type of the condition.",
-                }),
-              ),
-            }),
-          ),
-          Schema.Null,
-        ]).annotate({
-          description:
-            "Record any error when trying to fulfill this attachment",
-        }),
-        generation: Schema.optionalKey(
-          Schema.Number.annotate({
-            description:
-              "A sequence number representing a specific generation of the desired state.\nPopulated by the system. Read-only.",
-            format: "int64",
-          }).check(Schema.isInt().annotate({ expected: "an integer" })),
-        ),
-        id: Schema.optionalKey(
-          Schema.String.annotate({
-            description:
-              "The unique ID of this attachment. Used to differentiate different attachments of the same volume.",
-          }),
-        ),
-        satisfied: Schema.Boolean.annotate({
-          description:
-            "Indicate whether this attachment ticket has been satisfied",
-        }),
+    ),
+    image: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The support bundle manager image",
       }),
     ),
-  ),
-}).annotate({
-  description:
-    "VolumeAttachmentStatus defines the observed state of Longhorn VolumeAttachment",
-  identifier: "VolumeAttachmentStatusSchema",
-});
-
-export const VolumeAttachmentSpecSchema = Schema.Struct({
-  attachmentTickets: Schema.optionalKey(
-    Schema.Record(
-      Schema.String,
-      Schema.Struct({
-        generation: Schema.optionalKey(
-          Schema.Number.annotate({
-            description:
-              "A sequence number representing a specific generation of the desired state.\nPopulated by the system. Read-only.",
-            format: "int64",
-          }).check(Schema.isInt().annotate({ expected: "an integer" })),
-        ),
-        id: Schema.optionalKey(
-          Schema.String.annotate({
-            description:
-              "The unique ID of this attachment. Used to differentiate different attachments of the same volume.",
-          }),
-        ),
-        nodeID: Schema.optionalKey(
-          Schema.String.annotate({
-            description: "The node that this attachment is requesting",
-          }),
-        ),
-        parameters: Schema.optionalKey(
-          Schema.Record(Schema.String, Schema.String).annotate({
-            description: "Optional additional parameter for this attachment",
-          }),
-        ),
-        type: Schema.optionalKey(Schema.String),
+    managerIP: Schema.optionalKey(
+      Schema.String.annotate({ description: "The support bundle manager IP" }),
+    ),
+    ownerID: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The current responsible controller node ID",
       }),
     ),
-  ),
-  volume: Schema.String.annotate({
-    description: "The name of Longhorn volume of this VolumeAttachment",
-  }),
-}).annotate({
-  description:
-    "VolumeAttachmentSpec defines the desired state of Longhorn VolumeAttachment",
-  identifier: "VolumeAttachmentSpecSchema",
-});
+    progress: Schema.optionalKey(Schema.Int),
+    state: Schema.optionalKey(Schema.String),
+  }).annotate({
+    description:
+      "SupportBundleStatus defines the observed state of the Longhorn SupportBundle",
+    identifier: "SupportBundleStatusSchema",
+  }))();
+
+export const SupportBundleSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    description: Schema.String.annotate({
+      description: "A brief description of the issue",
+    }),
+    issueURL: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description: "The issue URL",
+      }),
+    ),
+    nodeID: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The preferred responsible controller node ID.",
+      }),
+    ),
+  }).annotate({
+    description:
+      "SupportBundleSpec defines the desired state of the Longhorn SupportBundle",
+    identifier: "SupportBundleSpecSchema",
+  }))();
+
+export const SystemBackupStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    conditions: Schema.optionalKey(
+      Schema.Union([
+        Schema.Array(
+          Schema.Struct({
+            lastProbeTime: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Last time we probed the condition.",
+              }),
+            ),
+            lastTransitionTime: Schema.optionalKey(
+              Schema.String.annotate({ description: description0 }),
+            ),
+            message: Schema.optionalKey(
+              Schema.String.annotate({ description: description1 }),
+            ),
+            reason: Schema.optionalKey(
+              Schema.String.annotate({ description: description2 }),
+            ),
+            status: Schema.optionalKey(
+              Schema.String.annotate({ description: description3 }),
+            ),
+            type: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Type is the type of the condition.",
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    createdAt: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "The system backup creation time.",
+        format: "date-time",
+      }),
+    ),
+    gitCommit: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description: "The saved Longhorn manager git commit.",
+      }),
+    ),
+    lastSyncedAt: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description:
+          "The last time that the system backup was synced into the cluster.",
+        format: "date-time",
+      }),
+    ),
+    managerImage: Schema.optionalKey(
+      Schema.String.annotate({ description: "The saved manager image." }),
+    ),
+    ownerID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The node ID of the responsible controller to reconcile this SystemBackup.",
+      }),
+    ),
+    state: Schema.optionalKey(
+      Schema.String.annotate({ description: "The system backup state." }),
+    ),
+    version: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description: "The saved Longhorn version.",
+      }),
+    ),
+  }).annotate({
+    description:
+      "SystemBackupStatus defines the observed state of the Longhorn SystemBackup",
+    identifier: "SystemBackupStatusSchema",
+  }))();
+
+export const SystemBackupSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    volumeBackupPolicy: Schema.optionalKey(
+      Schema.Union([Schema.String, Schema.Null]).annotate({
+        description:
+          'The create volume backup policy\nCan be "if-not-present", "always" or "disabled"',
+      }),
+    ),
+  }).annotate({
+    description:
+      "SystemBackupSpec defines the desired state of the Longhorn SystemBackup",
+    identifier: "SystemBackupSpecSchema",
+  }))();
+
+export const SystemRestoreStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    conditions: Schema.optionalKey(
+      Schema.Union([
+        Schema.Array(
+          Schema.Struct({
+            lastProbeTime: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Last time we probed the condition.",
+              }),
+            ),
+            lastTransitionTime: Schema.optionalKey(
+              Schema.String.annotate({ description: description0 }),
+            ),
+            message: Schema.optionalKey(
+              Schema.String.annotate({ description: description1 }),
+            ),
+            reason: Schema.optionalKey(
+              Schema.String.annotate({ description: description2 }),
+            ),
+            status: Schema.optionalKey(
+              Schema.String.annotate({ description: description3 }),
+            ),
+            type: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Type is the type of the condition.",
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    ownerID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The node ID of the responsible controller to reconcile this SystemRestore.",
+      }),
+    ),
+    sourceURL: Schema.optionalKey(
+      Schema.String.annotate({ description: "The source system backup URL." }),
+    ),
+    state: Schema.optionalKey(
+      Schema.String.annotate({ description: "The system restore state." }),
+    ),
+  }).annotate({
+    description:
+      "SystemRestoreStatus defines the observed state of the Longhorn SystemRestore",
+    identifier: "SystemRestoreStatusSchema",
+  }))();
+
+export const SystemRestoreSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    systemBackup: Schema.String.annotate({
+      description: "The system backup name in the object store.",
+    }),
+  }).annotate({
+    description:
+      "SystemRestoreSpec defines the desired state of the Longhorn SystemRestore",
+    identifier: "SystemRestoreSpecSchema",
+  }))();
+
+export const VolumeStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    actualSize: Schema.optionalKey(
+      Schema.Number.annotate({ format: "int64" }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
+      ),
+    ),
+    cloneStatus: Schema.optionalKey(
+      Schema.Struct({
+        attemptCount: Schema.optionalKey(Schema.Int),
+        nextAllowedAttemptAt: Schema.optionalKey(Schema.String),
+        snapshot: Schema.optionalKey(Schema.String),
+        sourceVolume: Schema.optionalKey(Schema.String),
+        state: Schema.optionalKey(Schema.String),
+      }),
+    ),
+    conditions: Schema.optionalKey(
+      Schema.Union([
+        Schema.Array(
+          Schema.Struct({
+            lastProbeTime: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Last time we probed the condition.",
+              }),
+            ),
+            lastTransitionTime: Schema.optionalKey(
+              Schema.String.annotate({ description: description0 }),
+            ),
+            message: Schema.optionalKey(
+              Schema.String.annotate({ description: description1 }),
+            ),
+            reason: Schema.optionalKey(
+              Schema.String.annotate({ description: description2 }),
+            ),
+            status: Schema.optionalKey(
+              Schema.String.annotate({ description: description3 }),
+            ),
+            type: Schema.optionalKey(
+              Schema.String.annotate({
+                description: "Type is the type of the condition.",
+              }),
+            ),
+          }),
+        ),
+        Schema.Null,
+      ]),
+    ),
+    currentEngineNodeID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "the node that the engine (target) is currently running on.",
+      }),
+    ),
+    currentImage: Schema.optionalKey(Schema.String),
+    currentMigrationNodeID: Schema.optionalKey(
+      Schema.String.annotate({
+        description: "the node that this volume is currently migrating to",
+      }),
+    ),
+    currentNodeID: Schema.optionalKey(Schema.String),
+    expansionRequired: Schema.optionalKey(Schema.Boolean),
+    frontendDisabled: Schema.optionalKey(Schema.Boolean),
+    isStandby: Schema.optionalKey(Schema.Boolean),
+    kubernetesStatus: Schema.optionalKey(
+      Schema.Struct({
+        lastPVCRefAt: Schema.optionalKey(Schema.String),
+        lastPodRefAt: Schema.optionalKey(Schema.String),
+        namespace: Schema.optionalKey(
+          Schema.String.annotate({
+            description: "determine if PVC/Namespace is history or not",
+          }),
+        ),
+        pvName: Schema.optionalKey(Schema.String),
+        pvStatus: Schema.optionalKey(Schema.String),
+        pvcName: Schema.optionalKey(Schema.String),
+        workloadsStatus: Schema.optionalKey(
+          Schema.Union([
+            Schema.Array(
+              Schema.Struct({
+                podName: Schema.optionalKey(Schema.String),
+                podStatus: Schema.optionalKey(Schema.String),
+                workloadName: Schema.optionalKey(Schema.String),
+                workloadType: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            Schema.Null,
+          ]).annotate({
+            description: "determine if Pod/Workload is history or not",
+          }),
+        ),
+      }),
+    ),
+    lastAutoSalvagedAt: Schema.optionalKey(Schema.String),
+    lastBackup: Schema.optionalKey(Schema.String),
+    lastBackupAt: Schema.optionalKey(Schema.String),
+    lastDegradedAt: Schema.optionalKey(Schema.String),
+    lastOnDemandSnapshotHashingCompleteAt: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          'LastOnDemandSnapshotHashingCompleteAt is the RFC3339 timestamp (e.g., "2026-03-16T10:30:00Z") when the\nmost recent on-demand snapshot checksum calculation completed.\nWhen this value matches SnapshotHashingRequestedAt, the requested on-demand checksum calculation is considered complete.',
+      }),
+    ),
+    ownerID: Schema.optionalKey(Schema.String),
+    remountRequestedAt: Schema.optionalKey(Schema.String),
+    restoreInitiated: Schema.optionalKey(Schema.Boolean),
+    restoreRequired: Schema.optionalKey(Schema.Boolean),
+    robustness: Schema.optionalKey(Schema.String),
+    shareEndpoint: Schema.optionalKey(Schema.String),
+    shareState: Schema.optionalKey(Schema.String),
+    state: Schema.optionalKey(Schema.String),
+    switchoverState: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "SwitchoverState describes the current progress of a v2 engine live switchover.\nEmpty when no switchover is in progress.",
+      }),
+    ),
+  }).annotate({
+    description:
+      "VolumeStatus defines the observed state of the Longhorn volume",
+    identifier: "VolumeStatusSchema",
+  }))();
+
+export const VolumeSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    Standby: Schema.optionalKey(Schema.Boolean),
+    accessMode: Schema.optionalKey(Schema.Literals(["rwo", "rwop", "rwx"])),
+    backingImage: Schema.optionalKey(Schema.String),
+    backupBlockSize: Schema.optionalKey(
+      Schema.Literals(["2097152", "16777216"]).annotate({
+        description:
+          "BackupBlockSize indicate the block size to create backups. The block size is immutable.",
+        format: "int64",
+      }),
+    ),
+    backupCompressionMethod: Schema.optionalKey(
+      Schema.Literals(["none", "lz4", "gzip"]),
+    ),
+    backupTargetName: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "The backup target name that the volume will be backed up to or is synced.",
+      }),
+    ),
+    cloneMode: Schema.optionalKey(
+      Schema.Literals(["", "full-copy", "linked-clone"]),
+    ),
+    dataEngine: Schema.optionalKey(Schema.Literals(["v1", "v2"])),
+    dataLocality: Schema.optionalKey(
+      Schema.Literals(["disabled", "best-effort", "strict-local"]),
+    ),
+    dataSource: Schema.optionalKey(Schema.String),
+    disableFrontend: Schema.optionalKey(Schema.Boolean),
+    diskSelector: Schema.optionalKey(Schema.Array(Schema.String)),
+    encrypted: Schema.optionalKey(Schema.Boolean),
+    engineNodeID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "engineNodeID defines the node where the backend engine (target) runs.\nIf empty, falls back to NodeID.",
+      }),
+    ),
+    freezeFilesystemForSnapshot: Schema.optionalKey(
+      Schema.Literals(["ignored", "enabled", "disabled"]).annotate({
+        description:
+          "Setting that freezes the filesystem on the root partition before a snapshot is created.",
+      }),
+    ),
+    fromBackup: Schema.optionalKey(Schema.String),
+    frontend: Schema.optionalKey(
+      Schema.Literals(["blockdev", "iscsi", "nvmf", "ublk", ""]),
+    ),
+    image: Schema.optionalKey(Schema.String),
+    lastAttachedBy: Schema.optionalKey(Schema.String),
+    migratable: Schema.optionalKey(Schema.Boolean),
+    migrationNodeID: Schema.optionalKey(Schema.String),
+    nodeID: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          "nodeID defines the node where the volume is attached (where the frontend initiator runs).",
+      }),
+    ),
+    nodeSelector: Schema.optionalKey(Schema.Array(Schema.String)),
+    numberOfReplicas: Schema.optionalKey(Schema.Int),
+    offlineRebuilding: Schema.optionalKey(
+      Schema.Literals(["ignored", "disabled", "enabled"]).annotate({
+        description:
+          "Specifies whether Longhorn should rebuild replicas while the detached volume is degraded.\n- ignored: Use the global setting for offline replica rebuilding.\n- enabled: Enable offline rebuilding for this volume, regardless of the global setting.\n- disabled: Disable offline rebuilding for this volume, regardless of the global setting",
+      }),
+    ),
+    rebuildConcurrentSyncLimit: Schema.optionalKey(
+      Schema.Number.annotate({
+        description:
+          "RebuildConcurrentSyncLimit controls the maximum number of file synchronization operations that can run\nconcurrently during a single replica rebuild.\nWhen set to 0, it means following the global setting.",
+      })
+        .check(Schema.isInt().annotate({ expected: "an integer" }))
+        .check(
+          Schema.isGreaterThanOrEqualTo(0).annotate({
+            expected: "a value greater than or equal to 0",
+          }),
+        )
+        .check(
+          Schema.isLessThanOrEqualTo(5).annotate({
+            expected: "a value less than or equal to 5",
+          }),
+        ),
+    ),
+    replicaAutoBalance: Schema.optionalKey(
+      Schema.Literals(["ignored", "disabled", "least-effort", "best-effort"]),
+    ),
+    replicaDiskSoftAntiAffinity: Schema.optionalKey(
+      Schema.Literals(["ignored", "enabled", "disabled"]).annotate({
+        description:
+          "Replica disk soft anti affinity of the volume. Set enabled to allow replicas to be scheduled in the same disk.",
+      }),
+    ),
+    replicaRebuildingBandwidthLimit: Schema.optionalKey(
+      Schema.Number.annotate({
+        description:
+          "ReplicaRebuildingBandwidthLimit controls the maximum write bandwidth (in megabytes per second) allowed on the destination replica during the rebuilding process. Set this value to 0 to disable bandwidth limiting.",
+        format: "int64",
+      })
+        .check(Schema.isInt().annotate({ expected: "an integer" }))
+        .check(
+          Schema.isGreaterThanOrEqualTo(0).annotate({
+            expected: "a value greater than or equal to 0",
+          }),
+        ),
+    ),
+    replicaSoftAntiAffinity: Schema.optionalKey(
+      Schema.Literals(["ignored", "enabled", "disabled"]).annotate({
+        description:
+          "Replica soft anti affinity of the volume. Set enabled to allow replicas to be scheduled on the same node.",
+      }),
+    ),
+    replicaZoneSoftAntiAffinity: Schema.optionalKey(
+      Schema.Literals(["ignored", "enabled", "disabled"]).annotate({
+        description:
+          "Replica zone soft anti affinity of the volume. Set enabled to allow replicas to be scheduled in the same zone.",
+      }),
+    ),
+    restoreVolumeRecurringJob: Schema.optionalKey(
+      Schema.Literals(["ignored", "enabled", "disabled"]),
+    ),
+    revisionCounterDisabled: Schema.optionalKey(Schema.Boolean),
+    size: Schema.optionalKey(Schema.String.annotate({ format: "int64" })),
+    snapshotDataIntegrity: Schema.optionalKey(
+      Schema.Literals(["ignored", "disabled", "enabled", "fast-check"]),
+    ),
+    snapshotHashingRequestedAt: Schema.optionalKey(
+      Schema.String.annotate({
+        description:
+          'SnapshotHashingRequestedAt is the RFC3339 timestamp (e.g., "2026-03-16T10:30:00Z") when an on-demand snapshot checksum calculation is requested.\nWhen this value is set and is later than LastOnDemandSnapshotHashingCompleteAt, the system will calculate checksums\nfor all user snapshots.\n\nIf SnapshotHashingRequestedAt differs from LastOnDemandSnapshotHashingCompleteAt, it indicates that a hashing request\nis still in progress, and a new request will be rejected.',
+      }),
+    ),
+    snapshotMaxCount: Schema.optionalKey(Schema.Int),
+    snapshotMaxSize: Schema.optionalKey(
+      Schema.String.annotate({ format: "int64" }),
+    ),
+    staleReplicaTimeout: Schema.optionalKey(Schema.Int),
+    ublkNumberOfQueue: Schema.optionalKey(
+      Schema.Number.annotate({ description: description5 }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
+      ),
+    ),
+    ublkQueueDepth: Schema.optionalKey(
+      Schema.Number.annotate({ description: description6 }).check(
+        Schema.isInt().annotate({ expected: "an integer" }),
+      ),
+    ),
+    unmapMarkSnapChainRemoved: Schema.optionalKey(
+      Schema.Literals(["ignored", "disabled", "enabled"]),
+    ),
+  }).annotate({
+    description: "VolumeSpec defines the desired state of the Longhorn volume",
+    identifier: "VolumeSpecSchema",
+  }))();
+
+export const VolumeAttachmentStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    attachmentTicketStatuses: Schema.optionalKey(
+      Schema.Record(
+        Schema.String,
+        Schema.Struct({
+          conditions: Schema.Union([
+            Schema.Array(
+              Schema.Struct({
+                lastProbeTime: Schema.optionalKey(
+                  Schema.String.annotate({
+                    description: "Last time we probed the condition.",
+                  }),
+                ),
+                lastTransitionTime: Schema.optionalKey(
+                  Schema.String.annotate({ description: description0 }),
+                ),
+                message: Schema.optionalKey(
+                  Schema.String.annotate({ description: description1 }),
+                ),
+                reason: Schema.optionalKey(
+                  Schema.String.annotate({ description: description2 }),
+                ),
+                status: Schema.optionalKey(
+                  Schema.String.annotate({ description: description3 }),
+                ),
+                type: Schema.optionalKey(
+                  Schema.String.annotate({
+                    description: "Type is the type of the condition.",
+                  }),
+                ),
+              }),
+            ),
+            Schema.Null,
+          ]).annotate({
+            description:
+              "Record any error when trying to fulfill this attachment",
+          }),
+          generation: Schema.optionalKey(
+            Schema.Number.annotate({
+              description: description7,
+              format: "int64",
+            }).check(Schema.isInt().annotate({ expected: "an integer" })),
+          ),
+          id: Schema.optionalKey(
+            Schema.String.annotate({ description: description8 }),
+          ),
+          satisfied: Schema.Boolean.annotate({
+            description:
+              "Indicate whether this attachment ticket has been satisfied",
+          }),
+        }),
+      ),
+    ),
+  }).annotate({
+    description:
+      "VolumeAttachmentStatus defines the observed state of Longhorn VolumeAttachment",
+    identifier: "VolumeAttachmentStatusSchema",
+  }))();
+
+export const VolumeAttachmentSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    attachmentTickets: Schema.optionalKey(
+      Schema.Record(
+        Schema.String,
+        Schema.Struct({
+          generation: Schema.optionalKey(
+            Schema.Number.annotate({
+              description: description7,
+              format: "int64",
+            }).check(Schema.isInt().annotate({ expected: "an integer" })),
+          ),
+          id: Schema.optionalKey(
+            Schema.String.annotate({ description: description8 }),
+          ),
+          nodeID: Schema.optionalKey(
+            Schema.String.annotate({
+              description: "The node that this attachment is requesting",
+            }),
+          ),
+          parameters: Schema.optionalKey(
+            Schema.Record(Schema.String, Schema.String).annotate({
+              description: "Optional additional parameter for this attachment",
+            }),
+          ),
+          type: Schema.optionalKey(Schema.String),
+        }),
+      ),
+    ),
+    volume: Schema.String.annotate({
+      description: "The name of Longhorn volume of this VolumeAttachment",
+    }),
+  }).annotate({
+    description:
+      "VolumeAttachmentSpec defines the desired state of Longhorn VolumeAttachment",
+    identifier: "VolumeAttachmentSpecSchema",
+  }))();

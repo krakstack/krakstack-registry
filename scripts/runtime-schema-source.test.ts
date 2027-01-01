@@ -16,8 +16,22 @@ it("omits type aliases for non-recursive validators", () => {
     "LeafSchema",
     Schema.Struct({ value: Schema.String }),
   );
-  expect(output).toContain("export const LeafSchema");
+  expect(output).toContain(
+    "export const LeafSchema = /* @__PURE__ */ (() => Schema.Struct(",
+  );
   expect(output).not.toContain("type LeafSchema");
+});
+
+it("shares repeated field descriptions without changing their contents", () => {
+  const description =
+    'Use the "primary" database for writes.\nRead replicas may lag behind the primary.';
+  const field = Schema.String.annotate({ description });
+  const output = generate(
+    "Config",
+    Schema.Struct({ first: field, second: field }),
+  );
+  expect(output.split(JSON.stringify(description))).toHaveLength(2);
+  expect(output.match(/"description": description0/g)).toHaveLength(2);
 });
 
 it("retains the internal type used by a recursive validator", () => {

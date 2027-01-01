@@ -4,7 +4,7 @@
   "type": "registry:lib",
   "meta": {
     "createdAt": "2026-12-15",
-    "updatedAt": "2026-12-15",
+    "updatedAt": "2027-01-01",
     "title": { "en": "cert-manager", "fr": "cert-manager" },
     "description": {
       "en": "Install cert-manager and declare Kubernetes certificate issuers with Alchemy.",

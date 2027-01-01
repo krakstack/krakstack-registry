@@ -2,7 +2,8 @@
 
 import * as Schema from "effect/Schema";
 
-export const GrafanaValuesSchema = Schema.Record(
-  Schema.String,
-  Schema.Json.annotate({ expected: "JSON value" }),
-).annotate({ identifier: "GrafanaValuesSchema" });
+export const GrafanaValuesSchema = /* @__PURE__ */ (() =>
+  Schema.Record(
+    Schema.String,
+    Schema.Json.annotate({ expected: "JSON value" }),
+  ).annotate({ identifier: "GrafanaValuesSchema" }))();

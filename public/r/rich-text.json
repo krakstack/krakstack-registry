@@ -40,7 +40,7 @@
   ],
   "meta": {
     "createdAt": "2026-11-16",
-    "updatedAt": "2026-12-22",
+    "updatedAt": "2027-01-01",
     "title": {
       "en": "Tiptap rich text",
       "fr": "Texte enrichi Tiptap"
@@ -53,7 +53,15 @@
     "order": 10,
     "install": {
       "registryItem": "rich-text",
-      "packages": ["@krak-stack/registry", "effect@^4.2.0"],
+      "packages": [
+        "@krak-stack/registry",
+        "effect@^4.2.1",
+        "@tiptap/core@^3.35.1",
+        "@tiptap/extension-list@^3.35.1",
+        "@tiptap/extension-mention@^3.35.1",
+        "@tiptap/pm@^3.35.1",
+        "@tiptap/starter-kit@^3.35.1"
+      ],
       "imports": {
         "@/lib/rich-text/model": "@krak-stack/registry/rich-text/model"
       }

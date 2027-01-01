@@ -2,7 +2,8 @@
 
 import * as Schema from "effect/Schema";
 
-export const MetricsServerValuesSchema = Schema.Record(
-  Schema.String,
-  Schema.Json.annotate({ expected: "JSON value" }),
-).annotate({ identifier: "MetricsServerValuesSchema" });
+export const MetricsServerValuesSchema = /* @__PURE__ */ (() =>
+  Schema.Record(
+    Schema.String,
+    Schema.Json.annotate({ expected: "JSON value" }),
+  ).annotate({ identifier: "MetricsServerValuesSchema" }))();

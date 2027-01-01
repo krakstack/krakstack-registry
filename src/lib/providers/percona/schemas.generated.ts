@@ -2,428 +2,1677 @@
 
 import * as Schema from "effect/Schema";
 
-export const PerconaOperatorValuesSchema = Schema.Record(
-  Schema.String,
-  Schema.Json.annotate({ expected: "JSON value" }),
-).annotate({ identifier: "PerconaOperatorValuesSchema" });
+export const PerconaOperatorValuesSchema = /* @__PURE__ */ (() =>
+  Schema.Record(
+    Schema.String,
+    Schema.Json.annotate({ expected: "JSON value" }),
+  ).annotate({ identifier: "PerconaOperatorValuesSchema" }))();
 
-export const PerconaServerMySQLStatusSchema = Schema.Struct({
-  backupVersion: Schema.optionalKey(Schema.String),
-  binlogServer: Schema.optionalKey(
-    Schema.Struct({
-      imageID: Schema.optionalKey(Schema.String),
-      ready: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      size: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      state: Schema.optionalKey(Schema.String),
-      version: Schema.optionalKey(Schema.String),
-    }),
-  ),
-  conditions: Schema.optionalKey(
-    Schema.Array(
+export const PerconaServerMySQLStatusSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    backupVersion: Schema.optionalKey(Schema.String),
+    binlogServer: Schema.optionalKey(
       Schema.Struct({
-        lastTransitionTime: Schema.String.annotate({ format: "date-time" }),
-        message: Schema.String.check(
-          Schema.isMaxCodePoints(32768).annotate({
-            expected: "a string with at most 32768 code points",
-          }),
-        ),
-        observedGeneration: Schema.optionalKey(
-          Schema.Number.annotate({ format: "int64" })
-            .check(Schema.isInt().annotate({ expected: "an integer" }))
-            .check(
-              Schema.isGreaterThanOrEqualTo(0).annotate({
-                expected: "a value greater than or equal to 0",
-              }),
-            ),
-        ),
-        reason: Schema.String.check(
-          Schema.isMinLength(1).annotate({
-            expected: "a value with a length of at least 1",
-          }),
-        )
-          .check(
-            Schema.isMaxCodePoints(1024).annotate({
-              expected: "a string with at most 1024 code points",
-            }),
-          )
-          .check(
-            Schema.isPattern(
-              new globalThis.RegExp(
-                "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$",
-                "u",
-              ),
-            ).annotate({
-              expected:
-                "a string matching the RegExp ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$",
-            }),
-          ),
-        status: Schema.Literals(["True", "False", "Unknown"]),
-        type: Schema.String.check(
-          Schema.isMaxCodePoints(316).annotate({
-            expected: "a string with at most 316 code points",
-          }),
-        ).check(
-          Schema.isPattern(
-            new globalThis.RegExp(
-              "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*\\/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$",
-              "u",
-            ),
-          ).annotate({
-            expected:
-              "a string matching the RegExp ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*\\/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$",
-          }),
-        ),
-      }),
-    ),
-  ),
-  haproxy: Schema.optionalKey(
-    Schema.Struct({
-      imageID: Schema.optionalKey(Schema.String),
-      ready: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      size: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      state: Schema.optionalKey(Schema.String),
-      version: Schema.optionalKey(Schema.String),
-    }),
-  ),
-  host: Schema.optionalKey(Schema.String),
-  innodbClusterName: Schema.optionalKey(Schema.String),
-  mysql: Schema.optionalKey(
-    Schema.Struct({
-      imageID: Schema.optionalKey(Schema.String),
-      ready: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      size: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      state: Schema.optionalKey(Schema.String),
-      version: Schema.optionalKey(Schema.String),
-    }),
-  ),
-  orchestrator: Schema.optionalKey(
-    Schema.Struct({
-      imageID: Schema.optionalKey(Schema.String),
-      ready: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      size: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      state: Schema.optionalKey(Schema.String),
-      version: Schema.optionalKey(Schema.String),
-    }),
-  ),
-  pmmVersion: Schema.optionalKey(Schema.String),
-  router: Schema.optionalKey(
-    Schema.Struct({
-      imageID: Schema.optionalKey(Schema.String),
-      ready: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      size: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      state: Schema.optionalKey(Schema.String),
-      version: Schema.optionalKey(Schema.String),
-    }),
-  ),
-  state: Schema.optionalKey(Schema.String),
-  storageAutoscaling: Schema.optionalKey(
-    Schema.Record(
-      Schema.String,
-      Schema.Struct({
-        currentSize: Schema.optionalKey(Schema.String),
-        lastError: Schema.optionalKey(Schema.String),
-        lastResizeTime: Schema.optionalKey(
-          Schema.String.annotate({ format: "date-time" }),
-        ),
-        resizeCount: Schema.optionalKey(
+        imageID: Schema.optionalKey(Schema.String),
+        ready: Schema.optionalKey(
           Schema.Number.annotate({ format: "int32" }).check(
             Schema.isInt().annotate({ expected: "an integer" }),
           ),
         ),
+        size: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        state: Schema.optionalKey(Schema.String),
+        version: Schema.optionalKey(Schema.String),
       }),
     ),
-  ),
-  toolkitVersion: Schema.optionalKey(Schema.String),
-}).annotate({ identifier: "PerconaServerMySQLStatusSchema" });
-
-export const PerconaServerMySQLSpecSchema = Schema.Struct({
-  backup: Schema.optionalKey(
-    Schema.Struct({
-      backoffLimit: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
+    conditions: Schema.optionalKey(
+      Schema.Array(
+        Schema.Struct({
+          lastTransitionTime: Schema.String.annotate({ format: "date-time" }),
+          message: Schema.String.check(
+            Schema.isMaxCodePoints(32768).annotate({
+              expected: "a string with at most 32768 code points",
+            }),
+          ),
+          observedGeneration: Schema.optionalKey(
+            Schema.Number.annotate({ format: "int64" })
+              .check(Schema.isInt().annotate({ expected: "an integer" }))
+              .check(
+                Schema.isGreaterThanOrEqualTo(0).annotate({
+                  expected: "a value greater than or equal to 0",
+                }),
+              ),
+          ),
+          reason: Schema.String.check(
+            Schema.isMinLength(1).annotate({
+              expected: "a value with a length of at least 1",
+            }),
+          )
+            .check(
+              Schema.isMaxCodePoints(1024).annotate({
+                expected: "a string with at most 1024 code points",
+              }),
+            )
+            .check(
+              Schema.isPattern(
+                new globalThis.RegExp(
+                  "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$",
+                  "u",
+                ),
+              ).annotate({
+                expected:
+                  "a string matching the RegExp ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$",
+              }),
+            ),
+          status: Schema.Literals(["True", "False", "Unknown"]),
+          type: Schema.String.check(
+            Schema.isMaxCodePoints(316).annotate({
+              expected: "a string with at most 316 code points",
+            }),
+          ).check(
+            Schema.isPattern(
+              new globalThis.RegExp(
+                "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*\\/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$",
+                "u",
+              ),
+            ).annotate({
+              expected:
+                "a string matching the RegExp ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*\\/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$",
+            }),
+          ),
+        }),
+      ),
+    ),
+    haproxy: Schema.optionalKey(
+      Schema.Struct({
+        imageID: Schema.optionalKey(Schema.String),
+        ready: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
         ),
-      ),
-      containerSecurityContext: Schema.optionalKey(
+        size: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        state: Schema.optionalKey(Schema.String),
+        version: Schema.optionalKey(Schema.String),
+      }),
+    ),
+    host: Schema.optionalKey(Schema.String),
+    innodbClusterName: Schema.optionalKey(Schema.String),
+    mysql: Schema.optionalKey(
+      Schema.Struct({
+        imageID: Schema.optionalKey(Schema.String),
+        ready: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        size: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        state: Schema.optionalKey(Schema.String),
+        version: Schema.optionalKey(Schema.String),
+      }),
+    ),
+    orchestrator: Schema.optionalKey(
+      Schema.Struct({
+        imageID: Schema.optionalKey(Schema.String),
+        ready: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        size: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        state: Schema.optionalKey(Schema.String),
+        version: Schema.optionalKey(Schema.String),
+      }),
+    ),
+    pmmVersion: Schema.optionalKey(Schema.String),
+    router: Schema.optionalKey(
+      Schema.Struct({
+        imageID: Schema.optionalKey(Schema.String),
+        ready: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        size: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        state: Schema.optionalKey(Schema.String),
+        version: Schema.optionalKey(Schema.String),
+      }),
+    ),
+    state: Schema.optionalKey(Schema.String),
+    storageAutoscaling: Schema.optionalKey(
+      Schema.Record(
+        Schema.String,
         Schema.Struct({
-          allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-          appArmorProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
+          currentSize: Schema.optionalKey(Schema.String),
+          lastError: Schema.optionalKey(Schema.String),
+          lastResizeTime: Schema.optionalKey(
+            Schema.String.annotate({ format: "date-time" }),
           ),
-          capabilities: Schema.optionalKey(
-            Schema.Struct({
-              add: Schema.optionalKey(Schema.Array(Schema.String)),
-              drop: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          privileged: Schema.optionalKey(Schema.Boolean),
-          procMount: Schema.optionalKey(Schema.String),
-          readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-          runAsGroup: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
+          resizeCount: Schema.optionalKey(
+            Schema.Number.annotate({ format: "int32" }).check(
               Schema.isInt().annotate({ expected: "an integer" }),
             ),
           ),
-          runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-          runAsUser: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          seLinuxOptions: Schema.optionalKey(
-            Schema.Struct({
-              level: Schema.optionalKey(Schema.String),
-              role: Schema.optionalKey(Schema.String),
-              type: Schema.optionalKey(Schema.String),
-              user: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          seccompProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          windowsOptions: Schema.optionalKey(
-            Schema.Struct({
-              gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-              gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-              hostProcess: Schema.optionalKey(Schema.Boolean),
-              runAsUserName: Schema.optionalKey(Schema.String),
-            }),
-          ),
         }),
       ),
-      enabled: Schema.optionalKey(Schema.Boolean),
-      encryptionKeySecret: Schema.optionalKey(
-        Schema.Struct({
-          key: Schema.optionalKey(
-            Schema.String.annotate({ default: "encryptionKey" }),
+    ),
+    toolkitVersion: Schema.optionalKey(Schema.String),
+  }).annotate({ identifier: "PerconaServerMySQLStatusSchema" }))();
+
+export const PerconaServerMySQLSpecSchema = /* @__PURE__ */ (() =>
+  Schema.Struct({
+    backup: Schema.optionalKey(
+      Schema.Struct({
+        backoffLimit: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
           ),
-          name: Schema.String,
-        }),
-      ),
-      image: Schema.optionalKey(Schema.String),
-      imagePullPolicy: Schema.optionalKey(Schema.String),
-      imagePullSecrets: Schema.optionalKey(
-        Schema.Array(
+        ),
+        containerSecurityContext: Schema.optionalKey(
           Schema.Struct({
-            name: Schema.optionalKey(Schema.String.annotate({ default: "" })),
+            allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
+            appArmorProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            capabilities: Schema.optionalKey(
+              Schema.Struct({
+                add: Schema.optionalKey(Schema.Array(Schema.String)),
+                drop: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            privileged: Schema.optionalKey(Schema.Boolean),
+            procMount: Schema.optionalKey(Schema.String),
+            readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+            runAsGroup: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+            runAsUser: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            seLinuxOptions: Schema.optionalKey(
+              Schema.Struct({
+                level: Schema.optionalKey(Schema.String),
+                role: Schema.optionalKey(Schema.String),
+                type: Schema.optionalKey(Schema.String),
+                user: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            seccompProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            windowsOptions: Schema.optionalKey(
+              Schema.Struct({
+                gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                hostProcess: Schema.optionalKey(Schema.Boolean),
+                runAsUserName: Schema.optionalKey(Schema.String),
+              }),
+            ),
           }),
         ),
-      ),
-      initContainer: Schema.optionalKey(
-        Schema.Struct({
-          containerSecurityContext: Schema.optionalKey(
+        enabled: Schema.optionalKey(Schema.Boolean),
+        encryptionKeySecret: Schema.optionalKey(
+          Schema.Struct({
+            key: Schema.optionalKey(
+              Schema.String.annotate({ default: "encryptionKey" }),
+            ),
+            name: Schema.String,
+          }),
+        ),
+        image: Schema.optionalKey(Schema.String),
+        imagePullPolicy: Schema.optionalKey(Schema.String),
+        imagePullSecrets: Schema.optionalKey(
+          Schema.Array(
             Schema.Struct({
-              allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-              appArmorProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              capabilities: Schema.optionalKey(
-                Schema.Struct({
-                  add: Schema.optionalKey(Schema.Array(Schema.String)),
-                  drop: Schema.optionalKey(Schema.Array(Schema.String)),
-                }),
-              ),
-              privileged: Schema.optionalKey(Schema.Boolean),
-              procMount: Schema.optionalKey(Schema.String),
-              readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-              runAsGroup: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-              runAsUser: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              seLinuxOptions: Schema.optionalKey(
-                Schema.Struct({
-                  level: Schema.optionalKey(Schema.String),
-                  role: Schema.optionalKey(Schema.String),
-                  type: Schema.optionalKey(Schema.String),
-                  user: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              seccompProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              windowsOptions: Schema.optionalKey(
-                Schema.Struct({
-                  gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                  gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-                  hostProcess: Schema.optionalKey(Schema.Boolean),
-                  runAsUserName: Schema.optionalKey(Schema.String),
-                }),
-              ),
+              name: Schema.optionalKey(Schema.String.annotate({ default: "" })),
             }),
           ),
-          image: Schema.optionalKey(Schema.String),
-          resources: Schema.optionalKey(
-            Schema.Struct({
-              claims: Schema.optionalKey(
-                Schema.Array(
+        ),
+        initContainer: Schema.optionalKey(
+          Schema.Struct({
+            containerSecurityContext: Schema.optionalKey(
+              Schema.Struct({
+                allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
+                appArmorProfile: Schema.optionalKey(
                   Schema.Struct({
-                    name: Schema.String,
-                    request: Schema.optionalKey(Schema.String),
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
                   }),
                 ),
-              ),
-              limits: Schema.optionalKey(
-                Schema.Record(
-                  Schema.String,
-                  Schema.Union([
-                    Schema.Int.check(
-                      Schema.isFinite().annotate({
-                        expected: "a finite number",
-                      }),
-                    ),
-                    Schema.String.check(
-                      Schema.isPattern(
-                        new globalThis.RegExp(
-                          "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          "u",
-                        ),
-                      ).annotate({
-                        expected:
-                          "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      }),
-                    ),
-                  ]),
+                capabilities: Schema.optionalKey(
+                  Schema.Struct({
+                    add: Schema.optionalKey(Schema.Array(Schema.String)),
+                    drop: Schema.optionalKey(Schema.Array(Schema.String)),
+                  }),
                 ),
-              ),
-              requests: Schema.optionalKey(
-                Schema.Record(
-                  Schema.String,
-                  Schema.Union([
-                    Schema.Int.check(
-                      Schema.isFinite().annotate({
-                        expected: "a finite number",
-                      }),
-                    ),
-                    Schema.String.check(
-                      Schema.isPattern(
-                        new globalThis.RegExp(
-                          "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          "u",
-                        ),
-                      ).annotate({
-                        expected:
-                          "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      }),
-                    ),
-                  ]),
+                privileged: Schema.optionalKey(Schema.Boolean),
+                procMount: Schema.optionalKey(Schema.String),
+                readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+                runAsGroup: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
                 ),
-              ),
-            }),
-          ),
-        }),
-      ),
-      initImage: Schema.optionalKey(Schema.String),
-      pitr: Schema.optionalKey(
-        Schema.Struct({
-          binlogServer: Schema.optionalKey(
-            Schema.Struct({
-              affinity: Schema.optionalKey(
-                Schema.Struct({
-                  advanced: Schema.optionalKey(
+                runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                runAsUser: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                seLinuxOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    level: Schema.optionalKey(Schema.String),
+                    role: Schema.optionalKey(Schema.String),
+                    type: Schema.optionalKey(Schema.String),
+                    user: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+                seccompProfile: Schema.optionalKey(
+                  Schema.Struct({
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
+                  }),
+                ),
+                windowsOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                    gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                    hostProcess: Schema.optionalKey(Schema.Boolean),
+                    runAsUserName: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+              }),
+            ),
+            image: Schema.optionalKey(Schema.String),
+            resources: Schema.optionalKey(
+              Schema.Struct({
+                claims: Schema.optionalKey(
+                  Schema.Array(
                     Schema.Struct({
-                      nodeAffinity: Schema.optionalKey(
-                        Schema.Struct({
-                          preferredDuringSchedulingIgnoredDuringExecution:
-                            Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  preference: Schema.Struct({
-                                    matchExpressions: Schema.optionalKey(
-                                      Schema.Array(
-                                        Schema.Struct({
-                                          key: Schema.String,
-                                          operator: Schema.String,
-                                          values: Schema.optionalKey(
-                                            Schema.Array(Schema.String),
-                                          ),
-                                        }),
+                      name: Schema.String,
+                      request: Schema.optionalKey(Schema.String),
+                    }),
+                  ),
+                ),
+                limits: Schema.optionalKey(
+                  Schema.Record(
+                    Schema.String,
+                    Schema.Union([
+                      Schema.Int.check(
+                        Schema.isFinite().annotate({
+                          expected: "a finite number",
+                        }),
+                      ),
+                      Schema.String.check(
+                        Schema.isPattern(
+                          new globalThis.RegExp(
+                            "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            "u",
+                          ),
+                        ).annotate({
+                          expected:
+                            "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        }),
+                      ),
+                    ]),
+                  ),
+                ),
+                requests: Schema.optionalKey(
+                  Schema.Record(
+                    Schema.String,
+                    Schema.Union([
+                      Schema.Int.check(
+                        Schema.isFinite().annotate({
+                          expected: "a finite number",
+                        }),
+                      ),
+                      Schema.String.check(
+                        Schema.isPattern(
+                          new globalThis.RegExp(
+                            "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            "u",
+                          ),
+                        ).annotate({
+                          expected:
+                            "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        }),
+                      ),
+                    ]),
+                  ),
+                ),
+              }),
+            ),
+          }),
+        ),
+        initImage: Schema.optionalKey(Schema.String),
+        pitr: Schema.optionalKey(
+          Schema.Struct({
+            binlogServer: Schema.optionalKey(
+              Schema.Struct({
+                affinity: Schema.optionalKey(
+                  Schema.Struct({
+                    advanced: Schema.optionalKey(
+                      Schema.Struct({
+                        nodeAffinity: Schema.optionalKey(
+                          Schema.Struct({
+                            preferredDuringSchedulingIgnoredDuringExecution:
+                              Schema.optionalKey(
+                                Schema.Array(
+                                  Schema.Struct({
+                                    preference: Schema.Struct({
+                                      matchExpressions: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
                                       ),
-                                    ),
-                                    matchFields: Schema.optionalKey(
-                                      Schema.Array(
-                                        Schema.Struct({
-                                          key: Schema.String,
-                                          operator: Schema.String,
-                                          values: Schema.optionalKey(
-                                            Schema.Array(Schema.String),
-                                          ),
-                                        }),
+                                      matchFields: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
                                       ),
+                                    }),
+                                    weight: Schema.Number.annotate({
+                                      format: "int32",
+                                    }).check(
+                                      Schema.isInt().annotate({
+                                        expected: "an integer",
+                                      }),
                                     ),
                                   }),
-                                  weight: Schema.Number.annotate({
-                                    format: "int32",
-                                  }).check(
-                                    Schema.isInt().annotate({
-                                      expected: "an integer",
+                                ),
+                              ),
+                            requiredDuringSchedulingIgnoredDuringExecution:
+                              Schema.optionalKey(
+                                Schema.Struct({
+                                  nodeSelectorTerms: Schema.Array(
+                                    Schema.Struct({
+                                      matchExpressions: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
+                                      ),
+                                      matchFields: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
+                                      ),
                                     }),
                                   ),
                                 }),
                               ),
+                          }),
+                        ),
+                        podAffinity: Schema.optionalKey(
+                          Schema.Struct({
+                            preferredDuringSchedulingIgnoredDuringExecution:
+                              Schema.optionalKey(
+                                Schema.Array(
+                                  Schema.Struct({
+                                    podAffinityTerm: Schema.Struct({
+                                      labelSelector: Schema.optionalKey(
+                                        Schema.Struct({
+                                          matchExpressions: Schema.optionalKey(
+                                            Schema.Array(
+                                              Schema.Struct({
+                                                key: Schema.String,
+                                                operator: Schema.String,
+                                                values: Schema.optionalKey(
+                                                  Schema.Array(Schema.String),
+                                                ),
+                                              }),
+                                            ),
+                                          ),
+                                          matchLabels: Schema.optionalKey(
+                                            Schema.Record(
+                                              Schema.String,
+                                              Schema.String,
+                                            ),
+                                          ),
+                                        }),
+                                      ),
+                                      matchLabelKeys: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                      mismatchLabelKeys: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                      namespaceSelector: Schema.optionalKey(
+                                        Schema.Struct({
+                                          matchExpressions: Schema.optionalKey(
+                                            Schema.Array(
+                                              Schema.Struct({
+                                                key: Schema.String,
+                                                operator: Schema.String,
+                                                values: Schema.optionalKey(
+                                                  Schema.Array(Schema.String),
+                                                ),
+                                              }),
+                                            ),
+                                          ),
+                                          matchLabels: Schema.optionalKey(
+                                            Schema.Record(
+                                              Schema.String,
+                                              Schema.String,
+                                            ),
+                                          ),
+                                        }),
+                                      ),
+                                      namespaces: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                      topologyKey: Schema.String,
+                                    }),
+                                    weight: Schema.Number.annotate({
+                                      format: "int32",
+                                    }).check(
+                                      Schema.isInt().annotate({
+                                        expected: "an integer",
+                                      }),
+                                    ),
+                                  }),
+                                ),
+                              ),
+                            requiredDuringSchedulingIgnoredDuringExecution:
+                              Schema.optionalKey(
+                                Schema.Array(
+                                  Schema.Struct({
+                                    labelSelector: Schema.optionalKey(
+                                      Schema.Struct({
+                                        matchExpressions: Schema.optionalKey(
+                                          Schema.Array(
+                                            Schema.Struct({
+                                              key: Schema.String,
+                                              operator: Schema.String,
+                                              values: Schema.optionalKey(
+                                                Schema.Array(Schema.String),
+                                              ),
+                                            }),
+                                          ),
+                                        ),
+                                        matchLabels: Schema.optionalKey(
+                                          Schema.Record(
+                                            Schema.String,
+                                            Schema.String,
+                                          ),
+                                        ),
+                                      }),
+                                    ),
+                                    matchLabelKeys: Schema.optionalKey(
+                                      Schema.Array(Schema.String),
+                                    ),
+                                    mismatchLabelKeys: Schema.optionalKey(
+                                      Schema.Array(Schema.String),
+                                    ),
+                                    namespaceSelector: Schema.optionalKey(
+                                      Schema.Struct({
+                                        matchExpressions: Schema.optionalKey(
+                                          Schema.Array(
+                                            Schema.Struct({
+                                              key: Schema.String,
+                                              operator: Schema.String,
+                                              values: Schema.optionalKey(
+                                                Schema.Array(Schema.String),
+                                              ),
+                                            }),
+                                          ),
+                                        ),
+                                        matchLabels: Schema.optionalKey(
+                                          Schema.Record(
+                                            Schema.String,
+                                            Schema.String,
+                                          ),
+                                        ),
+                                      }),
+                                    ),
+                                    namespaces: Schema.optionalKey(
+                                      Schema.Array(Schema.String),
+                                    ),
+                                    topologyKey: Schema.String,
+                                  }),
+                                ),
+                              ),
+                          }),
+                        ),
+                        podAntiAffinity: Schema.optionalKey(
+                          Schema.Struct({
+                            preferredDuringSchedulingIgnoredDuringExecution:
+                              Schema.optionalKey(
+                                Schema.Array(
+                                  Schema.Struct({
+                                    podAffinityTerm: Schema.Struct({
+                                      labelSelector: Schema.optionalKey(
+                                        Schema.Struct({
+                                          matchExpressions: Schema.optionalKey(
+                                            Schema.Array(
+                                              Schema.Struct({
+                                                key: Schema.String,
+                                                operator: Schema.String,
+                                                values: Schema.optionalKey(
+                                                  Schema.Array(Schema.String),
+                                                ),
+                                              }),
+                                            ),
+                                          ),
+                                          matchLabels: Schema.optionalKey(
+                                            Schema.Record(
+                                              Schema.String,
+                                              Schema.String,
+                                            ),
+                                          ),
+                                        }),
+                                      ),
+                                      matchLabelKeys: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                      mismatchLabelKeys: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                      namespaceSelector: Schema.optionalKey(
+                                        Schema.Struct({
+                                          matchExpressions: Schema.optionalKey(
+                                            Schema.Array(
+                                              Schema.Struct({
+                                                key: Schema.String,
+                                                operator: Schema.String,
+                                                values: Schema.optionalKey(
+                                                  Schema.Array(Schema.String),
+                                                ),
+                                              }),
+                                            ),
+                                          ),
+                                          matchLabels: Schema.optionalKey(
+                                            Schema.Record(
+                                              Schema.String,
+                                              Schema.String,
+                                            ),
+                                          ),
+                                        }),
+                                      ),
+                                      namespaces: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                      topologyKey: Schema.String,
+                                    }),
+                                    weight: Schema.Number.annotate({
+                                      format: "int32",
+                                    }).check(
+                                      Schema.isInt().annotate({
+                                        expected: "an integer",
+                                      }),
+                                    ),
+                                  }),
+                                ),
+                              ),
+                            requiredDuringSchedulingIgnoredDuringExecution:
+                              Schema.optionalKey(
+                                Schema.Array(
+                                  Schema.Struct({
+                                    labelSelector: Schema.optionalKey(
+                                      Schema.Struct({
+                                        matchExpressions: Schema.optionalKey(
+                                          Schema.Array(
+                                            Schema.Struct({
+                                              key: Schema.String,
+                                              operator: Schema.String,
+                                              values: Schema.optionalKey(
+                                                Schema.Array(Schema.String),
+                                              ),
+                                            }),
+                                          ),
+                                        ),
+                                        matchLabels: Schema.optionalKey(
+                                          Schema.Record(
+                                            Schema.String,
+                                            Schema.String,
+                                          ),
+                                        ),
+                                      }),
+                                    ),
+                                    matchLabelKeys: Schema.optionalKey(
+                                      Schema.Array(Schema.String),
+                                    ),
+                                    mismatchLabelKeys: Schema.optionalKey(
+                                      Schema.Array(Schema.String),
+                                    ),
+                                    namespaceSelector: Schema.optionalKey(
+                                      Schema.Struct({
+                                        matchExpressions: Schema.optionalKey(
+                                          Schema.Array(
+                                            Schema.Struct({
+                                              key: Schema.String,
+                                              operator: Schema.String,
+                                              values: Schema.optionalKey(
+                                                Schema.Array(Schema.String),
+                                              ),
+                                            }),
+                                          ),
+                                        ),
+                                        matchLabels: Schema.optionalKey(
+                                          Schema.Record(
+                                            Schema.String,
+                                            Schema.String,
+                                          ),
+                                        ),
+                                      }),
+                                    ),
+                                    namespaces: Schema.optionalKey(
+                                      Schema.Array(Schema.String),
+                                    ),
+                                    topologyKey: Schema.String,
+                                  }),
+                                ),
+                              ),
+                          }),
+                        ),
+                      }),
+                    ),
+                    antiAffinityTopologyKey: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+                annotations: Schema.optionalKey(
+                  Schema.Record(Schema.String, Schema.String),
+                ),
+                checkpointInterval: Schema.optionalKey(
+                  Schema.String.annotate({ default: "30s" }),
+                ),
+                checkpointSize: Schema.optionalKey(
+                  Schema.String.annotate({ default: "16M" }),
+                ),
+                configuration: Schema.optionalKey(Schema.String),
+                connectTimeout: Schema.optionalKey(
+                  Schema.Number.annotate({
+                    default: 30,
+                    format: "int32",
+                  }).check(Schema.isInt().annotate({ expected: "an integer" })),
+                ),
+                containerSecurityContext: Schema.optionalKey(
+                  Schema.Struct({
+                    allowPrivilegeEscalation: Schema.optionalKey(
+                      Schema.Boolean,
+                    ),
+                    appArmorProfile: Schema.optionalKey(
+                      Schema.Struct({
+                        localhostProfile: Schema.optionalKey(Schema.String),
+                        type: Schema.String,
+                      }),
+                    ),
+                    capabilities: Schema.optionalKey(
+                      Schema.Struct({
+                        add: Schema.optionalKey(Schema.Array(Schema.String)),
+                        drop: Schema.optionalKey(Schema.Array(Schema.String)),
+                      }),
+                    ),
+                    privileged: Schema.optionalKey(Schema.Boolean),
+                    procMount: Schema.optionalKey(Schema.String),
+                    readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+                    runAsGroup: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                    runAsUser: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    seLinuxOptions: Schema.optionalKey(
+                      Schema.Struct({
+                        level: Schema.optionalKey(Schema.String),
+                        role: Schema.optionalKey(Schema.String),
+                        type: Schema.optionalKey(Schema.String),
+                        user: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
+                    seccompProfile: Schema.optionalKey(
+                      Schema.Struct({
+                        localhostProfile: Schema.optionalKey(Schema.String),
+                        type: Schema.String,
+                      }),
+                    ),
+                    windowsOptions: Schema.optionalKey(
+                      Schema.Struct({
+                        gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                        gmsaCredentialSpecName: Schema.optionalKey(
+                          Schema.String,
+                        ),
+                        hostProcess: Schema.optionalKey(Schema.Boolean),
+                        runAsUserName: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
+                  }),
+                ),
+                env: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.optionalKey(Schema.String),
+                      valueFrom: Schema.optionalKey(
+                        Schema.Struct({
+                          configMapKeyRef: Schema.optionalKey(
+                            Schema.Struct({
+                              key: Schema.String,
+                              name: Schema.optionalKey(
+                                Schema.String.annotate({ default: "" }),
+                              ),
+                              optional: Schema.optionalKey(Schema.Boolean),
+                            }),
+                          ),
+                          fieldRef: Schema.optionalKey(
+                            Schema.Struct({
+                              apiVersion: Schema.optionalKey(Schema.String),
+                              fieldPath: Schema.String,
+                            }),
+                          ),
+                          fileKeyRef: Schema.optionalKey(
+                            Schema.Struct({
+                              key: Schema.String,
+                              optional: Schema.optionalKey(
+                                Schema.Boolean.annotate({ default: false }),
+                              ),
+                              path: Schema.String,
+                              volumeName: Schema.String,
+                            }),
+                          ),
+                          resourceFieldRef: Schema.optionalKey(
+                            Schema.Struct({
+                              containerName: Schema.optionalKey(Schema.String),
+                              divisor: Schema.optionalKey(
+                                Schema.Union([
+                                  Schema.Int.check(
+                                    Schema.isFinite().annotate({
+                                      expected: "a finite number",
+                                    }),
+                                  ),
+                                  Schema.String.check(
+                                    Schema.isPattern(
+                                      new globalThis.RegExp(
+                                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                        "u",
+                                      ),
+                                    ).annotate({
+                                      expected:
+                                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                    }),
+                                  ),
+                                ]),
+                              ),
+                              resource: Schema.String,
+                            }),
+                          ),
+                          secretKeyRef: Schema.optionalKey(
+                            Schema.Struct({
+                              key: Schema.String,
+                              name: Schema.optionalKey(
+                                Schema.String.annotate({ default: "" }),
+                              ),
+                              optional: Schema.optionalKey(Schema.Boolean),
+                            }),
+                          ),
+                        }),
+                      ),
+                    }),
+                  ),
+                ),
+                envFrom: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      configMapRef: Schema.optionalKey(
+                        Schema.Struct({
+                          name: Schema.optionalKey(
+                            Schema.String.annotate({ default: "" }),
+                          ),
+                          optional: Schema.optionalKey(Schema.Boolean),
+                        }),
+                      ),
+                      prefix: Schema.optionalKey(Schema.String),
+                      secretRef: Schema.optionalKey(
+                        Schema.Struct({
+                          name: Schema.optionalKey(
+                            Schema.String.annotate({ default: "" }),
+                          ),
+                          optional: Schema.optionalKey(Schema.Boolean),
+                        }),
+                      ),
+                    }),
+                  ),
+                ),
+                gracePeriod: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                idleTime: Schema.optionalKey(
+                  Schema.Number.annotate({
+                    default: 30,
+                    format: "int32",
+                  }).check(Schema.isInt().annotate({ expected: "an integer" })),
+                ),
+                image: Schema.optionalKey(Schema.String),
+                imagePullPolicy: Schema.optionalKey(Schema.String),
+                imagePullSecrets: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                    }),
+                  ),
+                ),
+                initContainer: Schema.optionalKey(
+                  Schema.Struct({
+                    containerSecurityContext: Schema.optionalKey(
+                      Schema.Struct({
+                        allowPrivilegeEscalation: Schema.optionalKey(
+                          Schema.Boolean,
+                        ),
+                        appArmorProfile: Schema.optionalKey(
+                          Schema.Struct({
+                            localhostProfile: Schema.optionalKey(Schema.String),
+                            type: Schema.String,
+                          }),
+                        ),
+                        capabilities: Schema.optionalKey(
+                          Schema.Struct({
+                            add: Schema.optionalKey(
+                              Schema.Array(Schema.String),
                             ),
-                          requiredDuringSchedulingIgnoredDuringExecution:
-                            Schema.optionalKey(
+                            drop: Schema.optionalKey(
+                              Schema.Array(Schema.String),
+                            ),
+                          }),
+                        ),
+                        privileged: Schema.optionalKey(Schema.Boolean),
+                        procMount: Schema.optionalKey(Schema.String),
+                        readOnlyRootFilesystem: Schema.optionalKey(
+                          Schema.Boolean,
+                        ),
+                        runAsGroup: Schema.optionalKey(
+                          Schema.Number.annotate({ format: "int64" }).check(
+                            Schema.isInt().annotate({ expected: "an integer" }),
+                          ),
+                        ),
+                        runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                        runAsUser: Schema.optionalKey(
+                          Schema.Number.annotate({ format: "int64" }).check(
+                            Schema.isInt().annotate({ expected: "an integer" }),
+                          ),
+                        ),
+                        seLinuxOptions: Schema.optionalKey(
+                          Schema.Struct({
+                            level: Schema.optionalKey(Schema.String),
+                            role: Schema.optionalKey(Schema.String),
+                            type: Schema.optionalKey(Schema.String),
+                            user: Schema.optionalKey(Schema.String),
+                          }),
+                        ),
+                        seccompProfile: Schema.optionalKey(
+                          Schema.Struct({
+                            localhostProfile: Schema.optionalKey(Schema.String),
+                            type: Schema.String,
+                          }),
+                        ),
+                        windowsOptions: Schema.optionalKey(
+                          Schema.Struct({
+                            gmsaCredentialSpec: Schema.optionalKey(
+                              Schema.String,
+                            ),
+                            gmsaCredentialSpecName: Schema.optionalKey(
+                              Schema.String,
+                            ),
+                            hostProcess: Schema.optionalKey(Schema.Boolean),
+                            runAsUserName: Schema.optionalKey(Schema.String),
+                          }),
+                        ),
+                      }),
+                    ),
+                    image: Schema.optionalKey(Schema.String),
+                    resources: Schema.optionalKey(
+                      Schema.Struct({
+                        claims: Schema.optionalKey(
+                          Schema.Array(
+                            Schema.Struct({
+                              name: Schema.String,
+                              request: Schema.optionalKey(Schema.String),
+                            }),
+                          ),
+                        ),
+                        limits: Schema.optionalKey(
+                          Schema.Record(
+                            Schema.String,
+                            Schema.Union([
+                              Schema.Int.check(
+                                Schema.isFinite().annotate({
+                                  expected: "a finite number",
+                                }),
+                              ),
+                              Schema.String.check(
+                                Schema.isPattern(
+                                  new globalThis.RegExp(
+                                    "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                    "u",
+                                  ),
+                                ).annotate({
+                                  expected:
+                                    "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                }),
+                              ),
+                            ]),
+                          ),
+                        ),
+                        requests: Schema.optionalKey(
+                          Schema.Record(
+                            Schema.String,
+                            Schema.Union([
+                              Schema.Int.check(
+                                Schema.isFinite().annotate({
+                                  expected: "a finite number",
+                                }),
+                              ),
+                              Schema.String.check(
+                                Schema.isPattern(
+                                  new globalThis.RegExp(
+                                    "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                    "u",
+                                  ),
+                                ).annotate({
+                                  expected:
+                                    "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                }),
+                              ),
+                            ]),
+                          ),
+                        ),
+                      }),
+                    ),
+                  }),
+                ),
+                initImage: Schema.optionalKey(Schema.String),
+                labels: Schema.optionalKey(
+                  Schema.Record(Schema.String, Schema.String),
+                ),
+                livenessProbe: Schema.optionalKey(
+                  Schema.Struct({
+                    exec: Schema.optionalKey(
+                      Schema.Struct({
+                        command: Schema.optionalKey(
+                          Schema.Array(Schema.String),
+                        ),
+                      }),
+                    ),
+                    failureThreshold: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    grpc: Schema.optionalKey(
+                      Schema.Struct({
+                        port: Schema.Number.annotate({ format: "int32" }).check(
+                          Schema.isInt().annotate({ expected: "an integer" }),
+                        ),
+                        service: Schema.optionalKey(
+                          Schema.String.annotate({ default: "" }),
+                        ),
+                      }),
+                    ),
+                    httpGet: Schema.optionalKey(
+                      Schema.Struct({
+                        host: Schema.optionalKey(Schema.String),
+                        httpHeaders: Schema.optionalKey(
+                          Schema.Array(
+                            Schema.Struct({
+                              name: Schema.String,
+                              value: Schema.String,
+                            }),
+                          ),
+                        ),
+                        path: Schema.optionalKey(Schema.String),
+                        port: Schema.Union([Schema.Int, Schema.String]),
+                        scheme: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
+                    initialDelaySeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    periodSeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    successThreshold: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    tcpSocket: Schema.optionalKey(
+                      Schema.Struct({
+                        host: Schema.optionalKey(Schema.String),
+                        port: Schema.Union([Schema.Int, Schema.String]),
+                      }),
+                    ),
+                    terminationGracePeriodSeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    timeoutSeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                  }),
+                ),
+                logLevel: Schema.optionalKey(
+                  Schema.String.annotate({ default: "info" }),
+                ),
+                nodeSelector: Schema.optionalKey(
+                  Schema.Record(Schema.String, Schema.String),
+                ),
+                podDisruptionBudget: Schema.optionalKey(
+                  Schema.Struct({
+                    maxUnavailable: Schema.optionalKey(
+                      Schema.Union([Schema.Int, Schema.String]),
+                    ),
+                    minAvailable: Schema.optionalKey(
+                      Schema.Union([Schema.Int, Schema.String]),
+                    ),
+                  }),
+                ),
+                podSecurityContext: Schema.optionalKey(
+                  Schema.Struct({
+                    appArmorProfile: Schema.optionalKey(
+                      Schema.Struct({
+                        localhostProfile: Schema.optionalKey(Schema.String),
+                        type: Schema.String,
+                      }),
+                    ),
+                    fsGroup: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    fsGroupChangePolicy: Schema.optionalKey(Schema.String),
+                    runAsGroup: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                    runAsUser: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    seLinuxChangePolicy: Schema.optionalKey(Schema.String),
+                    seLinuxOptions: Schema.optionalKey(
+                      Schema.Struct({
+                        level: Schema.optionalKey(Schema.String),
+                        role: Schema.optionalKey(Schema.String),
+                        type: Schema.optionalKey(Schema.String),
+                        user: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
+                    seccompProfile: Schema.optionalKey(
+                      Schema.Struct({
+                        localhostProfile: Schema.optionalKey(Schema.String),
+                        type: Schema.String,
+                      }),
+                    ),
+                    supplementalGroups: Schema.optionalKey(
+                      Schema.Array(
+                        Schema.Number.annotate({ format: "int64" }).check(
+                          Schema.isInt().annotate({ expected: "an integer" }),
+                        ),
+                      ),
+                    ),
+                    supplementalGroupsPolicy: Schema.optionalKey(Schema.String),
+                    sysctls: Schema.optionalKey(
+                      Schema.Array(
+                        Schema.Struct({
+                          name: Schema.String,
+                          value: Schema.String,
+                        }),
+                      ),
+                    ),
+                    windowsOptions: Schema.optionalKey(
+                      Schema.Struct({
+                        gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                        gmsaCredentialSpecName: Schema.optionalKey(
+                          Schema.String,
+                        ),
+                        hostProcess: Schema.optionalKey(Schema.Boolean),
+                        runAsUserName: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
+                  }),
+                ),
+                priorityClassName: Schema.optionalKey(Schema.String),
+                readTimeout: Schema.optionalKey(
+                  Schema.Number.annotate({
+                    default: 30,
+                    format: "int32",
+                  }).check(Schema.isInt().annotate({ expected: "an integer" })),
+                ),
+                readinessProbe: Schema.optionalKey(
+                  Schema.Struct({
+                    exec: Schema.optionalKey(
+                      Schema.Struct({
+                        command: Schema.optionalKey(
+                          Schema.Array(Schema.String),
+                        ),
+                      }),
+                    ),
+                    failureThreshold: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    grpc: Schema.optionalKey(
+                      Schema.Struct({
+                        port: Schema.Number.annotate({ format: "int32" }).check(
+                          Schema.isInt().annotate({ expected: "an integer" }),
+                        ),
+                        service: Schema.optionalKey(
+                          Schema.String.annotate({ default: "" }),
+                        ),
+                      }),
+                    ),
+                    httpGet: Schema.optionalKey(
+                      Schema.Struct({
+                        host: Schema.optionalKey(Schema.String),
+                        httpHeaders: Schema.optionalKey(
+                          Schema.Array(
+                            Schema.Struct({
+                              name: Schema.String,
+                              value: Schema.String,
+                            }),
+                          ),
+                        ),
+                        path: Schema.optionalKey(Schema.String),
+                        port: Schema.Union([Schema.Int, Schema.String]),
+                        scheme: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
+                    initialDelaySeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    periodSeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    successThreshold: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    tcpSocket: Schema.optionalKey(
+                      Schema.Struct({
+                        host: Schema.optionalKey(Schema.String),
+                        port: Schema.Union([Schema.Int, Schema.String]),
+                      }),
+                    ),
+                    terminationGracePeriodSeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    timeoutSeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                  }),
+                ),
+                resources: Schema.optionalKey(
+                  Schema.Struct({
+                    claims: Schema.optionalKey(
+                      Schema.Array(
+                        Schema.Struct({
+                          name: Schema.String,
+                          request: Schema.optionalKey(Schema.String),
+                        }),
+                      ),
+                    ),
+                    limits: Schema.optionalKey(
+                      Schema.Record(
+                        Schema.String,
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
+                    ),
+                    requests: Schema.optionalKey(
+                      Schema.Record(
+                        Schema.String,
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  }),
+                ),
+                rewriteFileSize: Schema.optionalKey(
+                  Schema.String.annotate({ default: "128M" }),
+                ),
+                runtimeClassName: Schema.optionalKey(Schema.String),
+                schedulerName: Schema.optionalKey(Schema.String),
+                serverId: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                serviceAccountName: Schema.optionalKey(Schema.String),
+                size: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                sslMode: Schema.optionalKey(
+                  Schema.String.annotate({ default: "verify_identity" }),
+                ),
+                startupProbe: Schema.optionalKey(
+                  Schema.Struct({
+                    exec: Schema.optionalKey(
+                      Schema.Struct({
+                        command: Schema.optionalKey(
+                          Schema.Array(Schema.String),
+                        ),
+                      }),
+                    ),
+                    failureThreshold: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    grpc: Schema.optionalKey(
+                      Schema.Struct({
+                        port: Schema.Number.annotate({ format: "int32" }).check(
+                          Schema.isInt().annotate({ expected: "an integer" }),
+                        ),
+                        service: Schema.optionalKey(
+                          Schema.String.annotate({ default: "" }),
+                        ),
+                      }),
+                    ),
+                    httpGet: Schema.optionalKey(
+                      Schema.Struct({
+                        host: Schema.optionalKey(Schema.String),
+                        httpHeaders: Schema.optionalKey(
+                          Schema.Array(
+                            Schema.Struct({
+                              name: Schema.String,
+                              value: Schema.String,
+                            }),
+                          ),
+                        ),
+                        path: Schema.optionalKey(Schema.String),
+                        port: Schema.Union([Schema.Int, Schema.String]),
+                        scheme: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
+                    initialDelaySeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    periodSeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    successThreshold: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    tcpSocket: Schema.optionalKey(
+                      Schema.Struct({
+                        host: Schema.optionalKey(Schema.String),
+                        port: Schema.Union([Schema.Int, Schema.String]),
+                      }),
+                    ),
+                    terminationGracePeriodSeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    timeoutSeconds: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                  }),
+                ),
+                storage: Schema.optionalKey(
+                  Schema.Struct({
+                    s3: Schema.optionalKey(
+                      Schema.Struct({
+                        bucket: Schema.String,
+                        credentialsSecret: Schema.String,
+                        endpointUrl: Schema.optionalKey(Schema.String),
+                        prefix: Schema.optionalKey(Schema.String),
+                        region: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
+                  }),
+                ),
+                tolerations: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      effect: Schema.optionalKey(Schema.String),
+                      key: Schema.optionalKey(Schema.String),
+                      operator: Schema.optionalKey(Schema.String),
+                      tolerationSeconds: Schema.optionalKey(
+                        Schema.Number.annotate({ format: "int64" }).check(
+                          Schema.isInt().annotate({ expected: "an integer" }),
+                        ),
+                      ),
+                      value: Schema.optionalKey(Schema.String),
+                    }),
+                  ),
+                ),
+                topologySpreadConstraints: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      labelSelector: Schema.optionalKey(
+                        Schema.Struct({
+                          matchExpressions: Schema.optionalKey(
+                            Schema.Array(
                               Schema.Struct({
-                                nodeSelectorTerms: Schema.Array(
+                                key: Schema.String,
+                                operator: Schema.String,
+                                values: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                              }),
+                            ),
+                          ),
+                          matchLabels: Schema.optionalKey(
+                            Schema.Record(Schema.String, Schema.String),
+                          ),
+                        }),
+                      ),
+                      matchLabelKeys: Schema.optionalKey(
+                        Schema.Array(Schema.String),
+                      ),
+                      maxSkew: Schema.Number.annotate({
+                        format: "int32",
+                      }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                      minDomains: Schema.optionalKey(
+                        Schema.Number.annotate({ format: "int32" }).check(
+                          Schema.isInt().annotate({ expected: "an integer" }),
+                        ),
+                      ),
+                      nodeAffinityPolicy: Schema.optionalKey(Schema.String),
+                      nodeTaintsPolicy: Schema.optionalKey(Schema.String),
+                      topologyKey: Schema.String,
+                      whenUnsatisfiable: Schema.String,
+                    }),
+                  ),
+                ),
+                verifyChecksum: Schema.optionalKey(
+                  Schema.Boolean.annotate({ default: true }),
+                ),
+                writeTimeout: Schema.optionalKey(
+                  Schema.Number.annotate({
+                    default: 30,
+                    format: "int32",
+                  }).check(Schema.isInt().annotate({ expected: "an integer" })),
+                ),
+              }),
+            ),
+            enabled: Schema.optionalKey(Schema.Boolean),
+          }),
+        ),
+        resources: Schema.optionalKey(
+          Schema.Struct({
+            claims: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  name: Schema.String,
+                  request: Schema.optionalKey(Schema.String),
+                }),
+              ),
+            ),
+            limits: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
+                      ),
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+            requests: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
+                      ),
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+          }),
+        ),
+        schedule: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              keep: Schema.optionalKey(Schema.Int),
+              name: Schema.String,
+              schedule: Schema.String,
+              storageName: Schema.String,
+              type: Schema.optionalKey(
+                Schema.Literals(["full", "incremental"]).annotate({
+                  default: "full",
+                }),
+              ),
+            }),
+          ),
+        ),
+        serviceAccountName: Schema.optionalKey(Schema.String),
+        sourcePod: Schema.optionalKey(Schema.String),
+        storages: Schema.optionalKey(
+          Schema.Record(
+            Schema.String,
+            Schema.Struct({
+              affinity: Schema.optionalKey(
+                Schema.Struct({
+                  nodeAffinity: Schema.optionalKey(
+                    Schema.Struct({
+                      preferredDuringSchedulingIgnoredDuringExecution:
+                        Schema.optionalKey(
+                          Schema.Array(
+                            Schema.Struct({
+                              preference: Schema.Struct({
+                                matchExpressions: Schema.optionalKey(
+                                  Schema.Array(
+                                    Schema.Struct({
+                                      key: Schema.String,
+                                      operator: Schema.String,
+                                      values: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                    }),
+                                  ),
+                                ),
+                                matchFields: Schema.optionalKey(
+                                  Schema.Array(
+                                    Schema.Struct({
+                                      key: Schema.String,
+                                      operator: Schema.String,
+                                      values: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                    }),
+                                  ),
+                                ),
+                              }),
+                              weight: Schema.Number.annotate({
+                                format: "int32",
+                              }).check(
+                                Schema.isInt().annotate({
+                                  expected: "an integer",
+                                }),
+                              ),
+                            }),
+                          ),
+                        ),
+                      requiredDuringSchedulingIgnoredDuringExecution:
+                        Schema.optionalKey(
+                          Schema.Struct({
+                            nodeSelectorTerms: Schema.Array(
+                              Schema.Struct({
+                                matchExpressions: Schema.optionalKey(
+                                  Schema.Array(
+                                    Schema.Struct({
+                                      key: Schema.String,
+                                      operator: Schema.String,
+                                      values: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                    }),
+                                  ),
+                                ),
+                                matchFields: Schema.optionalKey(
+                                  Schema.Array(
+                                    Schema.Struct({
+                                      key: Schema.String,
+                                      operator: Schema.String,
+                                      values: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                    }),
+                                  ),
+                                ),
+                              }),
+                            ),
+                          }),
+                        ),
+                    }),
+                  ),
+                  podAffinity: Schema.optionalKey(
+                    Schema.Struct({
+                      preferredDuringSchedulingIgnoredDuringExecution:
+                        Schema.optionalKey(
+                          Schema.Array(
+                            Schema.Struct({
+                              podAffinityTerm: Schema.Struct({
+                                labelSelector: Schema.optionalKey(
                                   Schema.Struct({
                                     matchExpressions: Schema.optionalKey(
                                       Schema.Array(
@@ -436,7 +1685,23 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                                         }),
                                       ),
                                     ),
-                                    matchFields: Schema.optionalKey(
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
+                                  }),
+                                ),
+                                matchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                mismatchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                namespaceSelector: Schema.optionalKey(
+                                  Schema.Struct({
+                                    matchExpressions: Schema.optionalKey(
                                       Schema.Array(
                                         Schema.Struct({
                                           key: Schema.String,
@@ -447,293 +1712,309 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                                         }),
                                       ),
                                     ),
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
                                   }),
                                 ),
+                                namespaces: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                topologyKey: Schema.String,
                               }),
-                            ),
-                        }),
-                      ),
-                      podAffinity: Schema.optionalKey(
-                        Schema.Struct({
-                          preferredDuringSchedulingIgnoredDuringExecution:
-                            Schema.optionalKey(
-                              Schema.Array(
+                              weight: Schema.Number.annotate({
+                                format: "int32",
+                              }).check(
+                                Schema.isInt().annotate({
+                                  expected: "an integer",
+                                }),
+                              ),
+                            }),
+                          ),
+                        ),
+                      requiredDuringSchedulingIgnoredDuringExecution:
+                        Schema.optionalKey(
+                          Schema.Array(
+                            Schema.Struct({
+                              labelSelector: Schema.optionalKey(
                                 Schema.Struct({
-                                  podAffinityTerm: Schema.Struct({
-                                    labelSelector: Schema.optionalKey(
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
                                       Schema.Struct({
-                                        matchExpressions: Schema.optionalKey(
-                                          Schema.Array(
-                                            Schema.Struct({
-                                              key: Schema.String,
-                                              operator: Schema.String,
-                                              values: Schema.optionalKey(
-                                                Schema.Array(Schema.String),
-                                              ),
-                                            }),
-                                          ),
-                                        ),
-                                        matchLabels: Schema.optionalKey(
-                                          Schema.Record(
-                                            Schema.String,
-                                            Schema.String,
-                                          ),
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
                                         ),
                                       }),
                                     ),
-                                    matchLabelKeys: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                    mismatchLabelKeys: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                    namespaceSelector: Schema.optionalKey(
+                                  ),
+                                  matchLabels: Schema.optionalKey(
+                                    Schema.Record(Schema.String, Schema.String),
+                                  ),
+                                }),
+                              ),
+                              matchLabelKeys: Schema.optionalKey(
+                                Schema.Array(Schema.String),
+                              ),
+                              mismatchLabelKeys: Schema.optionalKey(
+                                Schema.Array(Schema.String),
+                              ),
+                              namespaceSelector: Schema.optionalKey(
+                                Schema.Struct({
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
                                       Schema.Struct({
-                                        matchExpressions: Schema.optionalKey(
-                                          Schema.Array(
-                                            Schema.Struct({
-                                              key: Schema.String,
-                                              operator: Schema.String,
-                                              values: Schema.optionalKey(
-                                                Schema.Array(Schema.String),
-                                              ),
-                                            }),
-                                          ),
-                                        ),
-                                        matchLabels: Schema.optionalKey(
-                                          Schema.Record(
-                                            Schema.String,
-                                            Schema.String,
-                                          ),
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
                                         ),
                                       }),
                                     ),
-                                    namespaces: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                    topologyKey: Schema.String,
-                                  }),
-                                  weight: Schema.Number.annotate({
-                                    format: "int32",
-                                  }).check(
-                                    Schema.isInt().annotate({
-                                      expected: "an integer",
-                                    }),
+                                  ),
+                                  matchLabels: Schema.optionalKey(
+                                    Schema.Record(Schema.String, Schema.String),
                                   ),
                                 }),
                               ),
-                            ),
-                          requiredDuringSchedulingIgnoredDuringExecution:
-                            Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  labelSelector: Schema.optionalKey(
-                                    Schema.Struct({
-                                      matchExpressions: Schema.optionalKey(
-                                        Schema.Array(
-                                          Schema.Struct({
-                                            key: Schema.String,
-                                            operator: Schema.String,
-                                            values: Schema.optionalKey(
-                                              Schema.Array(Schema.String),
-                                            ),
-                                          }),
-                                        ),
-                                      ),
-                                      matchLabels: Schema.optionalKey(
-                                        Schema.Record(
-                                          Schema.String,
-                                          Schema.String,
-                                        ),
-                                      ),
-                                    }),
-                                  ),
-                                  matchLabelKeys: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                  mismatchLabelKeys: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                  namespaceSelector: Schema.optionalKey(
-                                    Schema.Struct({
-                                      matchExpressions: Schema.optionalKey(
-                                        Schema.Array(
-                                          Schema.Struct({
-                                            key: Schema.String,
-                                            operator: Schema.String,
-                                            values: Schema.optionalKey(
-                                              Schema.Array(Schema.String),
-                                            ),
-                                          }),
-                                        ),
-                                      ),
-                                      matchLabels: Schema.optionalKey(
-                                        Schema.Record(
-                                          Schema.String,
-                                          Schema.String,
-                                        ),
-                                      ),
-                                    }),
-                                  ),
-                                  namespaces: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                  topologyKey: Schema.String,
-                                }),
+                              namespaces: Schema.optionalKey(
+                                Schema.Array(Schema.String),
                               ),
-                            ),
-                        }),
-                      ),
-                      podAntiAffinity: Schema.optionalKey(
-                        Schema.Struct({
-                          preferredDuringSchedulingIgnoredDuringExecution:
-                            Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  podAffinityTerm: Schema.Struct({
-                                    labelSelector: Schema.optionalKey(
-                                      Schema.Struct({
-                                        matchExpressions: Schema.optionalKey(
-                                          Schema.Array(
-                                            Schema.Struct({
-                                              key: Schema.String,
-                                              operator: Schema.String,
-                                              values: Schema.optionalKey(
-                                                Schema.Array(Schema.String),
-                                              ),
-                                            }),
-                                          ),
-                                        ),
-                                        matchLabels: Schema.optionalKey(
-                                          Schema.Record(
-                                            Schema.String,
-                                            Schema.String,
-                                          ),
-                                        ),
-                                      }),
-                                    ),
-                                    matchLabelKeys: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                    mismatchLabelKeys: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                    namespaceSelector: Schema.optionalKey(
-                                      Schema.Struct({
-                                        matchExpressions: Schema.optionalKey(
-                                          Schema.Array(
-                                            Schema.Struct({
-                                              key: Schema.String,
-                                              operator: Schema.String,
-                                              values: Schema.optionalKey(
-                                                Schema.Array(Schema.String),
-                                              ),
-                                            }),
-                                          ),
-                                        ),
-                                        matchLabels: Schema.optionalKey(
-                                          Schema.Record(
-                                            Schema.String,
-                                            Schema.String,
-                                          ),
-                                        ),
-                                      }),
-                                    ),
-                                    namespaces: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                    topologyKey: Schema.String,
-                                  }),
-                                  weight: Schema.Number.annotate({
-                                    format: "int32",
-                                  }).check(
-                                    Schema.isInt().annotate({
-                                      expected: "an integer",
-                                    }),
-                                  ),
-                                }),
-                              ),
-                            ),
-                          requiredDuringSchedulingIgnoredDuringExecution:
-                            Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  labelSelector: Schema.optionalKey(
-                                    Schema.Struct({
-                                      matchExpressions: Schema.optionalKey(
-                                        Schema.Array(
-                                          Schema.Struct({
-                                            key: Schema.String,
-                                            operator: Schema.String,
-                                            values: Schema.optionalKey(
-                                              Schema.Array(Schema.String),
-                                            ),
-                                          }),
-                                        ),
-                                      ),
-                                      matchLabels: Schema.optionalKey(
-                                        Schema.Record(
-                                          Schema.String,
-                                          Schema.String,
-                                        ),
-                                      ),
-                                    }),
-                                  ),
-                                  matchLabelKeys: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                  mismatchLabelKeys: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                  namespaceSelector: Schema.optionalKey(
-                                    Schema.Struct({
-                                      matchExpressions: Schema.optionalKey(
-                                        Schema.Array(
-                                          Schema.Struct({
-                                            key: Schema.String,
-                                            operator: Schema.String,
-                                            values: Schema.optionalKey(
-                                              Schema.Array(Schema.String),
-                                            ),
-                                          }),
-                                        ),
-                                      ),
-                                      matchLabels: Schema.optionalKey(
-                                        Schema.Record(
-                                          Schema.String,
-                                          Schema.String,
-                                        ),
-                                      ),
-                                    }),
-                                  ),
-                                  namespaces: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                  topologyKey: Schema.String,
-                                }),
-                              ),
-                            ),
-                        }),
-                      ),
+                              topologyKey: Schema.String,
+                            }),
+                          ),
+                        ),
                     }),
                   ),
-                  antiAffinityTopologyKey: Schema.optionalKey(Schema.String),
+                  podAntiAffinity: Schema.optionalKey(
+                    Schema.Struct({
+                      preferredDuringSchedulingIgnoredDuringExecution:
+                        Schema.optionalKey(
+                          Schema.Array(
+                            Schema.Struct({
+                              podAffinityTerm: Schema.Struct({
+                                labelSelector: Schema.optionalKey(
+                                  Schema.Struct({
+                                    matchExpressions: Schema.optionalKey(
+                                      Schema.Array(
+                                        Schema.Struct({
+                                          key: Schema.String,
+                                          operator: Schema.String,
+                                          values: Schema.optionalKey(
+                                            Schema.Array(Schema.String),
+                                          ),
+                                        }),
+                                      ),
+                                    ),
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
+                                  }),
+                                ),
+                                matchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                mismatchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                namespaceSelector: Schema.optionalKey(
+                                  Schema.Struct({
+                                    matchExpressions: Schema.optionalKey(
+                                      Schema.Array(
+                                        Schema.Struct({
+                                          key: Schema.String,
+                                          operator: Schema.String,
+                                          values: Schema.optionalKey(
+                                            Schema.Array(Schema.String),
+                                          ),
+                                        }),
+                                      ),
+                                    ),
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
+                                  }),
+                                ),
+                                namespaces: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                topologyKey: Schema.String,
+                              }),
+                              weight: Schema.Number.annotate({
+                                format: "int32",
+                              }).check(
+                                Schema.isInt().annotate({
+                                  expected: "an integer",
+                                }),
+                              ),
+                            }),
+                          ),
+                        ),
+                      requiredDuringSchedulingIgnoredDuringExecution:
+                        Schema.optionalKey(
+                          Schema.Array(
+                            Schema.Struct({
+                              labelSelector: Schema.optionalKey(
+                                Schema.Struct({
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                  matchLabels: Schema.optionalKey(
+                                    Schema.Record(Schema.String, Schema.String),
+                                  ),
+                                }),
+                              ),
+                              matchLabelKeys: Schema.optionalKey(
+                                Schema.Array(Schema.String),
+                              ),
+                              mismatchLabelKeys: Schema.optionalKey(
+                                Schema.Array(Schema.String),
+                              ),
+                              namespaceSelector: Schema.optionalKey(
+                                Schema.Struct({
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                  matchLabels: Schema.optionalKey(
+                                    Schema.Record(Schema.String, Schema.String),
+                                  ),
+                                }),
+                              ),
+                              namespaces: Schema.optionalKey(
+                                Schema.Array(Schema.String),
+                              ),
+                              topologyKey: Schema.String,
+                            }),
+                          ),
+                        ),
+                    }),
+                  ),
                 }),
               ),
               annotations: Schema.optionalKey(
                 Schema.Record(Schema.String, Schema.String),
               ),
-              checkpointInterval: Schema.optionalKey(
-                Schema.String.annotate({ default: "30s" }),
+              azure: Schema.optionalKey(
+                Schema.Struct({
+                  container: Schema.String,
+                  credentialsSecret: Schema.String,
+                  endpointUrl: Schema.optionalKey(Schema.String),
+                  prefix: Schema.optionalKey(Schema.String),
+                  storageClass: Schema.optionalKey(Schema.String),
+                }),
               ),
-              checkpointSize: Schema.optionalKey(
-                Schema.String.annotate({ default: "16M" }),
-              ),
-              configuration: Schema.optionalKey(Schema.String),
-              connectTimeout: Schema.optionalKey(
-                Schema.Number.annotate({ default: 30, format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
+              containerOptions: Schema.optionalKey(
+                Schema.Struct({
+                  args: Schema.optionalKey(
+                    Schema.Struct({
+                      xbcloud: Schema.optionalKey(Schema.Array(Schema.String)),
+                      xbstream: Schema.optionalKey(Schema.Array(Schema.String)),
+                      xtrabackup: Schema.optionalKey(
+                        Schema.Array(Schema.String),
+                      ),
+                    }),
+                  ),
+                  env: Schema.optionalKey(
+                    Schema.Array(
+                      Schema.Struct({
+                        name: Schema.String,
+                        value: Schema.optionalKey(Schema.String),
+                        valueFrom: Schema.optionalKey(
+                          Schema.Struct({
+                            configMapKeyRef: Schema.optionalKey(
+                              Schema.Struct({
+                                key: Schema.String,
+                                name: Schema.optionalKey(
+                                  Schema.String.annotate({ default: "" }),
+                                ),
+                                optional: Schema.optionalKey(Schema.Boolean),
+                              }),
+                            ),
+                            fieldRef: Schema.optionalKey(
+                              Schema.Struct({
+                                apiVersion: Schema.optionalKey(Schema.String),
+                                fieldPath: Schema.String,
+                              }),
+                            ),
+                            fileKeyRef: Schema.optionalKey(
+                              Schema.Struct({
+                                key: Schema.String,
+                                optional: Schema.optionalKey(
+                                  Schema.Boolean.annotate({ default: false }),
+                                ),
+                                path: Schema.String,
+                                volumeName: Schema.String,
+                              }),
+                            ),
+                            resourceFieldRef: Schema.optionalKey(
+                              Schema.Struct({
+                                containerName: Schema.optionalKey(
+                                  Schema.String,
+                                ),
+                                divisor: Schema.optionalKey(
+                                  Schema.Union([
+                                    Schema.Int.check(
+                                      Schema.isFinite().annotate({
+                                        expected: "a finite number",
+                                      }),
+                                    ),
+                                    Schema.String.check(
+                                      Schema.isPattern(
+                                        new globalThis.RegExp(
+                                          "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                          "u",
+                                        ),
+                                      ).annotate({
+                                        expected:
+                                          "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                      }),
+                                    ),
+                                  ]),
+                                ),
+                                resource: Schema.String,
+                              }),
+                            ),
+                            secretKeyRef: Schema.optionalKey(
+                              Schema.Struct({
+                                key: Schema.String,
+                                name: Schema.optionalKey(
+                                  Schema.String.annotate({ default: "" }),
+                                ),
+                                optional: Schema.optionalKey(Schema.Boolean),
+                              }),
+                            ),
+                          }),
+                        ),
+                      }),
+                    ),
+                  ),
+                }),
               ),
               containerSecurityContext: Schema.optionalKey(
                 Schema.Struct({
@@ -788,334 +2069,28 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                   ),
                 }),
               ),
-              env: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({
-                    name: Schema.String,
-                    value: Schema.optionalKey(Schema.String),
-                    valueFrom: Schema.optionalKey(
-                      Schema.Struct({
-                        configMapKeyRef: Schema.optionalKey(
-                          Schema.Struct({
-                            key: Schema.String,
-                            name: Schema.optionalKey(
-                              Schema.String.annotate({ default: "" }),
-                            ),
-                            optional: Schema.optionalKey(Schema.Boolean),
-                          }),
-                        ),
-                        fieldRef: Schema.optionalKey(
-                          Schema.Struct({
-                            apiVersion: Schema.optionalKey(Schema.String),
-                            fieldPath: Schema.String,
-                          }),
-                        ),
-                        fileKeyRef: Schema.optionalKey(
-                          Schema.Struct({
-                            key: Schema.String,
-                            optional: Schema.optionalKey(
-                              Schema.Boolean.annotate({ default: false }),
-                            ),
-                            path: Schema.String,
-                            volumeName: Schema.String,
-                          }),
-                        ),
-                        resourceFieldRef: Schema.optionalKey(
-                          Schema.Struct({
-                            containerName: Schema.optionalKey(Schema.String),
-                            divisor: Schema.optionalKey(
-                              Schema.Union([
-                                Schema.Int.check(
-                                  Schema.isFinite().annotate({
-                                    expected: "a finite number",
-                                  }),
-                                ),
-                                Schema.String.check(
-                                  Schema.isPattern(
-                                    new globalThis.RegExp(
-                                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                      "u",
-                                    ),
-                                  ).annotate({
-                                    expected:
-                                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                  }),
-                                ),
-                              ]),
-                            ),
-                            resource: Schema.String,
-                          }),
-                        ),
-                        secretKeyRef: Schema.optionalKey(
-                          Schema.Struct({
-                            key: Schema.String,
-                            name: Schema.optionalKey(
-                              Schema.String.annotate({ default: "" }),
-                            ),
-                            optional: Schema.optionalKey(Schema.Boolean),
-                          }),
-                        ),
-                      }),
-                    ),
-                  }),
-                ),
-              ),
-              envFrom: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({
-                    configMapRef: Schema.optionalKey(
-                      Schema.Struct({
-                        name: Schema.optionalKey(
-                          Schema.String.annotate({ default: "" }),
-                        ),
-                        optional: Schema.optionalKey(Schema.Boolean),
-                      }),
-                    ),
-                    prefix: Schema.optionalKey(Schema.String),
-                    secretRef: Schema.optionalKey(
-                      Schema.Struct({
-                        name: Schema.optionalKey(
-                          Schema.String.annotate({ default: "" }),
-                        ),
-                        optional: Schema.optionalKey(Schema.Boolean),
-                      }),
-                    ),
-                  }),
-                ),
-              ),
-              gracePeriod: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              idleTime: Schema.optionalKey(
-                Schema.Number.annotate({ default: 30, format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              image: Schema.optionalKey(Schema.String),
-              imagePullPolicy: Schema.optionalKey(Schema.String),
-              imagePullSecrets: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                  }),
-                ),
-              ),
-              initContainer: Schema.optionalKey(
+              encryptionKeySecret: Schema.optionalKey(
                 Schema.Struct({
-                  containerSecurityContext: Schema.optionalKey(
-                    Schema.Struct({
-                      allowPrivilegeEscalation: Schema.optionalKey(
-                        Schema.Boolean,
-                      ),
-                      appArmorProfile: Schema.optionalKey(
-                        Schema.Struct({
-                          localhostProfile: Schema.optionalKey(Schema.String),
-                          type: Schema.String,
-                        }),
-                      ),
-                      capabilities: Schema.optionalKey(
-                        Schema.Struct({
-                          add: Schema.optionalKey(Schema.Array(Schema.String)),
-                          drop: Schema.optionalKey(Schema.Array(Schema.String)),
-                        }),
-                      ),
-                      privileged: Schema.optionalKey(Schema.Boolean),
-                      procMount: Schema.optionalKey(Schema.String),
-                      readOnlyRootFilesystem: Schema.optionalKey(
-                        Schema.Boolean,
-                      ),
-                      runAsGroup: Schema.optionalKey(
-                        Schema.Number.annotate({ format: "int64" }).check(
-                          Schema.isInt().annotate({ expected: "an integer" }),
-                        ),
-                      ),
-                      runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-                      runAsUser: Schema.optionalKey(
-                        Schema.Number.annotate({ format: "int64" }).check(
-                          Schema.isInt().annotate({ expected: "an integer" }),
-                        ),
-                      ),
-                      seLinuxOptions: Schema.optionalKey(
-                        Schema.Struct({
-                          level: Schema.optionalKey(Schema.String),
-                          role: Schema.optionalKey(Schema.String),
-                          type: Schema.optionalKey(Schema.String),
-                          user: Schema.optionalKey(Schema.String),
-                        }),
-                      ),
-                      seccompProfile: Schema.optionalKey(
-                        Schema.Struct({
-                          localhostProfile: Schema.optionalKey(Schema.String),
-                          type: Schema.String,
-                        }),
-                      ),
-                      windowsOptions: Schema.optionalKey(
-                        Schema.Struct({
-                          gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                          gmsaCredentialSpecName: Schema.optionalKey(
-                            Schema.String,
-                          ),
-                          hostProcess: Schema.optionalKey(Schema.Boolean),
-                          runAsUserName: Schema.optionalKey(Schema.String),
-                        }),
-                      ),
-                    }),
+                  key: Schema.optionalKey(
+                    Schema.String.annotate({ default: "encryptionKey" }),
                   ),
-                  image: Schema.optionalKey(Schema.String),
-                  resources: Schema.optionalKey(
-                    Schema.Struct({
-                      claims: Schema.optionalKey(
-                        Schema.Array(
-                          Schema.Struct({
-                            name: Schema.String,
-                            request: Schema.optionalKey(Schema.String),
-                          }),
-                        ),
-                      ),
-                      limits: Schema.optionalKey(
-                        Schema.Record(
-                          Schema.String,
-                          Schema.Union([
-                            Schema.Int.check(
-                              Schema.isFinite().annotate({
-                                expected: "a finite number",
-                              }),
-                            ),
-                            Schema.String.check(
-                              Schema.isPattern(
-                                new globalThis.RegExp(
-                                  "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                  "u",
-                                ),
-                              ).annotate({
-                                expected:
-                                  "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              }),
-                            ),
-                          ]),
-                        ),
-                      ),
-                      requests: Schema.optionalKey(
-                        Schema.Record(
-                          Schema.String,
-                          Schema.Union([
-                            Schema.Int.check(
-                              Schema.isFinite().annotate({
-                                expected: "a finite number",
-                              }),
-                            ),
-                            Schema.String.check(
-                              Schema.isPattern(
-                                new globalThis.RegExp(
-                                  "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                  "u",
-                                ),
-                              ).annotate({
-                                expected:
-                                  "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              }),
-                            ),
-                          ]),
-                        ),
-                      ),
-                    }),
-                  ),
+                  name: Schema.String,
                 }),
               ),
-              initImage: Schema.optionalKey(Schema.String),
+              gcs: Schema.optionalKey(
+                Schema.Struct({
+                  bucket: Schema.String,
+                  credentialsSecret: Schema.String,
+                  endpointUrl: Schema.optionalKey(Schema.String),
+                  prefix: Schema.optionalKey(Schema.String),
+                  storageClass: Schema.optionalKey(Schema.String),
+                }),
+              ),
               labels: Schema.optionalKey(
                 Schema.Record(Schema.String, Schema.String),
               ),
-              livenessProbe: Schema.optionalKey(
-                Schema.Struct({
-                  exec: Schema.optionalKey(
-                    Schema.Struct({
-                      command: Schema.optionalKey(Schema.Array(Schema.String)),
-                    }),
-                  ),
-                  failureThreshold: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  grpc: Schema.optionalKey(
-                    Schema.Struct({
-                      port: Schema.Number.annotate({ format: "int32" }).check(
-                        Schema.isInt().annotate({ expected: "an integer" }),
-                      ),
-                      service: Schema.optionalKey(
-                        Schema.String.annotate({ default: "" }),
-                      ),
-                    }),
-                  ),
-                  httpGet: Schema.optionalKey(
-                    Schema.Struct({
-                      host: Schema.optionalKey(Schema.String),
-                      httpHeaders: Schema.optionalKey(
-                        Schema.Array(
-                          Schema.Struct({
-                            name: Schema.String,
-                            value: Schema.String,
-                          }),
-                        ),
-                      ),
-                      path: Schema.optionalKey(Schema.String),
-                      port: Schema.Union([Schema.Int, Schema.String]),
-                      scheme: Schema.optionalKey(Schema.String),
-                    }),
-                  ),
-                  initialDelaySeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  periodSeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  successThreshold: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  tcpSocket: Schema.optionalKey(
-                    Schema.Struct({
-                      host: Schema.optionalKey(Schema.String),
-                      port: Schema.Union([Schema.Int, Schema.String]),
-                    }),
-                  ),
-                  terminationGracePeriodSeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int64" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  timeoutSeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                }),
-              ),
-              logLevel: Schema.optionalKey(
-                Schema.String.annotate({ default: "info" }),
-              ),
               nodeSelector: Schema.optionalKey(
                 Schema.Record(Schema.String, Schema.String),
-              ),
-              podDisruptionBudget: Schema.optionalKey(
-                Schema.Struct({
-                  maxUnavailable: Schema.optionalKey(
-                    Schema.Union([Schema.Int, Schema.String]),
-                  ),
-                  minAvailable: Schema.optionalKey(
-                    Schema.Union([Schema.Int, Schema.String]),
-                  ),
-                }),
               ),
               podSecurityContext: Schema.optionalKey(
                 Schema.Struct({
@@ -1184,82 +2159,6 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                 }),
               ),
               priorityClassName: Schema.optionalKey(Schema.String),
-              readTimeout: Schema.optionalKey(
-                Schema.Number.annotate({ default: 30, format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              readinessProbe: Schema.optionalKey(
-                Schema.Struct({
-                  exec: Schema.optionalKey(
-                    Schema.Struct({
-                      command: Schema.optionalKey(Schema.Array(Schema.String)),
-                    }),
-                  ),
-                  failureThreshold: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  grpc: Schema.optionalKey(
-                    Schema.Struct({
-                      port: Schema.Number.annotate({ format: "int32" }).check(
-                        Schema.isInt().annotate({ expected: "an integer" }),
-                      ),
-                      service: Schema.optionalKey(
-                        Schema.String.annotate({ default: "" }),
-                      ),
-                    }),
-                  ),
-                  httpGet: Schema.optionalKey(
-                    Schema.Struct({
-                      host: Schema.optionalKey(Schema.String),
-                      httpHeaders: Schema.optionalKey(
-                        Schema.Array(
-                          Schema.Struct({
-                            name: Schema.String,
-                            value: Schema.String,
-                          }),
-                        ),
-                      ),
-                      path: Schema.optionalKey(Schema.String),
-                      port: Schema.Union([Schema.Int, Schema.String]),
-                      scheme: Schema.optionalKey(Schema.String),
-                    }),
-                  ),
-                  initialDelaySeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  periodSeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  successThreshold: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  tcpSocket: Schema.optionalKey(
-                    Schema.Struct({
-                      host: Schema.optionalKey(Schema.String),
-                      port: Schema.Union([Schema.Int, Schema.String]),
-                    }),
-                  ),
-                  terminationGracePeriodSeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int64" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  timeoutSeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                }),
-              ),
               resources: Schema.optionalKey(
                 Schema.Struct({
                   claims: Schema.optionalKey(
@@ -1318,109 +2217,17 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                   ),
                 }),
               ),
-              rewriteFileSize: Schema.optionalKey(
-                Schema.String.annotate({ default: "128M" }),
-              ),
               runtimeClassName: Schema.optionalKey(Schema.String),
+              s3: Schema.optionalKey(
+                Schema.Struct({
+                  bucket: Schema.String,
+                  credentialsSecret: Schema.String,
+                  endpointUrl: Schema.optionalKey(Schema.String),
+                  prefix: Schema.optionalKey(Schema.String),
+                  region: Schema.optionalKey(Schema.String),
+                }),
+              ),
               schedulerName: Schema.optionalKey(Schema.String),
-              serverId: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              serviceAccountName: Schema.optionalKey(Schema.String),
-              size: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              sslMode: Schema.optionalKey(
-                Schema.String.annotate({ default: "verify_identity" }),
-              ),
-              startupProbe: Schema.optionalKey(
-                Schema.Struct({
-                  exec: Schema.optionalKey(
-                    Schema.Struct({
-                      command: Schema.optionalKey(Schema.Array(Schema.String)),
-                    }),
-                  ),
-                  failureThreshold: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  grpc: Schema.optionalKey(
-                    Schema.Struct({
-                      port: Schema.Number.annotate({ format: "int32" }).check(
-                        Schema.isInt().annotate({ expected: "an integer" }),
-                      ),
-                      service: Schema.optionalKey(
-                        Schema.String.annotate({ default: "" }),
-                      ),
-                    }),
-                  ),
-                  httpGet: Schema.optionalKey(
-                    Schema.Struct({
-                      host: Schema.optionalKey(Schema.String),
-                      httpHeaders: Schema.optionalKey(
-                        Schema.Array(
-                          Schema.Struct({
-                            name: Schema.String,
-                            value: Schema.String,
-                          }),
-                        ),
-                      ),
-                      path: Schema.optionalKey(Schema.String),
-                      port: Schema.Union([Schema.Int, Schema.String]),
-                      scheme: Schema.optionalKey(Schema.String),
-                    }),
-                  ),
-                  initialDelaySeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  periodSeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  successThreshold: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  tcpSocket: Schema.optionalKey(
-                    Schema.Struct({
-                      host: Schema.optionalKey(Schema.String),
-                      port: Schema.Union([Schema.Int, Schema.String]),
-                    }),
-                  ),
-                  terminationGracePeriodSeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int64" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  timeoutSeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                }),
-              ),
-              storage: Schema.optionalKey(
-                Schema.Struct({
-                  s3: Schema.optionalKey(
-                    Schema.Struct({
-                      bucket: Schema.String,
-                      credentialsSecret: Schema.String,
-                      endpointUrl: Schema.optionalKey(Schema.String),
-                      prefix: Schema.optionalKey(Schema.String),
-                      region: Schema.optionalKey(Schema.String),
-                    }),
-                  ),
-                }),
-              ),
               tolerations: Schema.optionalKey(
                 Schema.Array(
                   Schema.Struct({
@@ -1475,95 +2282,275 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                   }),
                 ),
               ),
-              verifyChecksum: Schema.optionalKey(
-                Schema.Boolean.annotate({ default: true }),
-              ),
-              writeTimeout: Schema.optionalKey(
-                Schema.Number.annotate({ default: 30, format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
+              type: Schema.String,
+              verifyTLS: Schema.optionalKey(Schema.Boolean),
+              volumeSpec: Schema.optionalKey(
+                Schema.Struct({
+                  emptyDir: Schema.optionalKey(
+                    Schema.Struct({
+                      medium: Schema.optionalKey(Schema.String),
+                      sizeLimit: Schema.optionalKey(
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
+                    }),
+                  ),
+                  hostPath: Schema.optionalKey(
+                    Schema.Struct({
+                      path: Schema.String,
+                      type: Schema.optionalKey(Schema.String),
+                    }),
+                  ),
+                  persistentVolumeClaim: Schema.optionalKey(
+                    Schema.Struct({
+                      accessModes: Schema.optionalKey(
+                        Schema.Array(Schema.String),
+                      ),
+                      dataSource: Schema.optionalKey(
+                        Schema.Struct({
+                          apiGroup: Schema.optionalKey(Schema.String),
+                          kind: Schema.String,
+                          name: Schema.String,
+                        }),
+                      ),
+                      dataSourceRef: Schema.optionalKey(
+                        Schema.Struct({
+                          apiGroup: Schema.optionalKey(Schema.String),
+                          kind: Schema.String,
+                          name: Schema.String,
+                          namespace: Schema.optionalKey(Schema.String),
+                        }),
+                      ),
+                      resources: Schema.optionalKey(
+                        Schema.Struct({
+                          limits: Schema.optionalKey(
+                            Schema.Record(
+                              Schema.String,
+                              Schema.Union([
+                                Schema.Int.check(
+                                  Schema.isFinite().annotate({
+                                    expected: "a finite number",
+                                  }),
+                                ),
+                                Schema.String.check(
+                                  Schema.isPattern(
+                                    new globalThis.RegExp(
+                                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                      "u",
+                                    ),
+                                  ).annotate({
+                                    expected:
+                                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                  }),
+                                ),
+                              ]),
+                            ),
+                          ),
+                          requests: Schema.optionalKey(
+                            Schema.Record(
+                              Schema.String,
+                              Schema.Union([
+                                Schema.Int.check(
+                                  Schema.isFinite().annotate({
+                                    expected: "a finite number",
+                                  }),
+                                ),
+                                Schema.String.check(
+                                  Schema.isPattern(
+                                    new globalThis.RegExp(
+                                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                      "u",
+                                    ),
+                                  ).annotate({
+                                    expected:
+                                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                  }),
+                                ),
+                              ]),
+                            ),
+                          ),
+                        }),
+                      ),
+                      selector: Schema.optionalKey(
+                        Schema.Struct({
+                          matchExpressions: Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                key: Schema.String,
+                                operator: Schema.String,
+                                values: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                              }),
+                            ),
+                          ),
+                          matchLabels: Schema.optionalKey(
+                            Schema.Record(Schema.String, Schema.String),
+                          ),
+                        }),
+                      ),
+                      storageClassName: Schema.optionalKey(Schema.String),
+                      volumeAttributesClassName: Schema.optionalKey(
+                        Schema.String,
+                      ),
+                      volumeMode: Schema.optionalKey(Schema.String),
+                      volumeName: Schema.optionalKey(Schema.String),
+                    }),
+                  ),
+                }),
               ),
             }),
           ),
-          enabled: Schema.optionalKey(Schema.Boolean),
-        }),
-      ),
-      resources: Schema.optionalKey(
-        Schema.Struct({
-          claims: Schema.optionalKey(
-            Schema.Array(
+        ),
+      }),
+    ),
+    clusterServiceDNSSuffix: Schema.optionalKey(Schema.String),
+    crVersion: Schema.optionalKey(Schema.String),
+    enableVolumeExpansion: Schema.optionalKey(Schema.Boolean),
+    ignoreAnnotations: Schema.optionalKey(Schema.Array(Schema.String)),
+    ignoreLabels: Schema.optionalKey(Schema.Array(Schema.String)),
+    initContainer: Schema.optionalKey(
+      Schema.Struct({
+        containerSecurityContext: Schema.optionalKey(
+          Schema.Struct({
+            allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
+            appArmorProfile: Schema.optionalKey(
               Schema.Struct({
-                name: Schema.String,
-                request: Schema.optionalKey(Schema.String),
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
               }),
             ),
-          ),
-          limits: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
+            capabilities: Schema.optionalKey(
+              Schema.Struct({
+                add: Schema.optionalKey(Schema.Array(Schema.String)),
+                drop: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
             ),
-          ),
-          requests: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
+            privileged: Schema.optionalKey(Schema.Boolean),
+            procMount: Schema.optionalKey(Schema.String),
+            readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+            runAsGroup: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
             ),
-          ),
-        }),
-      ),
-      schedule: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            keep: Schema.optionalKey(Schema.Int),
-            name: Schema.String,
-            schedule: Schema.String,
-            storageName: Schema.String,
-            type: Schema.optionalKey(
-              Schema.Literals(["full", "incremental"]).annotate({
-                default: "full",
+            runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+            runAsUser: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            seLinuxOptions: Schema.optionalKey(
+              Schema.Struct({
+                level: Schema.optionalKey(Schema.String),
+                role: Schema.optionalKey(Schema.String),
+                type: Schema.optionalKey(Schema.String),
+                user: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            seccompProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            windowsOptions: Schema.optionalKey(
+              Schema.Struct({
+                gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                hostProcess: Schema.optionalKey(Schema.Boolean),
+                runAsUserName: Schema.optionalKey(Schema.String),
               }),
             ),
           }),
         ),
-      ),
-      serviceAccountName: Schema.optionalKey(Schema.String),
-      sourcePod: Schema.optionalKey(Schema.String),
-      storages: Schema.optionalKey(
-        Schema.Record(
-          Schema.String,
+        image: Schema.optionalKey(Schema.String),
+        resources: Schema.optionalKey(
           Schema.Struct({
-            affinity: Schema.optionalKey(
+            claims: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  name: Schema.String,
+                  request: Schema.optionalKey(Schema.String),
+                }),
+              ),
+            ),
+            limits: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
+                      ),
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+            requests: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
+                      ),
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+          }),
+        ),
+      }),
+    ),
+    initImage: Schema.optionalKey(Schema.String),
+    metadata: Schema.optionalKey(
+      Schema.Struct({
+        annotations: Schema.optionalKey(
+          Schema.Record(Schema.String, Schema.String),
+        ),
+        labels: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+      }),
+    ),
+    mysql: Schema.optionalKey(
+      Schema.Struct({
+        affinity: Schema.optionalKey(
+          Schema.Struct({
+            advanced: Schema.optionalKey(
               Schema.Struct({
                 nodeAffinity: Schema.optionalKey(
                   Schema.Struct({
@@ -1878,101 +2865,226 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                 ),
               }),
             ),
+            antiAffinityTopologyKey: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        annotations: Schema.optionalKey(
+          Schema.Record(Schema.String, Schema.String),
+        ),
+        autoRecovery: Schema.optionalKey(Schema.Boolean),
+        bootstrap: Schema.optionalKey(
+          Schema.Struct({
+            mode: Schema.optionalKey(
+              Schema.Literals(["auto", "manual"]).annotate({ default: "auto" }),
+            ),
+          }),
+        ),
+        clusterType: Schema.optionalKey(
+          Schema.Literals(["group-replication", "async"]).annotate({
+            default: "group-replication",
+          }),
+        ),
+        configuration: Schema.optionalKey(Schema.String),
+        containerSecurityContext: Schema.optionalKey(
+          Schema.Struct({
+            allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
+            appArmorProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            capabilities: Schema.optionalKey(
+              Schema.Struct({
+                add: Schema.optionalKey(Schema.Array(Schema.String)),
+                drop: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            privileged: Schema.optionalKey(Schema.Boolean),
+            procMount: Schema.optionalKey(Schema.String),
+            readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+            runAsGroup: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+            runAsUser: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            seLinuxOptions: Schema.optionalKey(
+              Schema.Struct({
+                level: Schema.optionalKey(Schema.String),
+                role: Schema.optionalKey(Schema.String),
+                type: Schema.optionalKey(Schema.String),
+                user: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            seccompProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            windowsOptions: Schema.optionalKey(
+              Schema.Struct({
+                gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                hostProcess: Schema.optionalKey(Schema.Boolean),
+                runAsUserName: Schema.optionalKey(Schema.String),
+              }),
+            ),
+          }),
+        ),
+        env: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              name: Schema.String,
+              value: Schema.optionalKey(Schema.String),
+              valueFrom: Schema.optionalKey(
+                Schema.Struct({
+                  configMapKeyRef: Schema.optionalKey(
+                    Schema.Struct({
+                      key: Schema.String,
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                      optional: Schema.optionalKey(Schema.Boolean),
+                    }),
+                  ),
+                  fieldRef: Schema.optionalKey(
+                    Schema.Struct({
+                      apiVersion: Schema.optionalKey(Schema.String),
+                      fieldPath: Schema.String,
+                    }),
+                  ),
+                  fileKeyRef: Schema.optionalKey(
+                    Schema.Struct({
+                      key: Schema.String,
+                      optional: Schema.optionalKey(
+                        Schema.Boolean.annotate({ default: false }),
+                      ),
+                      path: Schema.String,
+                      volumeName: Schema.String,
+                    }),
+                  ),
+                  resourceFieldRef: Schema.optionalKey(
+                    Schema.Struct({
+                      containerName: Schema.optionalKey(Schema.String),
+                      divisor: Schema.optionalKey(
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
+                      resource: Schema.String,
+                    }),
+                  ),
+                  secretKeyRef: Schema.optionalKey(
+                    Schema.Struct({
+                      key: Schema.String,
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                      optional: Schema.optionalKey(Schema.Boolean),
+                    }),
+                  ),
+                }),
+              ),
+            }),
+          ),
+        ),
+        envFrom: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              configMapRef: Schema.optionalKey(
+                Schema.Struct({
+                  name: Schema.optionalKey(
+                    Schema.String.annotate({ default: "" }),
+                  ),
+                  optional: Schema.optionalKey(Schema.Boolean),
+                }),
+              ),
+              prefix: Schema.optionalKey(Schema.String),
+              secretRef: Schema.optionalKey(
+                Schema.Struct({
+                  name: Schema.optionalKey(
+                    Schema.String.annotate({ default: "" }),
+                  ),
+                  optional: Schema.optionalKey(Schema.Boolean),
+                }),
+              ),
+            }),
+          ),
+        ),
+        expose: Schema.optionalKey(
+          Schema.Struct({
+            allocateLoadBalancerNodePorts: Schema.optionalKey(Schema.Boolean),
             annotations: Schema.optionalKey(
               Schema.Record(Schema.String, Schema.String),
             ),
-            azure: Schema.optionalKey(
-              Schema.Struct({
-                container: Schema.String,
-                credentialsSecret: Schema.String,
-                endpointUrl: Schema.optionalKey(Schema.String),
-                prefix: Schema.optionalKey(Schema.String),
-                storageClass: Schema.optionalKey(Schema.String),
-              }),
+            enabled: Schema.optionalKey(Schema.Boolean),
+            externalTrafficPolicy: Schema.optionalKey(Schema.String),
+            internalTrafficPolicy: Schema.optionalKey(Schema.String),
+            labels: Schema.optionalKey(
+              Schema.Record(Schema.String, Schema.String),
             ),
-            containerOptions: Schema.optionalKey(
-              Schema.Struct({
-                args: Schema.optionalKey(
-                  Schema.Struct({
-                    xbcloud: Schema.optionalKey(Schema.Array(Schema.String)),
-                    xbstream: Schema.optionalKey(Schema.Array(Schema.String)),
-                    xtrabackup: Schema.optionalKey(Schema.Array(Schema.String)),
-                  }),
-                ),
-                env: Schema.optionalKey(
-                  Schema.Array(
-                    Schema.Struct({
-                      name: Schema.String,
-                      value: Schema.optionalKey(Schema.String),
-                      valueFrom: Schema.optionalKey(
-                        Schema.Struct({
-                          configMapKeyRef: Schema.optionalKey(
-                            Schema.Struct({
-                              key: Schema.String,
-                              name: Schema.optionalKey(
-                                Schema.String.annotate({ default: "" }),
-                              ),
-                              optional: Schema.optionalKey(Schema.Boolean),
-                            }),
-                          ),
-                          fieldRef: Schema.optionalKey(
-                            Schema.Struct({
-                              apiVersion: Schema.optionalKey(Schema.String),
-                              fieldPath: Schema.String,
-                            }),
-                          ),
-                          fileKeyRef: Schema.optionalKey(
-                            Schema.Struct({
-                              key: Schema.String,
-                              optional: Schema.optionalKey(
-                                Schema.Boolean.annotate({ default: false }),
-                              ),
-                              path: Schema.String,
-                              volumeName: Schema.String,
-                            }),
-                          ),
-                          resourceFieldRef: Schema.optionalKey(
-                            Schema.Struct({
-                              containerName: Schema.optionalKey(Schema.String),
-                              divisor: Schema.optionalKey(
-                                Schema.Union([
-                                  Schema.Int.check(
-                                    Schema.isFinite().annotate({
-                                      expected: "a finite number",
-                                    }),
-                                  ),
-                                  Schema.String.check(
-                                    Schema.isPattern(
-                                      new globalThis.RegExp(
-                                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                        "u",
-                                      ),
-                                    ).annotate({
-                                      expected:
-                                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                    }),
-                                  ),
-                                ]),
-                              ),
-                              resource: Schema.String,
-                            }),
-                          ),
-                          secretKeyRef: Schema.optionalKey(
-                            Schema.Struct({
-                              key: Schema.String,
-                              name: Schema.optionalKey(
-                                Schema.String.annotate({ default: "" }),
-                              ),
-                              optional: Schema.optionalKey(Schema.Boolean),
-                            }),
-                          ),
-                        }),
-                      ),
-                    }),
-                  ),
-                ),
-              }),
+            loadBalancerSourceRanges: Schema.optionalKey(
+              Schema.Array(Schema.String),
             ),
+            type: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        exposePrimary: Schema.optionalKey(
+          Schema.Struct({
+            allocateLoadBalancerNodePorts: Schema.optionalKey(Schema.Boolean),
+            annotations: Schema.optionalKey(
+              Schema.Record(Schema.String, Schema.String),
+            ),
+            enabled: Schema.optionalKey(Schema.Boolean),
+            externalTrafficPolicy: Schema.optionalKey(Schema.String),
+            internalTrafficPolicy: Schema.optionalKey(Schema.String),
+            labels: Schema.optionalKey(
+              Schema.Record(Schema.String, Schema.String),
+            ),
+            loadBalancerSourceRanges: Schema.optionalKey(
+              Schema.Array(Schema.String),
+            ),
+            type: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        gracePeriod: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int64" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        image: Schema.optionalKey(Schema.String),
+        imagePullPolicy: Schema.optionalKey(Schema.String),
+        imagePullSecrets: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              name: Schema.optionalKey(Schema.String.annotate({ default: "" })),
+            }),
+          ),
+        ),
+        initContainer: Schema.optionalKey(
+          Schema.Struct({
             containerSecurityContext: Schema.optionalKey(
               Schema.Struct({
                 allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
@@ -2026,96 +3138,7 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                 ),
               }),
             ),
-            encryptionKeySecret: Schema.optionalKey(
-              Schema.Struct({
-                key: Schema.optionalKey(
-                  Schema.String.annotate({ default: "encryptionKey" }),
-                ),
-                name: Schema.String,
-              }),
-            ),
-            gcs: Schema.optionalKey(
-              Schema.Struct({
-                bucket: Schema.String,
-                credentialsSecret: Schema.String,
-                endpointUrl: Schema.optionalKey(Schema.String),
-                prefix: Schema.optionalKey(Schema.String),
-                storageClass: Schema.optionalKey(Schema.String),
-              }),
-            ),
-            labels: Schema.optionalKey(
-              Schema.Record(Schema.String, Schema.String),
-            ),
-            nodeSelector: Schema.optionalKey(
-              Schema.Record(Schema.String, Schema.String),
-            ),
-            podSecurityContext: Schema.optionalKey(
-              Schema.Struct({
-                appArmorProfile: Schema.optionalKey(
-                  Schema.Struct({
-                    localhostProfile: Schema.optionalKey(Schema.String),
-                    type: Schema.String,
-                  }),
-                ),
-                fsGroup: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int64" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                fsGroupChangePolicy: Schema.optionalKey(Schema.String),
-                runAsGroup: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int64" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-                runAsUser: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int64" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                seLinuxChangePolicy: Schema.optionalKey(Schema.String),
-                seLinuxOptions: Schema.optionalKey(
-                  Schema.Struct({
-                    level: Schema.optionalKey(Schema.String),
-                    role: Schema.optionalKey(Schema.String),
-                    type: Schema.optionalKey(Schema.String),
-                    user: Schema.optionalKey(Schema.String),
-                  }),
-                ),
-                seccompProfile: Schema.optionalKey(
-                  Schema.Struct({
-                    localhostProfile: Schema.optionalKey(Schema.String),
-                    type: Schema.String,
-                  }),
-                ),
-                supplementalGroups: Schema.optionalKey(
-                  Schema.Array(
-                    Schema.Number.annotate({ format: "int64" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                ),
-                supplementalGroupsPolicy: Schema.optionalKey(Schema.String),
-                sysctls: Schema.optionalKey(
-                  Schema.Array(
-                    Schema.Struct({
-                      name: Schema.String,
-                      value: Schema.String,
-                    }),
-                  ),
-                ),
-                windowsOptions: Schema.optionalKey(
-                  Schema.Struct({
-                    gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                    gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-                    hostProcess: Schema.optionalKey(Schema.Boolean),
-                    runAsUserName: Schema.optionalKey(Schema.String),
-                  }),
-                ),
-              }),
-            ),
-            priorityClassName: Schema.optionalKey(Schema.String),
+            image: Schema.optionalKey(Schema.String),
             resources: Schema.optionalKey(
               Schema.Struct({
                 claims: Schema.optionalKey(
@@ -2174,1277 +3197,1463 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                 ),
               }),
             ),
-            runtimeClassName: Schema.optionalKey(Schema.String),
-            s3: Schema.optionalKey(
-              Schema.Struct({
-                bucket: Schema.String,
-                credentialsSecret: Schema.String,
-                endpointUrl: Schema.optionalKey(Schema.String),
-                prefix: Schema.optionalKey(Schema.String),
-                region: Schema.optionalKey(Schema.String),
-              }),
-            ),
-            schedulerName: Schema.optionalKey(Schema.String),
-            tolerations: Schema.optionalKey(
-              Schema.Array(
-                Schema.Struct({
-                  effect: Schema.optionalKey(Schema.String),
-                  key: Schema.optionalKey(Schema.String),
-                  operator: Schema.optionalKey(Schema.String),
-                  tolerationSeconds: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int64" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  value: Schema.optionalKey(Schema.String),
-                }),
-              ),
-            ),
-            topologySpreadConstraints: Schema.optionalKey(
-              Schema.Array(
-                Schema.Struct({
-                  labelSelector: Schema.optionalKey(
-                    Schema.Struct({
-                      matchExpressions: Schema.optionalKey(
-                        Schema.Array(
-                          Schema.Struct({
-                            key: Schema.String,
-                            operator: Schema.String,
-                            values: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                          }),
-                        ),
-                      ),
-                      matchLabels: Schema.optionalKey(
-                        Schema.Record(Schema.String, Schema.String),
-                      ),
-                    }),
-                  ),
-                  matchLabelKeys: Schema.optionalKey(
-                    Schema.Array(Schema.String),
-                  ),
-                  maxSkew: Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                  minDomains: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  nodeAffinityPolicy: Schema.optionalKey(Schema.String),
-                  nodeTaintsPolicy: Schema.optionalKey(Schema.String),
-                  topologyKey: Schema.String,
-                  whenUnsatisfiable: Schema.String,
-                }),
-              ),
-            ),
-            type: Schema.String,
-            verifyTLS: Schema.optionalKey(Schema.Boolean),
-            volumeSpec: Schema.optionalKey(
-              Schema.Struct({
-                emptyDir: Schema.optionalKey(
-                  Schema.Struct({
-                    medium: Schema.optionalKey(Schema.String),
-                    sizeLimit: Schema.optionalKey(
-                      Schema.Union([
-                        Schema.Int.check(
-                          Schema.isFinite().annotate({
-                            expected: "a finite number",
-                          }),
-                        ),
-                        Schema.String.check(
-                          Schema.isPattern(
-                            new globalThis.RegExp(
-                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              "u",
-                            ),
-                          ).annotate({
-                            expected:
-                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          }),
-                        ),
-                      ]),
-                    ),
-                  }),
-                ),
-                hostPath: Schema.optionalKey(
-                  Schema.Struct({
-                    path: Schema.String,
-                    type: Schema.optionalKey(Schema.String),
-                  }),
-                ),
-                persistentVolumeClaim: Schema.optionalKey(
-                  Schema.Struct({
-                    accessModes: Schema.optionalKey(
-                      Schema.Array(Schema.String),
-                    ),
-                    dataSource: Schema.optionalKey(
-                      Schema.Struct({
-                        apiGroup: Schema.optionalKey(Schema.String),
-                        kind: Schema.String,
-                        name: Schema.String,
-                      }),
-                    ),
-                    dataSourceRef: Schema.optionalKey(
-                      Schema.Struct({
-                        apiGroup: Schema.optionalKey(Schema.String),
-                        kind: Schema.String,
-                        name: Schema.String,
-                        namespace: Schema.optionalKey(Schema.String),
-                      }),
-                    ),
-                    resources: Schema.optionalKey(
-                      Schema.Struct({
-                        limits: Schema.optionalKey(
-                          Schema.Record(
-                            Schema.String,
-                            Schema.Union([
-                              Schema.Int.check(
-                                Schema.isFinite().annotate({
-                                  expected: "a finite number",
-                                }),
-                              ),
-                              Schema.String.check(
-                                Schema.isPattern(
-                                  new globalThis.RegExp(
-                                    "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                    "u",
-                                  ),
-                                ).annotate({
-                                  expected:
-                                    "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                }),
-                              ),
-                            ]),
-                          ),
-                        ),
-                        requests: Schema.optionalKey(
-                          Schema.Record(
-                            Schema.String,
-                            Schema.Union([
-                              Schema.Int.check(
-                                Schema.isFinite().annotate({
-                                  expected: "a finite number",
-                                }),
-                              ),
-                              Schema.String.check(
-                                Schema.isPattern(
-                                  new globalThis.RegExp(
-                                    "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                    "u",
-                                  ),
-                                ).annotate({
-                                  expected:
-                                    "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                }),
-                              ),
-                            ]),
-                          ),
-                        ),
-                      }),
-                    ),
-                    selector: Schema.optionalKey(
-                      Schema.Struct({
-                        matchExpressions: Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              key: Schema.String,
-                              operator: Schema.String,
-                              values: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                            }),
-                          ),
-                        ),
-                        matchLabels: Schema.optionalKey(
-                          Schema.Record(Schema.String, Schema.String),
-                        ),
-                      }),
-                    ),
-                    storageClassName: Schema.optionalKey(Schema.String),
-                    volumeAttributesClassName: Schema.optionalKey(
-                      Schema.String,
-                    ),
-                    volumeMode: Schema.optionalKey(Schema.String),
-                    volumeName: Schema.optionalKey(Schema.String),
-                  }),
-                ),
-              }),
-            ),
           }),
         ),
-      ),
-    }),
-  ),
-  clusterServiceDNSSuffix: Schema.optionalKey(Schema.String),
-  crVersion: Schema.optionalKey(Schema.String),
-  enableVolumeExpansion: Schema.optionalKey(Schema.Boolean),
-  ignoreAnnotations: Schema.optionalKey(Schema.Array(Schema.String)),
-  ignoreLabels: Schema.optionalKey(Schema.Array(Schema.String)),
-  initContainer: Schema.optionalKey(
-    Schema.Struct({
-      containerSecurityContext: Schema.optionalKey(
-        Schema.Struct({
-          allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-          appArmorProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          capabilities: Schema.optionalKey(
-            Schema.Struct({
-              add: Schema.optionalKey(Schema.Array(Schema.String)),
-              drop: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          privileged: Schema.optionalKey(Schema.Boolean),
-          procMount: Schema.optionalKey(Schema.String),
-          readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-          runAsGroup: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-          runAsUser: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          seLinuxOptions: Schema.optionalKey(
-            Schema.Struct({
-              level: Schema.optionalKey(Schema.String),
-              role: Schema.optionalKey(Schema.String),
-              type: Schema.optionalKey(Schema.String),
-              user: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          seccompProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          windowsOptions: Schema.optionalKey(
-            Schema.Struct({
-              gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-              gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-              hostProcess: Schema.optionalKey(Schema.Boolean),
-              runAsUserName: Schema.optionalKey(Schema.String),
-            }),
-          ),
-        }),
-      ),
-      image: Schema.optionalKey(Schema.String),
-      resources: Schema.optionalKey(
-        Schema.Struct({
-          claims: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                name: Schema.String,
-                request: Schema.optionalKey(Schema.String),
-              }),
-            ),
-          ),
-          limits: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
-            ),
-          ),
-          requests: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
-            ),
-          ),
-        }),
-      ),
-    }),
-  ),
-  initImage: Schema.optionalKey(Schema.String),
-  metadata: Schema.optionalKey(
-    Schema.Struct({
-      annotations: Schema.optionalKey(
-        Schema.Record(Schema.String, Schema.String),
-      ),
-      labels: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
-    }),
-  ),
-  mysql: Schema.optionalKey(
-    Schema.Struct({
-      affinity: Schema.optionalKey(
-        Schema.Struct({
-          advanced: Schema.optionalKey(
-            Schema.Struct({
-              nodeAffinity: Schema.optionalKey(
-                Schema.Struct({
-                  preferredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Array(
-                        Schema.Struct({
-                          preference: Schema.Struct({
-                            matchExpressions: Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  key: Schema.String,
-                                  operator: Schema.String,
-                                  values: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                }),
-                              ),
-                            ),
-                            matchFields: Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  key: Schema.String,
-                                  operator: Schema.String,
-                                  values: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                }),
-                              ),
-                            ),
-                          }),
-                          weight: Schema.Number.annotate({
-                            format: "int32",
-                          }).check(
-                            Schema.isInt().annotate({ expected: "an integer" }),
-                          ),
-                        }),
-                      ),
-                    ),
-                  requiredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Struct({
-                        nodeSelectorTerms: Schema.Array(
-                          Schema.Struct({
-                            matchExpressions: Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  key: Schema.String,
-                                  operator: Schema.String,
-                                  values: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                }),
-                              ),
-                            ),
-                            matchFields: Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  key: Schema.String,
-                                  operator: Schema.String,
-                                  values: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                }),
-                              ),
-                            ),
-                          }),
-                        ),
-                      }),
-                    ),
-                }),
-              ),
-              podAffinity: Schema.optionalKey(
-                Schema.Struct({
-                  preferredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Array(
-                        Schema.Struct({
-                          podAffinityTerm: Schema.Struct({
-                            labelSelector: Schema.optionalKey(
-                              Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchLabels: Schema.optionalKey(
-                                  Schema.Record(Schema.String, Schema.String),
-                                ),
-                              }),
-                            ),
-                            matchLabelKeys: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            mismatchLabelKeys: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            namespaceSelector: Schema.optionalKey(
-                              Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchLabels: Schema.optionalKey(
-                                  Schema.Record(Schema.String, Schema.String),
-                                ),
-                              }),
-                            ),
-                            namespaces: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            topologyKey: Schema.String,
-                          }),
-                          weight: Schema.Number.annotate({
-                            format: "int32",
-                          }).check(
-                            Schema.isInt().annotate({ expected: "an integer" }),
-                          ),
-                        }),
-                      ),
-                    ),
-                  requiredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Array(
-                        Schema.Struct({
-                          labelSelector: Schema.optionalKey(
-                            Schema.Struct({
-                              matchExpressions: Schema.optionalKey(
-                                Schema.Array(
-                                  Schema.Struct({
-                                    key: Schema.String,
-                                    operator: Schema.String,
-                                    values: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                  }),
-                                ),
-                              ),
-                              matchLabels: Schema.optionalKey(
-                                Schema.Record(Schema.String, Schema.String),
-                              ),
-                            }),
-                          ),
-                          matchLabelKeys: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          mismatchLabelKeys: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          namespaceSelector: Schema.optionalKey(
-                            Schema.Struct({
-                              matchExpressions: Schema.optionalKey(
-                                Schema.Array(
-                                  Schema.Struct({
-                                    key: Schema.String,
-                                    operator: Schema.String,
-                                    values: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                  }),
-                                ),
-                              ),
-                              matchLabels: Schema.optionalKey(
-                                Schema.Record(Schema.String, Schema.String),
-                              ),
-                            }),
-                          ),
-                          namespaces: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          topologyKey: Schema.String,
-                        }),
-                      ),
-                    ),
-                }),
-              ),
-              podAntiAffinity: Schema.optionalKey(
-                Schema.Struct({
-                  preferredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Array(
-                        Schema.Struct({
-                          podAffinityTerm: Schema.Struct({
-                            labelSelector: Schema.optionalKey(
-                              Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchLabels: Schema.optionalKey(
-                                  Schema.Record(Schema.String, Schema.String),
-                                ),
-                              }),
-                            ),
-                            matchLabelKeys: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            mismatchLabelKeys: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            namespaceSelector: Schema.optionalKey(
-                              Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchLabels: Schema.optionalKey(
-                                  Schema.Record(Schema.String, Schema.String),
-                                ),
-                              }),
-                            ),
-                            namespaces: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            topologyKey: Schema.String,
-                          }),
-                          weight: Schema.Number.annotate({
-                            format: "int32",
-                          }).check(
-                            Schema.isInt().annotate({ expected: "an integer" }),
-                          ),
-                        }),
-                      ),
-                    ),
-                  requiredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Array(
-                        Schema.Struct({
-                          labelSelector: Schema.optionalKey(
-                            Schema.Struct({
-                              matchExpressions: Schema.optionalKey(
-                                Schema.Array(
-                                  Schema.Struct({
-                                    key: Schema.String,
-                                    operator: Schema.String,
-                                    values: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                  }),
-                                ),
-                              ),
-                              matchLabels: Schema.optionalKey(
-                                Schema.Record(Schema.String, Schema.String),
-                              ),
-                            }),
-                          ),
-                          matchLabelKeys: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          mismatchLabelKeys: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          namespaceSelector: Schema.optionalKey(
-                            Schema.Struct({
-                              matchExpressions: Schema.optionalKey(
-                                Schema.Array(
-                                  Schema.Struct({
-                                    key: Schema.String,
-                                    operator: Schema.String,
-                                    values: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                  }),
-                                ),
-                              ),
-                              matchLabels: Schema.optionalKey(
-                                Schema.Record(Schema.String, Schema.String),
-                              ),
-                            }),
-                          ),
-                          namespaces: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          topologyKey: Schema.String,
-                        }),
-                      ),
-                    ),
-                }),
-              ),
-            }),
-          ),
-          antiAffinityTopologyKey: Schema.optionalKey(Schema.String),
-        }),
-      ),
-      annotations: Schema.optionalKey(
-        Schema.Record(Schema.String, Schema.String),
-      ),
-      autoRecovery: Schema.optionalKey(Schema.Boolean),
-      bootstrap: Schema.optionalKey(
-        Schema.Struct({
-          mode: Schema.optionalKey(
-            Schema.Literals(["auto", "manual"]).annotate({ default: "auto" }),
-          ),
-        }),
-      ),
-      clusterType: Schema.optionalKey(
-        Schema.Literals(["group-replication", "async"]).annotate({
-          default: "group-replication",
-        }),
-      ),
-      configuration: Schema.optionalKey(Schema.String),
-      containerSecurityContext: Schema.optionalKey(
-        Schema.Struct({
-          allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-          appArmorProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          capabilities: Schema.optionalKey(
-            Schema.Struct({
-              add: Schema.optionalKey(Schema.Array(Schema.String)),
-              drop: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          privileged: Schema.optionalKey(Schema.Boolean),
-          procMount: Schema.optionalKey(Schema.String),
-          readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-          runAsGroup: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-          runAsUser: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          seLinuxOptions: Schema.optionalKey(
-            Schema.Struct({
-              level: Schema.optionalKey(Schema.String),
-              role: Schema.optionalKey(Schema.String),
-              type: Schema.optionalKey(Schema.String),
-              user: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          seccompProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          windowsOptions: Schema.optionalKey(
-            Schema.Struct({
-              gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-              gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-              hostProcess: Schema.optionalKey(Schema.Boolean),
-              runAsUserName: Schema.optionalKey(Schema.String),
-            }),
-          ),
-        }),
-      ),
-      env: Schema.optionalKey(
-        Schema.Array(
+        initImage: Schema.optionalKey(Schema.String),
+        labels: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+        livenessProbe: Schema.optionalKey(
           Schema.Struct({
-            name: Schema.String,
-            value: Schema.optionalKey(Schema.String),
-            valueFrom: Schema.optionalKey(
+            exec: Schema.optionalKey(
               Schema.Struct({
-                configMapKeyRef: Schema.optionalKey(
-                  Schema.Struct({
-                    key: Schema.String,
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                    optional: Schema.optionalKey(Schema.Boolean),
-                  }),
-                ),
-                fieldRef: Schema.optionalKey(
-                  Schema.Struct({
-                    apiVersion: Schema.optionalKey(Schema.String),
-                    fieldPath: Schema.String,
-                  }),
-                ),
-                fileKeyRef: Schema.optionalKey(
-                  Schema.Struct({
-                    key: Schema.String,
-                    optional: Schema.optionalKey(
-                      Schema.Boolean.annotate({ default: false }),
-                    ),
-                    path: Schema.String,
-                    volumeName: Schema.String,
-                  }),
-                ),
-                resourceFieldRef: Schema.optionalKey(
-                  Schema.Struct({
-                    containerName: Schema.optionalKey(Schema.String),
-                    divisor: Schema.optionalKey(
-                      Schema.Union([
-                        Schema.Int.check(
-                          Schema.isFinite().annotate({
-                            expected: "a finite number",
-                          }),
-                        ),
-                        Schema.String.check(
-                          Schema.isPattern(
-                            new globalThis.RegExp(
-                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              "u",
-                            ),
-                          ).annotate({
-                            expected:
-                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          }),
-                        ),
-                      ]),
-                    ),
-                    resource: Schema.String,
-                  }),
-                ),
-                secretKeyRef: Schema.optionalKey(
-                  Schema.Struct({
-                    key: Schema.String,
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                    optional: Schema.optionalKey(Schema.Boolean),
-                  }),
-                ),
+                command: Schema.optionalKey(Schema.Array(Schema.String)),
               }),
             ),
-          }),
-        ),
-      ),
-      envFrom: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            configMapRef: Schema.optionalKey(
-              Schema.Struct({
-                name: Schema.optionalKey(
-                  Schema.String.annotate({ default: "" }),
-                ),
-                optional: Schema.optionalKey(Schema.Boolean),
-              }),
-            ),
-            prefix: Schema.optionalKey(Schema.String),
-            secretRef: Schema.optionalKey(
-              Schema.Struct({
-                name: Schema.optionalKey(
-                  Schema.String.annotate({ default: "" }),
-                ),
-                optional: Schema.optionalKey(Schema.Boolean),
-              }),
-            ),
-          }),
-        ),
-      ),
-      expose: Schema.optionalKey(
-        Schema.Struct({
-          allocateLoadBalancerNodePorts: Schema.optionalKey(Schema.Boolean),
-          annotations: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          enabled: Schema.optionalKey(Schema.Boolean),
-          externalTrafficPolicy: Schema.optionalKey(Schema.String),
-          internalTrafficPolicy: Schema.optionalKey(Schema.String),
-          labels: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          loadBalancerSourceRanges: Schema.optionalKey(
-            Schema.Array(Schema.String),
-          ),
-          type: Schema.optionalKey(Schema.String),
-        }),
-      ),
-      exposePrimary: Schema.optionalKey(
-        Schema.Struct({
-          allocateLoadBalancerNodePorts: Schema.optionalKey(Schema.Boolean),
-          annotations: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          enabled: Schema.optionalKey(Schema.Boolean),
-          externalTrafficPolicy: Schema.optionalKey(Schema.String),
-          internalTrafficPolicy: Schema.optionalKey(Schema.String),
-          labels: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          loadBalancerSourceRanges: Schema.optionalKey(
-            Schema.Array(Schema.String),
-          ),
-          type: Schema.optionalKey(Schema.String),
-        }),
-      ),
-      gracePeriod: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int64" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      image: Schema.optionalKey(Schema.String),
-      imagePullPolicy: Schema.optionalKey(Schema.String),
-      imagePullSecrets: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            name: Schema.optionalKey(Schema.String.annotate({ default: "" })),
-          }),
-        ),
-      ),
-      initContainer: Schema.optionalKey(
-        Schema.Struct({
-          containerSecurityContext: Schema.optionalKey(
-            Schema.Struct({
-              allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-              appArmorProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              capabilities: Schema.optionalKey(
-                Schema.Struct({
-                  add: Schema.optionalKey(Schema.Array(Schema.String)),
-                  drop: Schema.optionalKey(Schema.Array(Schema.String)),
-                }),
-              ),
-              privileged: Schema.optionalKey(Schema.Boolean),
-              procMount: Schema.optionalKey(Schema.String),
-              readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-              runAsGroup: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-              runAsUser: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              seLinuxOptions: Schema.optionalKey(
-                Schema.Struct({
-                  level: Schema.optionalKey(Schema.String),
-                  role: Schema.optionalKey(Schema.String),
-                  type: Schema.optionalKey(Schema.String),
-                  user: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              seccompProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              windowsOptions: Schema.optionalKey(
-                Schema.Struct({
-                  gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                  gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-                  hostProcess: Schema.optionalKey(Schema.Boolean),
-                  runAsUserName: Schema.optionalKey(Schema.String),
-                }),
-              ),
-            }),
-          ),
-          image: Schema.optionalKey(Schema.String),
-          resources: Schema.optionalKey(
-            Schema.Struct({
-              claims: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({
-                    name: Schema.String,
-                    request: Schema.optionalKey(Schema.String),
-                  }),
-                ),
-              ),
-              limits: Schema.optionalKey(
-                Schema.Record(
-                  Schema.String,
-                  Schema.Union([
-                    Schema.Int.check(
-                      Schema.isFinite().annotate({
-                        expected: "a finite number",
-                      }),
-                    ),
-                    Schema.String.check(
-                      Schema.isPattern(
-                        new globalThis.RegExp(
-                          "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          "u",
-                        ),
-                      ).annotate({
-                        expected:
-                          "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      }),
-                    ),
-                  ]),
-                ),
-              ),
-              requests: Schema.optionalKey(
-                Schema.Record(
-                  Schema.String,
-                  Schema.Union([
-                    Schema.Int.check(
-                      Schema.isFinite().annotate({
-                        expected: "a finite number",
-                      }),
-                    ),
-                    Schema.String.check(
-                      Schema.isPattern(
-                        new globalThis.RegExp(
-                          "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          "u",
-                        ),
-                      ).annotate({
-                        expected:
-                          "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      }),
-                    ),
-                  ]),
-                ),
-              ),
-            }),
-          ),
-        }),
-      ),
-      initImage: Schema.optionalKey(Schema.String),
-      labels: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
-      livenessProbe: Schema.optionalKey(
-        Schema.Struct({
-          exec: Schema.optionalKey(
-            Schema.Struct({
-              command: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          failureThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          grpc: Schema.optionalKey(
-            Schema.Struct({
-              port: Schema.Number.annotate({ format: "int32" }).check(
+            failureThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
                 Schema.isInt().annotate({ expected: "an integer" }),
               ),
-              service: Schema.optionalKey(
-                Schema.String.annotate({ default: "" }),
-              ),
-            }),
-          ),
-          httpGet: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              httpHeaders: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
+            ),
+            grpc: Schema.optionalKey(
+              Schema.Struct({
+                port: Schema.Number.annotate({ format: "int32" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
                 ),
+                service: Schema.optionalKey(
+                  Schema.String.annotate({ default: "" }),
+                ),
+              }),
+            ),
+            httpGet: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                httpHeaders: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
+                  ),
+                ),
+                path: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+                scheme: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            initialDelaySeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
               ),
-              path: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-              scheme: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          initialDelaySeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
             ),
-          ),
-          periodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
+            periodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
             ),
-          ),
-          successThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
+            successThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
             ),
-          ),
-          tcpSocket: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-            }),
-          ),
-          terminationGracePeriodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
+            tcpSocket: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+              }),
             ),
-          ),
-          timeoutSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-      nodeSelector: Schema.optionalKey(
-        Schema.Record(Schema.String, Schema.String),
-      ),
-      podDisruptionBudget: Schema.optionalKey(
-        Schema.Struct({
-          maxUnavailable: Schema.optionalKey(
-            Schema.Union([Schema.Int, Schema.String]),
-          ),
-          minAvailable: Schema.optionalKey(
-            Schema.Union([Schema.Int, Schema.String]),
-          ),
-        }),
-      ),
-      podSecurityContext: Schema.optionalKey(
-        Schema.Struct({
-          appArmorProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          fsGroup: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          fsGroupChangePolicy: Schema.optionalKey(Schema.String),
-          runAsGroup: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-          runAsUser: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          seLinuxChangePolicy: Schema.optionalKey(Schema.String),
-          seLinuxOptions: Schema.optionalKey(
-            Schema.Struct({
-              level: Schema.optionalKey(Schema.String),
-              role: Schema.optionalKey(Schema.String),
-              type: Schema.optionalKey(Schema.String),
-              user: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          seccompProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          supplementalGroups: Schema.optionalKey(
-            Schema.Array(
+            terminationGracePeriodSeconds: Schema.optionalKey(
               Schema.Number.annotate({ format: "int64" }).check(
                 Schema.isInt().annotate({ expected: "an integer" }),
               ),
             ),
-          ),
-          supplementalGroupsPolicy: Schema.optionalKey(Schema.String),
-          sysctls: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({ name: Schema.String, value: Schema.String }),
-            ),
-          ),
-          windowsOptions: Schema.optionalKey(
-            Schema.Struct({
-              gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-              gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-              hostProcess: Schema.optionalKey(Schema.Boolean),
-              runAsUserName: Schema.optionalKey(Schema.String),
-            }),
-          ),
-        }),
-      ),
-      priorityClassName: Schema.optionalKey(Schema.String),
-      readinessProbe: Schema.optionalKey(
-        Schema.Struct({
-          exec: Schema.optionalKey(
-            Schema.Struct({
-              command: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          failureThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          grpc: Schema.optionalKey(
-            Schema.Struct({
-              port: Schema.Number.annotate({ format: "int32" }).check(
+            timeoutSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
                 Schema.isInt().annotate({ expected: "an integer" }),
               ),
-              service: Schema.optionalKey(
-                Schema.String.annotate({ default: "" }),
-              ),
-            }),
-          ),
-          httpGet: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              httpHeaders: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              path: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-              scheme: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          initialDelaySeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
             ),
-          ),
-          periodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
+          }),
+        ),
+        nodeSelector: Schema.optionalKey(
+          Schema.Record(Schema.String, Schema.String),
+        ),
+        podDisruptionBudget: Schema.optionalKey(
+          Schema.Struct({
+            maxUnavailable: Schema.optionalKey(
+              Schema.Union([Schema.Int, Schema.String]),
             ),
-          ),
-          successThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
+            minAvailable: Schema.optionalKey(
+              Schema.Union([Schema.Int, Schema.String]),
             ),
-          ),
-          tcpSocket: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-            }),
-          ),
-          terminationGracePeriodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          timeoutSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-      resources: Schema.optionalKey(
-        Schema.Struct({
-          claims: Schema.optionalKey(
-            Schema.Array(
+          }),
+        ),
+        podSecurityContext: Schema.optionalKey(
+          Schema.Struct({
+            appArmorProfile: Schema.optionalKey(
               Schema.Struct({
-                name: Schema.String,
-                request: Schema.optionalKey(Schema.String),
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
               }),
             ),
-          ),
-          limits: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
+            fsGroup: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
             ),
-          ),
-          requests: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
+            fsGroupChangePolicy: Schema.optionalKey(Schema.String),
+            runAsGroup: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
             ),
-          ),
-        }),
-      ),
-      runtimeClassName: Schema.optionalKey(Schema.String),
-      schedulerName: Schema.optionalKey(Schema.String),
-      serviceAccountName: Schema.optionalKey(Schema.String),
-      sidecarPVCs: Schema.optionalKey(
-        Schema.Array(
+            runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+            runAsUser: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            seLinuxChangePolicy: Schema.optionalKey(Schema.String),
+            seLinuxOptions: Schema.optionalKey(
+              Schema.Struct({
+                level: Schema.optionalKey(Schema.String),
+                role: Schema.optionalKey(Schema.String),
+                type: Schema.optionalKey(Schema.String),
+                user: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            seccompProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            supplementalGroups: Schema.optionalKey(
+              Schema.Array(
+                Schema.Number.annotate({ format: "int64" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+              ),
+            ),
+            supplementalGroupsPolicy: Schema.optionalKey(Schema.String),
+            sysctls: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({ name: Schema.String, value: Schema.String }),
+              ),
+            ),
+            windowsOptions: Schema.optionalKey(
+              Schema.Struct({
+                gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                hostProcess: Schema.optionalKey(Schema.Boolean),
+                runAsUserName: Schema.optionalKey(Schema.String),
+              }),
+            ),
+          }),
+        ),
+        priorityClassName: Schema.optionalKey(Schema.String),
+        readinessProbe: Schema.optionalKey(
           Schema.Struct({
-            name: Schema.String,
-            spec: Schema.Struct({
-              accessModes: Schema.optionalKey(Schema.Array(Schema.String)),
-              dataSource: Schema.optionalKey(
+            exec: Schema.optionalKey(
+              Schema.Struct({
+                command: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            failureThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            grpc: Schema.optionalKey(
+              Schema.Struct({
+                port: Schema.Number.annotate({ format: "int32" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+                service: Schema.optionalKey(
+                  Schema.String.annotate({ default: "" }),
+                ),
+              }),
+            ),
+            httpGet: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                httpHeaders: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
+                  ),
+                ),
+                path: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+                scheme: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            initialDelaySeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            periodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            successThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            tcpSocket: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+              }),
+            ),
+            terminationGracePeriodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            timeoutSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+          }),
+        ),
+        resources: Schema.optionalKey(
+          Schema.Struct({
+            claims: Schema.optionalKey(
+              Schema.Array(
                 Schema.Struct({
-                  apiGroup: Schema.optionalKey(Schema.String),
-                  kind: Schema.String,
                   name: Schema.String,
+                  request: Schema.optionalKey(Schema.String),
                 }),
               ),
-              dataSourceRef: Schema.optionalKey(
+            ),
+            limits: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
+                      ),
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+            requests: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
+                      ),
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+          }),
+        ),
+        runtimeClassName: Schema.optionalKey(Schema.String),
+        schedulerName: Schema.optionalKey(Schema.String),
+        serviceAccountName: Schema.optionalKey(Schema.String),
+        sidecarPVCs: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              name: Schema.String,
+              spec: Schema.Struct({
+                accessModes: Schema.optionalKey(Schema.Array(Schema.String)),
+                dataSource: Schema.optionalKey(
+                  Schema.Struct({
+                    apiGroup: Schema.optionalKey(Schema.String),
+                    kind: Schema.String,
+                    name: Schema.String,
+                  }),
+                ),
+                dataSourceRef: Schema.optionalKey(
+                  Schema.Struct({
+                    apiGroup: Schema.optionalKey(Schema.String),
+                    kind: Schema.String,
+                    name: Schema.String,
+                    namespace: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+                resources: Schema.optionalKey(
+                  Schema.Struct({
+                    limits: Schema.optionalKey(
+                      Schema.Record(
+                        Schema.String,
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
+                    ),
+                    requests: Schema.optionalKey(
+                      Schema.Record(
+                        Schema.String,
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  }),
+                ),
+                selector: Schema.optionalKey(
+                  Schema.Struct({
+                    matchExpressions: Schema.optionalKey(
+                      Schema.Array(
+                        Schema.Struct({
+                          key: Schema.String,
+                          operator: Schema.String,
+                          values: Schema.optionalKey(
+                            Schema.Array(Schema.String),
+                          ),
+                        }),
+                      ),
+                    ),
+                    matchLabels: Schema.optionalKey(
+                      Schema.Record(Schema.String, Schema.String),
+                    ),
+                  }),
+                ),
+                storageClassName: Schema.optionalKey(Schema.String),
+                volumeAttributesClassName: Schema.optionalKey(Schema.String),
+                volumeMode: Schema.optionalKey(Schema.String),
+                volumeName: Schema.optionalKey(Schema.String),
+              }),
+            }),
+          ),
+        ),
+        sidecarVolumes: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              awsElasticBlockStore: Schema.optionalKey(
                 Schema.Struct({
-                  apiGroup: Schema.optionalKey(Schema.String),
-                  kind: Schema.String,
-                  name: Schema.String,
-                  namespace: Schema.optionalKey(Schema.String),
+                  fsType: Schema.optionalKey(Schema.String),
+                  partition: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  volumeID: Schema.String,
                 }),
+              ),
+              azureDisk: Schema.optionalKey(
+                Schema.Struct({
+                  cachingMode: Schema.optionalKey(Schema.String),
+                  diskName: Schema.String,
+                  diskURI: Schema.String,
+                  fsType: Schema.optionalKey(
+                    Schema.String.annotate({ default: "ext4" }),
+                  ),
+                  kind: Schema.optionalKey(Schema.String),
+                  readOnly: Schema.optionalKey(
+                    Schema.Boolean.annotate({ default: false }),
+                  ),
+                }),
+              ),
+              azureFile: Schema.optionalKey(
+                Schema.Struct({
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  secretName: Schema.String,
+                  shareName: Schema.String,
+                }),
+              ),
+              cephfs: Schema.optionalKey(
+                Schema.Struct({
+                  monitors: Schema.Array(Schema.String),
+                  path: Schema.optionalKey(Schema.String),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  secretFile: Schema.optionalKey(Schema.String),
+                  secretRef: Schema.optionalKey(
+                    Schema.Struct({
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                    }),
+                  ),
+                  user: Schema.optionalKey(Schema.String),
+                }),
+              ),
+              cinder: Schema.optionalKey(
+                Schema.Struct({
+                  fsType: Schema.optionalKey(Schema.String),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  secretRef: Schema.optionalKey(
+                    Schema.Struct({
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                    }),
+                  ),
+                  volumeID: Schema.String,
+                }),
+              ),
+              configMap: Schema.optionalKey(
+                Schema.Struct({
+                  defaultMode: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  items: Schema.optionalKey(
+                    Schema.Array(
+                      Schema.Struct({
+                        key: Schema.String,
+                        mode: Schema.optionalKey(
+                          Schema.Number.annotate({ format: "int32" }).check(
+                            Schema.isInt().annotate({ expected: "an integer" }),
+                          ),
+                        ),
+                        path: Schema.String,
+                      }),
+                    ),
+                  ),
+                  name: Schema.optionalKey(
+                    Schema.String.annotate({ default: "" }),
+                  ),
+                  optional: Schema.optionalKey(Schema.Boolean),
+                }),
+              ),
+              csi: Schema.optionalKey(
+                Schema.Struct({
+                  driver: Schema.String,
+                  fsType: Schema.optionalKey(Schema.String),
+                  nodePublishSecretRef: Schema.optionalKey(
+                    Schema.Struct({
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                    }),
+                  ),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  volumeAttributes: Schema.optionalKey(
+                    Schema.Record(Schema.String, Schema.String),
+                  ),
+                }),
+              ),
+              downwardAPI: Schema.optionalKey(
+                Schema.Struct({
+                  defaultMode: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  items: Schema.optionalKey(
+                    Schema.Array(
+                      Schema.Struct({
+                        fieldRef: Schema.optionalKey(
+                          Schema.Struct({
+                            apiVersion: Schema.optionalKey(Schema.String),
+                            fieldPath: Schema.String,
+                          }),
+                        ),
+                        mode: Schema.optionalKey(
+                          Schema.Number.annotate({ format: "int32" }).check(
+                            Schema.isInt().annotate({ expected: "an integer" }),
+                          ),
+                        ),
+                        path: Schema.String,
+                        resourceFieldRef: Schema.optionalKey(
+                          Schema.Struct({
+                            containerName: Schema.optionalKey(Schema.String),
+                            divisor: Schema.optionalKey(
+                              Schema.Union([
+                                Schema.Int.check(
+                                  Schema.isFinite().annotate({
+                                    expected: "a finite number",
+                                  }),
+                                ),
+                                Schema.String.check(
+                                  Schema.isPattern(
+                                    new globalThis.RegExp(
+                                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                      "u",
+                                    ),
+                                  ).annotate({
+                                    expected:
+                                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                  }),
+                                ),
+                              ]),
+                            ),
+                            resource: Schema.String,
+                          }),
+                        ),
+                      }),
+                    ),
+                  ),
+                }),
+              ),
+              emptyDir: Schema.optionalKey(
+                Schema.Struct({
+                  medium: Schema.optionalKey(Schema.String),
+                  sizeLimit: Schema.optionalKey(
+                    Schema.Union([
+                      Schema.Int.check(
+                        Schema.isFinite().annotate({
+                          expected: "a finite number",
+                        }),
+                      ),
+                      Schema.String.check(
+                        Schema.isPattern(
+                          new globalThis.RegExp(
+                            "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            "u",
+                          ),
+                        ).annotate({
+                          expected:
+                            "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        }),
+                      ),
+                    ]),
+                  ),
+                }),
+              ),
+              ephemeral: Schema.optionalKey(
+                Schema.Struct({
+                  volumeClaimTemplate: Schema.optionalKey(
+                    Schema.Struct({
+                      metadata: Schema.optionalKey(
+                        Schema.Record(Schema.String, Schema.Never),
+                      ),
+                      spec: Schema.Struct({
+                        accessModes: Schema.optionalKey(
+                          Schema.Array(Schema.String),
+                        ),
+                        dataSource: Schema.optionalKey(
+                          Schema.Struct({
+                            apiGroup: Schema.optionalKey(Schema.String),
+                            kind: Schema.String,
+                            name: Schema.String,
+                          }),
+                        ),
+                        dataSourceRef: Schema.optionalKey(
+                          Schema.Struct({
+                            apiGroup: Schema.optionalKey(Schema.String),
+                            kind: Schema.String,
+                            name: Schema.String,
+                            namespace: Schema.optionalKey(Schema.String),
+                          }),
+                        ),
+                        resources: Schema.optionalKey(
+                          Schema.Struct({
+                            limits: Schema.optionalKey(
+                              Schema.Record(
+                                Schema.String,
+                                Schema.Union([
+                                  Schema.Int.check(
+                                    Schema.isFinite().annotate({
+                                      expected: "a finite number",
+                                    }),
+                                  ),
+                                  Schema.String.check(
+                                    Schema.isPattern(
+                                      new globalThis.RegExp(
+                                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                        "u",
+                                      ),
+                                    ).annotate({
+                                      expected:
+                                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                    }),
+                                  ),
+                                ]),
+                              ),
+                            ),
+                            requests: Schema.optionalKey(
+                              Schema.Record(
+                                Schema.String,
+                                Schema.Union([
+                                  Schema.Int.check(
+                                    Schema.isFinite().annotate({
+                                      expected: "a finite number",
+                                    }),
+                                  ),
+                                  Schema.String.check(
+                                    Schema.isPattern(
+                                      new globalThis.RegExp(
+                                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                        "u",
+                                      ),
+                                    ).annotate({
+                                      expected:
+                                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                    }),
+                                  ),
+                                ]),
+                              ),
+                            ),
+                          }),
+                        ),
+                        selector: Schema.optionalKey(
+                          Schema.Struct({
+                            matchExpressions: Schema.optionalKey(
+                              Schema.Array(
+                                Schema.Struct({
+                                  key: Schema.String,
+                                  operator: Schema.String,
+                                  values: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                }),
+                              ),
+                            ),
+                            matchLabels: Schema.optionalKey(
+                              Schema.Record(Schema.String, Schema.String),
+                            ),
+                          }),
+                        ),
+                        storageClassName: Schema.optionalKey(Schema.String),
+                        volumeAttributesClassName: Schema.optionalKey(
+                          Schema.String,
+                        ),
+                        volumeMode: Schema.optionalKey(Schema.String),
+                        volumeName: Schema.optionalKey(Schema.String),
+                      }),
+                    }),
+                  ),
+                }),
+              ),
+              fc: Schema.optionalKey(
+                Schema.Struct({
+                  fsType: Schema.optionalKey(Schema.String),
+                  lun: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  targetWWNs: Schema.optionalKey(Schema.Array(Schema.String)),
+                  wwids: Schema.optionalKey(Schema.Array(Schema.String)),
+                }),
+              ),
+              flexVolume: Schema.optionalKey(
+                Schema.Struct({
+                  driver: Schema.String,
+                  fsType: Schema.optionalKey(Schema.String),
+                  options: Schema.optionalKey(
+                    Schema.Record(Schema.String, Schema.String),
+                  ),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  secretRef: Schema.optionalKey(
+                    Schema.Struct({
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                    }),
+                  ),
+                }),
+              ),
+              flocker: Schema.optionalKey(
+                Schema.Struct({
+                  datasetName: Schema.optionalKey(Schema.String),
+                  datasetUUID: Schema.optionalKey(Schema.String),
+                }),
+              ),
+              gcePersistentDisk: Schema.optionalKey(
+                Schema.Struct({
+                  fsType: Schema.optionalKey(Schema.String),
+                  partition: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  pdName: Schema.String,
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                }),
+              ),
+              gitRepo: Schema.optionalKey(
+                Schema.Struct({
+                  directory: Schema.optionalKey(Schema.String),
+                  repository: Schema.String,
+                  revision: Schema.optionalKey(Schema.String),
+                }),
+              ),
+              glusterfs: Schema.optionalKey(
+                Schema.Struct({
+                  endpoints: Schema.String,
+                  path: Schema.String,
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                }),
+              ),
+              hostPath: Schema.optionalKey(
+                Schema.Struct({
+                  path: Schema.String,
+                  type: Schema.optionalKey(Schema.String),
+                }),
+              ),
+              image: Schema.optionalKey(
+                Schema.Struct({
+                  pullPolicy: Schema.optionalKey(Schema.String),
+                  reference: Schema.optionalKey(Schema.String),
+                }),
+              ),
+              iscsi: Schema.optionalKey(
+                Schema.Struct({
+                  chapAuthDiscovery: Schema.optionalKey(Schema.Boolean),
+                  chapAuthSession: Schema.optionalKey(Schema.Boolean),
+                  fsType: Schema.optionalKey(Schema.String),
+                  initiatorName: Schema.optionalKey(Schema.String),
+                  iqn: Schema.String,
+                  iscsiInterface: Schema.optionalKey(
+                    Schema.String.annotate({ default: "default" }),
+                  ),
+                  lun: Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                  portals: Schema.optionalKey(Schema.Array(Schema.String)),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  secretRef: Schema.optionalKey(
+                    Schema.Struct({
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                    }),
+                  ),
+                  targetPortal: Schema.String,
+                }),
+              ),
+              name: Schema.String,
+              nfs: Schema.optionalKey(
+                Schema.Struct({
+                  path: Schema.String,
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  server: Schema.String,
+                }),
+              ),
+              persistentVolumeClaim: Schema.optionalKey(
+                Schema.Struct({
+                  claimName: Schema.String,
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                }),
+              ),
+              photonPersistentDisk: Schema.optionalKey(
+                Schema.Struct({
+                  fsType: Schema.optionalKey(Schema.String),
+                  pdID: Schema.String,
+                }),
+              ),
+              portworxVolume: Schema.optionalKey(
+                Schema.Struct({
+                  fsType: Schema.optionalKey(Schema.String),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  volumeID: Schema.String,
+                }),
+              ),
+              projected: Schema.optionalKey(
+                Schema.Struct({
+                  defaultMode: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  sources: Schema.optionalKey(
+                    Schema.Array(
+                      Schema.Struct({
+                        clusterTrustBundle: Schema.optionalKey(
+                          Schema.Struct({
+                            labelSelector: Schema.optionalKey(
+                              Schema.Struct({
+                                matchExpressions: Schema.optionalKey(
+                                  Schema.Array(
+                                    Schema.Struct({
+                                      key: Schema.String,
+                                      operator: Schema.String,
+                                      values: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                    }),
+                                  ),
+                                ),
+                                matchLabels: Schema.optionalKey(
+                                  Schema.Record(Schema.String, Schema.String),
+                                ),
+                              }),
+                            ),
+                            name: Schema.optionalKey(Schema.String),
+                            optional: Schema.optionalKey(Schema.Boolean),
+                            path: Schema.String,
+                            signerName: Schema.optionalKey(Schema.String),
+                          }),
+                        ),
+                        configMap: Schema.optionalKey(
+                          Schema.Struct({
+                            items: Schema.optionalKey(
+                              Schema.Array(
+                                Schema.Struct({
+                                  key: Schema.String,
+                                  mode: Schema.optionalKey(
+                                    Schema.Number.annotate({
+                                      format: "int32",
+                                    }).check(
+                                      Schema.isInt().annotate({
+                                        expected: "an integer",
+                                      }),
+                                    ),
+                                  ),
+                                  path: Schema.String,
+                                }),
+                              ),
+                            ),
+                            name: Schema.optionalKey(
+                              Schema.String.annotate({ default: "" }),
+                            ),
+                            optional: Schema.optionalKey(Schema.Boolean),
+                          }),
+                        ),
+                        downwardAPI: Schema.optionalKey(
+                          Schema.Struct({
+                            items: Schema.optionalKey(
+                              Schema.Array(
+                                Schema.Struct({
+                                  fieldRef: Schema.optionalKey(
+                                    Schema.Struct({
+                                      apiVersion: Schema.optionalKey(
+                                        Schema.String,
+                                      ),
+                                      fieldPath: Schema.String,
+                                    }),
+                                  ),
+                                  mode: Schema.optionalKey(
+                                    Schema.Number.annotate({
+                                      format: "int32",
+                                    }).check(
+                                      Schema.isInt().annotate({
+                                        expected: "an integer",
+                                      }),
+                                    ),
+                                  ),
+                                  path: Schema.String,
+                                  resourceFieldRef: Schema.optionalKey(
+                                    Schema.Struct({
+                                      containerName: Schema.optionalKey(
+                                        Schema.String,
+                                      ),
+                                      divisor: Schema.optionalKey(
+                                        Schema.Union([
+                                          Schema.Int.check(
+                                            Schema.isFinite().annotate({
+                                              expected: "a finite number",
+                                            }),
+                                          ),
+                                          Schema.String.check(
+                                            Schema.isPattern(
+                                              new globalThis.RegExp(
+                                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                                "u",
+                                              ),
+                                            ).annotate({
+                                              expected:
+                                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                            }),
+                                          ),
+                                        ]),
+                                      ),
+                                      resource: Schema.String,
+                                    }),
+                                  ),
+                                }),
+                              ),
+                            ),
+                          }),
+                        ),
+                        podCertificate: Schema.optionalKey(
+                          Schema.Struct({
+                            certificateChainPath: Schema.optionalKey(
+                              Schema.String,
+                            ),
+                            credentialBundlePath: Schema.optionalKey(
+                              Schema.String,
+                            ),
+                            keyPath: Schema.optionalKey(Schema.String),
+                            keyType: Schema.String,
+                            maxExpirationSeconds: Schema.optionalKey(
+                              Schema.Number.annotate({ format: "int32" }).check(
+                                Schema.isInt().annotate({
+                                  expected: "an integer",
+                                }),
+                              ),
+                            ),
+                            signerName: Schema.String,
+                            userAnnotations: Schema.optionalKey(
+                              Schema.Record(Schema.String, Schema.String),
+                            ),
+                          }),
+                        ),
+                        secret: Schema.optionalKey(
+                          Schema.Struct({
+                            items: Schema.optionalKey(
+                              Schema.Array(
+                                Schema.Struct({
+                                  key: Schema.String,
+                                  mode: Schema.optionalKey(
+                                    Schema.Number.annotate({
+                                      format: "int32",
+                                    }).check(
+                                      Schema.isInt().annotate({
+                                        expected: "an integer",
+                                      }),
+                                    ),
+                                  ),
+                                  path: Schema.String,
+                                }),
+                              ),
+                            ),
+                            name: Schema.optionalKey(
+                              Schema.String.annotate({ default: "" }),
+                            ),
+                            optional: Schema.optionalKey(Schema.Boolean),
+                          }),
+                        ),
+                        serviceAccountToken: Schema.optionalKey(
+                          Schema.Struct({
+                            audience: Schema.optionalKey(Schema.String),
+                            expirationSeconds: Schema.optionalKey(
+                              Schema.Number.annotate({ format: "int64" }).check(
+                                Schema.isInt().annotate({
+                                  expected: "an integer",
+                                }),
+                              ),
+                            ),
+                            path: Schema.String,
+                          }),
+                        ),
+                      }),
+                    ),
+                  ),
+                }),
+              ),
+              quobyte: Schema.optionalKey(
+                Schema.Struct({
+                  group: Schema.optionalKey(Schema.String),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  registry: Schema.String,
+                  tenant: Schema.optionalKey(Schema.String),
+                  user: Schema.optionalKey(Schema.String),
+                  volume: Schema.String,
+                }),
+              ),
+              rbd: Schema.optionalKey(
+                Schema.Struct({
+                  fsType: Schema.optionalKey(Schema.String),
+                  image: Schema.String,
+                  keyring: Schema.optionalKey(
+                    Schema.String.annotate({ default: "/etc/ceph/keyring" }),
+                  ),
+                  monitors: Schema.Array(Schema.String),
+                  pool: Schema.optionalKey(
+                    Schema.String.annotate({ default: "rbd" }),
+                  ),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  secretRef: Schema.optionalKey(
+                    Schema.Struct({
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                    }),
+                  ),
+                  user: Schema.optionalKey(
+                    Schema.String.annotate({ default: "admin" }),
+                  ),
+                }),
+              ),
+              scaleIO: Schema.optionalKey(
+                Schema.Struct({
+                  fsType: Schema.optionalKey(
+                    Schema.String.annotate({ default: "xfs" }),
+                  ),
+                  gateway: Schema.String,
+                  protectionDomain: Schema.optionalKey(Schema.String),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  secretRef: Schema.Struct({
+                    name: Schema.optionalKey(
+                      Schema.String.annotate({ default: "" }),
+                    ),
+                  }),
+                  sslEnabled: Schema.optionalKey(Schema.Boolean),
+                  storageMode: Schema.optionalKey(
+                    Schema.String.annotate({ default: "ThinProvisioned" }),
+                  ),
+                  storagePool: Schema.optionalKey(Schema.String),
+                  system: Schema.String,
+                  volumeName: Schema.optionalKey(Schema.String),
+                }),
+              ),
+              secret: Schema.optionalKey(
+                Schema.Struct({
+                  defaultMode: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  items: Schema.optionalKey(
+                    Schema.Array(
+                      Schema.Struct({
+                        key: Schema.String,
+                        mode: Schema.optionalKey(
+                          Schema.Number.annotate({ format: "int32" }).check(
+                            Schema.isInt().annotate({ expected: "an integer" }),
+                          ),
+                        ),
+                        path: Schema.String,
+                      }),
+                    ),
+                  ),
+                  optional: Schema.optionalKey(Schema.Boolean),
+                  secretName: Schema.optionalKey(Schema.String),
+                }),
+              ),
+              storageos: Schema.optionalKey(
+                Schema.Struct({
+                  fsType: Schema.optionalKey(Schema.String),
+                  readOnly: Schema.optionalKey(Schema.Boolean),
+                  secretRef: Schema.optionalKey(
+                    Schema.Struct({
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                    }),
+                  ),
+                  volumeName: Schema.optionalKey(Schema.String),
+                  volumeNamespace: Schema.optionalKey(Schema.String),
+                }),
+              ),
+              vsphereVolume: Schema.optionalKey(
+                Schema.Struct({
+                  fsType: Schema.optionalKey(Schema.String),
+                  storagePolicyID: Schema.optionalKey(Schema.String),
+                  storagePolicyName: Schema.optionalKey(Schema.String),
+                  volumePath: Schema.String,
+                }),
+              ),
+            }),
+          ),
+        ),
+        sidecars: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              args: Schema.optionalKey(Schema.Array(Schema.String)),
+              command: Schema.optionalKey(Schema.Array(Schema.String)),
+              env: Schema.optionalKey(
+                Schema.Array(
+                  Schema.Struct({
+                    name: Schema.String,
+                    value: Schema.optionalKey(Schema.String),
+                    valueFrom: Schema.optionalKey(
+                      Schema.Struct({
+                        configMapKeyRef: Schema.optionalKey(
+                          Schema.Struct({
+                            key: Schema.String,
+                            name: Schema.optionalKey(
+                              Schema.String.annotate({ default: "" }),
+                            ),
+                            optional: Schema.optionalKey(Schema.Boolean),
+                          }),
+                        ),
+                        fieldRef: Schema.optionalKey(
+                          Schema.Struct({
+                            apiVersion: Schema.optionalKey(Schema.String),
+                            fieldPath: Schema.String,
+                          }),
+                        ),
+                        fileKeyRef: Schema.optionalKey(
+                          Schema.Struct({
+                            key: Schema.String,
+                            optional: Schema.optionalKey(
+                              Schema.Boolean.annotate({ default: false }),
+                            ),
+                            path: Schema.String,
+                            volumeName: Schema.String,
+                          }),
+                        ),
+                        resourceFieldRef: Schema.optionalKey(
+                          Schema.Struct({
+                            containerName: Schema.optionalKey(Schema.String),
+                            divisor: Schema.optionalKey(
+                              Schema.Union([
+                                Schema.Int.check(
+                                  Schema.isFinite().annotate({
+                                    expected: "a finite number",
+                                  }),
+                                ),
+                                Schema.String.check(
+                                  Schema.isPattern(
+                                    new globalThis.RegExp(
+                                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                      "u",
+                                    ),
+                                  ).annotate({
+                                    expected:
+                                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                  }),
+                                ),
+                              ]),
+                            ),
+                            resource: Schema.String,
+                          }),
+                        ),
+                        secretKeyRef: Schema.optionalKey(
+                          Schema.Struct({
+                            key: Schema.String,
+                            name: Schema.optionalKey(
+                              Schema.String.annotate({ default: "" }),
+                            ),
+                            optional: Schema.optionalKey(Schema.Boolean),
+                          }),
+                        ),
+                      }),
+                    ),
+                  }),
+                ),
+              ),
+              envFrom: Schema.optionalKey(
+                Schema.Array(
+                  Schema.Struct({
+                    configMapRef: Schema.optionalKey(
+                      Schema.Struct({
+                        name: Schema.optionalKey(
+                          Schema.String.annotate({ default: "" }),
+                        ),
+                        optional: Schema.optionalKey(Schema.Boolean),
+                      }),
+                    ),
+                    prefix: Schema.optionalKey(Schema.String),
+                    secretRef: Schema.optionalKey(
+                      Schema.Struct({
+                        name: Schema.optionalKey(
+                          Schema.String.annotate({ default: "" }),
+                        ),
+                        optional: Schema.optionalKey(Schema.Boolean),
+                      }),
+                    ),
+                  }),
+                ),
+              ),
+              image: Schema.optionalKey(Schema.String),
+              imagePullPolicy: Schema.optionalKey(Schema.String),
+              lifecycle: Schema.optionalKey(
+                Schema.Struct({
+                  postStart: Schema.optionalKey(
+                    Schema.Struct({
+                      exec: Schema.optionalKey(
+                        Schema.Struct({
+                          command: Schema.optionalKey(
+                            Schema.Array(Schema.String),
+                          ),
+                        }),
+                      ),
+                      httpGet: Schema.optionalKey(
+                        Schema.Struct({
+                          host: Schema.optionalKey(Schema.String),
+                          httpHeaders: Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                name: Schema.String,
+                                value: Schema.String,
+                              }),
+                            ),
+                          ),
+                          path: Schema.optionalKey(Schema.String),
+                          port: Schema.Union([Schema.Int, Schema.String]),
+                          scheme: Schema.optionalKey(Schema.String),
+                        }),
+                      ),
+                      sleep: Schema.optionalKey(
+                        Schema.Struct({
+                          seconds: Schema.Number.annotate({
+                            format: "int64",
+                          }).check(
+                            Schema.isInt().annotate({ expected: "an integer" }),
+                          ),
+                        }),
+                      ),
+                      tcpSocket: Schema.optionalKey(
+                        Schema.Struct({
+                          host: Schema.optionalKey(Schema.String),
+                          port: Schema.Union([Schema.Int, Schema.String]),
+                        }),
+                      ),
+                    }),
+                  ),
+                  preStop: Schema.optionalKey(
+                    Schema.Struct({
+                      exec: Schema.optionalKey(
+                        Schema.Struct({
+                          command: Schema.optionalKey(
+                            Schema.Array(Schema.String),
+                          ),
+                        }),
+                      ),
+                      httpGet: Schema.optionalKey(
+                        Schema.Struct({
+                          host: Schema.optionalKey(Schema.String),
+                          httpHeaders: Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                name: Schema.String,
+                                value: Schema.String,
+                              }),
+                            ),
+                          ),
+                          path: Schema.optionalKey(Schema.String),
+                          port: Schema.Union([Schema.Int, Schema.String]),
+                          scheme: Schema.optionalKey(Schema.String),
+                        }),
+                      ),
+                      sleep: Schema.optionalKey(
+                        Schema.Struct({
+                          seconds: Schema.Number.annotate({
+                            format: "int64",
+                          }).check(
+                            Schema.isInt().annotate({ expected: "an integer" }),
+                          ),
+                        }),
+                      ),
+                      tcpSocket: Schema.optionalKey(
+                        Schema.Struct({
+                          host: Schema.optionalKey(Schema.String),
+                          port: Schema.Union([Schema.Int, Schema.String]),
+                        }),
+                      ),
+                    }),
+                  ),
+                  stopSignal: Schema.optionalKey(Schema.String),
+                }),
+              ),
+              livenessProbe: Schema.optionalKey(
+                Schema.Struct({
+                  exec: Schema.optionalKey(
+                    Schema.Struct({
+                      command: Schema.optionalKey(Schema.Array(Schema.String)),
+                    }),
+                  ),
+                  failureThreshold: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  grpc: Schema.optionalKey(
+                    Schema.Struct({
+                      port: Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                      service: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                    }),
+                  ),
+                  httpGet: Schema.optionalKey(
+                    Schema.Struct({
+                      host: Schema.optionalKey(Schema.String),
+                      httpHeaders: Schema.optionalKey(
+                        Schema.Array(
+                          Schema.Struct({
+                            name: Schema.String,
+                            value: Schema.String,
+                          }),
+                        ),
+                      ),
+                      path: Schema.optionalKey(Schema.String),
+                      port: Schema.Union([Schema.Int, Schema.String]),
+                      scheme: Schema.optionalKey(Schema.String),
+                    }),
+                  ),
+                  initialDelaySeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  periodSeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  successThreshold: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  tcpSocket: Schema.optionalKey(
+                    Schema.Struct({
+                      host: Schema.optionalKey(Schema.String),
+                      port: Schema.Union([Schema.Int, Schema.String]),
+                    }),
+                  ),
+                  terminationGracePeriodSeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int64" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  timeoutSeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                }),
+              ),
+              name: Schema.String,
+              ports: Schema.optionalKey(
+                Schema.Array(
+                  Schema.Struct({
+                    containerPort: Schema.Number.annotate({
+                      format: "int32",
+                    }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                    hostIP: Schema.optionalKey(Schema.String),
+                    hostPort: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    name: Schema.optionalKey(Schema.String),
+                    protocol: Schema.optionalKey(
+                      Schema.String.annotate({ default: "TCP" }),
+                    ),
+                  }),
+                ),
+              ),
+              readinessProbe: Schema.optionalKey(
+                Schema.Struct({
+                  exec: Schema.optionalKey(
+                    Schema.Struct({
+                      command: Schema.optionalKey(Schema.Array(Schema.String)),
+                    }),
+                  ),
+                  failureThreshold: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  grpc: Schema.optionalKey(
+                    Schema.Struct({
+                      port: Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                      service: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                    }),
+                  ),
+                  httpGet: Schema.optionalKey(
+                    Schema.Struct({
+                      host: Schema.optionalKey(Schema.String),
+                      httpHeaders: Schema.optionalKey(
+                        Schema.Array(
+                          Schema.Struct({
+                            name: Schema.String,
+                            value: Schema.String,
+                          }),
+                        ),
+                      ),
+                      path: Schema.optionalKey(Schema.String),
+                      port: Schema.Union([Schema.Int, Schema.String]),
+                      scheme: Schema.optionalKey(Schema.String),
+                    }),
+                  ),
+                  initialDelaySeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  periodSeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  successThreshold: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  tcpSocket: Schema.optionalKey(
+                    Schema.Struct({
+                      host: Schema.optionalKey(Schema.String),
+                      port: Schema.Union([Schema.Int, Schema.String]),
+                    }),
+                  ),
+                  terminationGracePeriodSeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int64" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  timeoutSeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                }),
+              ),
+              resizePolicy: Schema.optionalKey(
+                Schema.Array(
+                  Schema.Struct({
+                    resourceName: Schema.String,
+                    restartPolicy: Schema.String,
+                  }),
+                ),
               ),
               resources: Schema.optionalKey(
                 Schema.Struct({
+                  claims: Schema.optionalKey(
+                    Schema.Array(
+                      Schema.Struct({
+                        name: Schema.String,
+                        request: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
+                  ),
                   limits: Schema.optionalKey(
                     Schema.Record(
                       Schema.String,
@@ -3493,7 +4702,277 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                   ),
                 }),
               ),
-              selector: Schema.optionalKey(
+              restartPolicy: Schema.optionalKey(Schema.String),
+              restartPolicyRules: Schema.optionalKey(
+                Schema.Array(
+                  Schema.Struct({
+                    action: Schema.String,
+                    exitCodes: Schema.optionalKey(
+                      Schema.Struct({
+                        operator: Schema.String,
+                        values: Schema.optionalKey(
+                          Schema.Array(
+                            Schema.Number.annotate({ format: "int32" }).check(
+                              Schema.isInt().annotate({
+                                expected: "an integer",
+                              }),
+                            ),
+                          ),
+                        ),
+                      }),
+                    ),
+                  }),
+                ),
+              ),
+              securityContext: Schema.optionalKey(
+                Schema.Struct({
+                  allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
+                  appArmorProfile: Schema.optionalKey(
+                    Schema.Struct({
+                      localhostProfile: Schema.optionalKey(Schema.String),
+                      type: Schema.String,
+                    }),
+                  ),
+                  capabilities: Schema.optionalKey(
+                    Schema.Struct({
+                      add: Schema.optionalKey(Schema.Array(Schema.String)),
+                      drop: Schema.optionalKey(Schema.Array(Schema.String)),
+                    }),
+                  ),
+                  privileged: Schema.optionalKey(Schema.Boolean),
+                  procMount: Schema.optionalKey(Schema.String),
+                  readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+                  runAsGroup: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int64" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                  runAsUser: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int64" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  seLinuxOptions: Schema.optionalKey(
+                    Schema.Struct({
+                      level: Schema.optionalKey(Schema.String),
+                      role: Schema.optionalKey(Schema.String),
+                      type: Schema.optionalKey(Schema.String),
+                      user: Schema.optionalKey(Schema.String),
+                    }),
+                  ),
+                  seccompProfile: Schema.optionalKey(
+                    Schema.Struct({
+                      localhostProfile: Schema.optionalKey(Schema.String),
+                      type: Schema.String,
+                    }),
+                  ),
+                  windowsOptions: Schema.optionalKey(
+                    Schema.Struct({
+                      gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                      gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                      hostProcess: Schema.optionalKey(Schema.Boolean),
+                      runAsUserName: Schema.optionalKey(Schema.String),
+                    }),
+                  ),
+                }),
+              ),
+              startupProbe: Schema.optionalKey(
+                Schema.Struct({
+                  exec: Schema.optionalKey(
+                    Schema.Struct({
+                      command: Schema.optionalKey(Schema.Array(Schema.String)),
+                    }),
+                  ),
+                  failureThreshold: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  grpc: Schema.optionalKey(
+                    Schema.Struct({
+                      port: Schema.Number.annotate({ format: "int32" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                      service: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                    }),
+                  ),
+                  httpGet: Schema.optionalKey(
+                    Schema.Struct({
+                      host: Schema.optionalKey(Schema.String),
+                      httpHeaders: Schema.optionalKey(
+                        Schema.Array(
+                          Schema.Struct({
+                            name: Schema.String,
+                            value: Schema.String,
+                          }),
+                        ),
+                      ),
+                      path: Schema.optionalKey(Schema.String),
+                      port: Schema.Union([Schema.Int, Schema.String]),
+                      scheme: Schema.optionalKey(Schema.String),
+                    }),
+                  ),
+                  initialDelaySeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  periodSeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  successThreshold: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  tcpSocket: Schema.optionalKey(
+                    Schema.Struct({
+                      host: Schema.optionalKey(Schema.String),
+                      port: Schema.Union([Schema.Int, Schema.String]),
+                    }),
+                  ),
+                  terminationGracePeriodSeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int64" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  timeoutSeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                }),
+              ),
+              stdin: Schema.optionalKey(Schema.Boolean),
+              stdinOnce: Schema.optionalKey(Schema.Boolean),
+              terminationMessagePath: Schema.optionalKey(Schema.String),
+              terminationMessagePolicy: Schema.optionalKey(Schema.String),
+              tty: Schema.optionalKey(Schema.Boolean),
+              volumeDevices: Schema.optionalKey(
+                Schema.Array(
+                  Schema.Struct({
+                    devicePath: Schema.String,
+                    name: Schema.String,
+                  }),
+                ),
+              ),
+              volumeMounts: Schema.optionalKey(
+                Schema.Array(
+                  Schema.Struct({
+                    mountPath: Schema.String,
+                    mountPropagation: Schema.optionalKey(Schema.String),
+                    name: Schema.String,
+                    readOnly: Schema.optionalKey(Schema.Boolean),
+                    recursiveReadOnly: Schema.optionalKey(Schema.String),
+                    subPath: Schema.optionalKey(Schema.String),
+                    subPathExpr: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+              ),
+              workingDir: Schema.optionalKey(Schema.String),
+            }),
+          ),
+        ),
+        size: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        startupProbe: Schema.optionalKey(
+          Schema.Struct({
+            exec: Schema.optionalKey(
+              Schema.Struct({
+                command: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            failureThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            grpc: Schema.optionalKey(
+              Schema.Struct({
+                port: Schema.Number.annotate({ format: "int32" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+                service: Schema.optionalKey(
+                  Schema.String.annotate({ default: "" }),
+                ),
+              }),
+            ),
+            httpGet: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                httpHeaders: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
+                  ),
+                ),
+                path: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+                scheme: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            initialDelaySeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            periodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            successThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            tcpSocket: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+              }),
+            ),
+            terminationGracePeriodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            timeoutSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+          }),
+        ),
+        tolerations: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              effect: Schema.optionalKey(Schema.String),
+              key: Schema.optionalKey(Schema.String),
+              operator: Schema.optionalKey(Schema.String),
+              tolerationSeconds: Schema.optionalKey(
+                Schema.Number.annotate({ format: "int64" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+              ),
+              value: Schema.optionalKey(Schema.String),
+            }),
+          ),
+        ),
+        topologySpreadConstraints: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              labelSelector: Schema.optionalKey(
                 Schema.Struct({
                   matchExpressions: Schema.optionalKey(
                     Schema.Array(
@@ -3509,176 +4988,25 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                   ),
                 }),
               ),
-              storageClassName: Schema.optionalKey(Schema.String),
-              volumeAttributesClassName: Schema.optionalKey(Schema.String),
-              volumeMode: Schema.optionalKey(Schema.String),
-              volumeName: Schema.optionalKey(Schema.String),
+              matchLabelKeys: Schema.optionalKey(Schema.Array(Schema.String)),
+              maxSkew: Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+              minDomains: Schema.optionalKey(
+                Schema.Number.annotate({ format: "int32" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+              ),
+              nodeAffinityPolicy: Schema.optionalKey(Schema.String),
+              nodeTaintsPolicy: Schema.optionalKey(Schema.String),
+              topologyKey: Schema.String,
+              whenUnsatisfiable: Schema.String,
             }),
-          }),
+          ),
         ),
-      ),
-      sidecarVolumes: Schema.optionalKey(
-        Schema.Array(
+        vaultSecretName: Schema.optionalKey(Schema.String),
+        volumeSpec: Schema.optionalKey(
           Schema.Struct({
-            awsElasticBlockStore: Schema.optionalKey(
-              Schema.Struct({
-                fsType: Schema.optionalKey(Schema.String),
-                partition: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                volumeID: Schema.String,
-              }),
-            ),
-            azureDisk: Schema.optionalKey(
-              Schema.Struct({
-                cachingMode: Schema.optionalKey(Schema.String),
-                diskName: Schema.String,
-                diskURI: Schema.String,
-                fsType: Schema.optionalKey(
-                  Schema.String.annotate({ default: "ext4" }),
-                ),
-                kind: Schema.optionalKey(Schema.String),
-                readOnly: Schema.optionalKey(
-                  Schema.Boolean.annotate({ default: false }),
-                ),
-              }),
-            ),
-            azureFile: Schema.optionalKey(
-              Schema.Struct({
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                secretName: Schema.String,
-                shareName: Schema.String,
-              }),
-            ),
-            cephfs: Schema.optionalKey(
-              Schema.Struct({
-                monitors: Schema.Array(Schema.String),
-                path: Schema.optionalKey(Schema.String),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                secretFile: Schema.optionalKey(Schema.String),
-                secretRef: Schema.optionalKey(
-                  Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                  }),
-                ),
-                user: Schema.optionalKey(Schema.String),
-              }),
-            ),
-            cinder: Schema.optionalKey(
-              Schema.Struct({
-                fsType: Schema.optionalKey(Schema.String),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                secretRef: Schema.optionalKey(
-                  Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                  }),
-                ),
-                volumeID: Schema.String,
-              }),
-            ),
-            configMap: Schema.optionalKey(
-              Schema.Struct({
-                defaultMode: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                items: Schema.optionalKey(
-                  Schema.Array(
-                    Schema.Struct({
-                      key: Schema.String,
-                      mode: Schema.optionalKey(
-                        Schema.Number.annotate({ format: "int32" }).check(
-                          Schema.isInt().annotate({ expected: "an integer" }),
-                        ),
-                      ),
-                      path: Schema.String,
-                    }),
-                  ),
-                ),
-                name: Schema.optionalKey(
-                  Schema.String.annotate({ default: "" }),
-                ),
-                optional: Schema.optionalKey(Schema.Boolean),
-              }),
-            ),
-            csi: Schema.optionalKey(
-              Schema.Struct({
-                driver: Schema.String,
-                fsType: Schema.optionalKey(Schema.String),
-                nodePublishSecretRef: Schema.optionalKey(
-                  Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                  }),
-                ),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                volumeAttributes: Schema.optionalKey(
-                  Schema.Record(Schema.String, Schema.String),
-                ),
-              }),
-            ),
-            downwardAPI: Schema.optionalKey(
-              Schema.Struct({
-                defaultMode: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                items: Schema.optionalKey(
-                  Schema.Array(
-                    Schema.Struct({
-                      fieldRef: Schema.optionalKey(
-                        Schema.Struct({
-                          apiVersion: Schema.optionalKey(Schema.String),
-                          fieldPath: Schema.String,
-                        }),
-                      ),
-                      mode: Schema.optionalKey(
-                        Schema.Number.annotate({ format: "int32" }).check(
-                          Schema.isInt().annotate({ expected: "an integer" }),
-                        ),
-                      ),
-                      path: Schema.String,
-                      resourceFieldRef: Schema.optionalKey(
-                        Schema.Struct({
-                          containerName: Schema.optionalKey(Schema.String),
-                          divisor: Schema.optionalKey(
-                            Schema.Union([
-                              Schema.Int.check(
-                                Schema.isFinite().annotate({
-                                  expected: "a finite number",
-                                }),
-                              ),
-                              Schema.String.check(
-                                Schema.isPattern(
-                                  new globalThis.RegExp(
-                                    "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                    "u",
-                                  ),
-                                ).annotate({
-                                  expected:
-                                    "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                }),
-                              ),
-                            ]),
-                          ),
-                          resource: Schema.String,
-                        }),
-                      ),
-                    }),
-                  ),
-                ),
-              }),
-            ),
             emptyDir: Schema.optionalKey(
               Schema.Struct({
                 medium: Schema.optionalKey(Schema.String),
@@ -3704,250 +5032,158 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                 ),
               }),
             ),
-            ephemeral: Schema.optionalKey(
-              Schema.Struct({
-                volumeClaimTemplate: Schema.optionalKey(
-                  Schema.Struct({
-                    metadata: Schema.optionalKey(
-                      Schema.Record(Schema.String, Schema.Never),
-                    ),
-                    spec: Schema.Struct({
-                      accessModes: Schema.optionalKey(
-                        Schema.Array(Schema.String),
-                      ),
-                      dataSource: Schema.optionalKey(
-                        Schema.Struct({
-                          apiGroup: Schema.optionalKey(Schema.String),
-                          kind: Schema.String,
-                          name: Schema.String,
-                        }),
-                      ),
-                      dataSourceRef: Schema.optionalKey(
-                        Schema.Struct({
-                          apiGroup: Schema.optionalKey(Schema.String),
-                          kind: Schema.String,
-                          name: Schema.String,
-                          namespace: Schema.optionalKey(Schema.String),
-                        }),
-                      ),
-                      resources: Schema.optionalKey(
-                        Schema.Struct({
-                          limits: Schema.optionalKey(
-                            Schema.Record(
-                              Schema.String,
-                              Schema.Union([
-                                Schema.Int.check(
-                                  Schema.isFinite().annotate({
-                                    expected: "a finite number",
-                                  }),
-                                ),
-                                Schema.String.check(
-                                  Schema.isPattern(
-                                    new globalThis.RegExp(
-                                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                      "u",
-                                    ),
-                                  ).annotate({
-                                    expected:
-                                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                  }),
-                                ),
-                              ]),
-                            ),
-                          ),
-                          requests: Schema.optionalKey(
-                            Schema.Record(
-                              Schema.String,
-                              Schema.Union([
-                                Schema.Int.check(
-                                  Schema.isFinite().annotate({
-                                    expected: "a finite number",
-                                  }),
-                                ),
-                                Schema.String.check(
-                                  Schema.isPattern(
-                                    new globalThis.RegExp(
-                                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                      "u",
-                                    ),
-                                  ).annotate({
-                                    expected:
-                                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                  }),
-                                ),
-                              ]),
-                            ),
-                          ),
-                        }),
-                      ),
-                      selector: Schema.optionalKey(
-                        Schema.Struct({
-                          matchExpressions: Schema.optionalKey(
-                            Schema.Array(
-                              Schema.Struct({
-                                key: Schema.String,
-                                operator: Schema.String,
-                                values: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                              }),
-                            ),
-                          ),
-                          matchLabels: Schema.optionalKey(
-                            Schema.Record(Schema.String, Schema.String),
-                          ),
-                        }),
-                      ),
-                      storageClassName: Schema.optionalKey(Schema.String),
-                      volumeAttributesClassName: Schema.optionalKey(
-                        Schema.String,
-                      ),
-                      volumeMode: Schema.optionalKey(Schema.String),
-                      volumeName: Schema.optionalKey(Schema.String),
-                    }),
-                  }),
-                ),
-              }),
-            ),
-            fc: Schema.optionalKey(
-              Schema.Struct({
-                fsType: Schema.optionalKey(Schema.String),
-                lun: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                targetWWNs: Schema.optionalKey(Schema.Array(Schema.String)),
-                wwids: Schema.optionalKey(Schema.Array(Schema.String)),
-              }),
-            ),
-            flexVolume: Schema.optionalKey(
-              Schema.Struct({
-                driver: Schema.String,
-                fsType: Schema.optionalKey(Schema.String),
-                options: Schema.optionalKey(
-                  Schema.Record(Schema.String, Schema.String),
-                ),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                secretRef: Schema.optionalKey(
-                  Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                  }),
-                ),
-              }),
-            ),
-            flocker: Schema.optionalKey(
-              Schema.Struct({
-                datasetName: Schema.optionalKey(Schema.String),
-                datasetUUID: Schema.optionalKey(Schema.String),
-              }),
-            ),
-            gcePersistentDisk: Schema.optionalKey(
-              Schema.Struct({
-                fsType: Schema.optionalKey(Schema.String),
-                partition: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                pdName: Schema.String,
-                readOnly: Schema.optionalKey(Schema.Boolean),
-              }),
-            ),
-            gitRepo: Schema.optionalKey(
-              Schema.Struct({
-                directory: Schema.optionalKey(Schema.String),
-                repository: Schema.String,
-                revision: Schema.optionalKey(Schema.String),
-              }),
-            ),
-            glusterfs: Schema.optionalKey(
-              Schema.Struct({
-                endpoints: Schema.String,
-                path: Schema.String,
-                readOnly: Schema.optionalKey(Schema.Boolean),
-              }),
-            ),
             hostPath: Schema.optionalKey(
               Schema.Struct({
                 path: Schema.String,
                 type: Schema.optionalKey(Schema.String),
               }),
             ),
-            image: Schema.optionalKey(
+            persistentVolumeClaim: Schema.optionalKey(
               Schema.Struct({
-                pullPolicy: Schema.optionalKey(Schema.String),
-                reference: Schema.optionalKey(Schema.String),
-              }),
-            ),
-            iscsi: Schema.optionalKey(
-              Schema.Struct({
-                chapAuthDiscovery: Schema.optionalKey(Schema.Boolean),
-                chapAuthSession: Schema.optionalKey(Schema.Boolean),
-                fsType: Schema.optionalKey(Schema.String),
-                initiatorName: Schema.optionalKey(Schema.String),
-                iqn: Schema.String,
-                iscsiInterface: Schema.optionalKey(
-                  Schema.String.annotate({ default: "default" }),
-                ),
-                lun: Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-                portals: Schema.optionalKey(Schema.Array(Schema.String)),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                secretRef: Schema.optionalKey(
+                accessModes: Schema.optionalKey(Schema.Array(Schema.String)),
+                dataSource: Schema.optionalKey(
                   Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
+                    apiGroup: Schema.optionalKey(Schema.String),
+                    kind: Schema.String,
+                    name: Schema.String,
+                  }),
+                ),
+                dataSourceRef: Schema.optionalKey(
+                  Schema.Struct({
+                    apiGroup: Schema.optionalKey(Schema.String),
+                    kind: Schema.String,
+                    name: Schema.String,
+                    namespace: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+                resources: Schema.optionalKey(
+                  Schema.Struct({
+                    limits: Schema.optionalKey(
+                      Schema.Record(
+                        Schema.String,
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
+                    ),
+                    requests: Schema.optionalKey(
+                      Schema.Record(
+                        Schema.String,
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
                     ),
                   }),
                 ),
-                targetPortal: Schema.String,
-              }),
-            ),
-            name: Schema.String,
-            nfs: Schema.optionalKey(
-              Schema.Struct({
-                path: Schema.String,
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                server: Schema.String,
-              }),
-            ),
-            persistentVolumeClaim: Schema.optionalKey(
-              Schema.Struct({
-                claimName: Schema.String,
-                readOnly: Schema.optionalKey(Schema.Boolean),
-              }),
-            ),
-            photonPersistentDisk: Schema.optionalKey(
-              Schema.Struct({
-                fsType: Schema.optionalKey(Schema.String),
-                pdID: Schema.String,
-              }),
-            ),
-            portworxVolume: Schema.optionalKey(
-              Schema.Struct({
-                fsType: Schema.optionalKey(Schema.String),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                volumeID: Schema.String,
-              }),
-            ),
-            projected: Schema.optionalKey(
-              Schema.Struct({
-                defaultMode: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                sources: Schema.optionalKey(
-                  Schema.Array(
-                    Schema.Struct({
-                      clusterTrustBundle: Schema.optionalKey(
+                selector: Schema.optionalKey(
+                  Schema.Struct({
+                    matchExpressions: Schema.optionalKey(
+                      Schema.Array(
                         Schema.Struct({
-                          labelSelector: Schema.optionalKey(
+                          key: Schema.String,
+                          operator: Schema.String,
+                          values: Schema.optionalKey(
+                            Schema.Array(Schema.String),
+                          ),
+                        }),
+                      ),
+                    ),
+                    matchLabels: Schema.optionalKey(
+                      Schema.Record(Schema.String, Schema.String),
+                    ),
+                  }),
+                ),
+                storageClassName: Schema.optionalKey(Schema.String),
+                volumeAttributesClassName: Schema.optionalKey(Schema.String),
+                volumeMode: Schema.optionalKey(Schema.String),
+                volumeName: Schema.optionalKey(Schema.String),
+              }),
+            ),
+          }),
+        ),
+      }),
+    ),
+    orchestrator: Schema.optionalKey(
+      Schema.Struct({
+        affinity: Schema.optionalKey(
+          Schema.Struct({
+            advanced: Schema.optionalKey(
+              Schema.Struct({
+                nodeAffinity: Schema.optionalKey(
+                  Schema.Struct({
+                    preferredDuringSchedulingIgnoredDuringExecution:
+                      Schema.optionalKey(
+                        Schema.Array(
+                          Schema.Struct({
+                            preference: Schema.Struct({
+                              matchExpressions: Schema.optionalKey(
+                                Schema.Array(
+                                  Schema.Struct({
+                                    key: Schema.String,
+                                    operator: Schema.String,
+                                    values: Schema.optionalKey(
+                                      Schema.Array(Schema.String),
+                                    ),
+                                  }),
+                                ),
+                              ),
+                              matchFields: Schema.optionalKey(
+                                Schema.Array(
+                                  Schema.Struct({
+                                    key: Schema.String,
+                                    operator: Schema.String,
+                                    values: Schema.optionalKey(
+                                      Schema.Array(Schema.String),
+                                    ),
+                                  }),
+                                ),
+                              ),
+                            }),
+                            weight: Schema.Number.annotate({
+                              format: "int32",
+                            }).check(
+                              Schema.isInt().annotate({
+                                expected: "an integer",
+                              }),
+                            ),
+                          }),
+                        ),
+                      ),
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                      Schema.optionalKey(
+                        Schema.Struct({
+                          nodeSelectorTerms: Schema.Array(
                             Schema.Struct({
                               matchExpressions: Schema.optionalKey(
                                 Schema.Array(
@@ -3960,275 +5196,1638 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                                   }),
                                 ),
                               ),
-                              matchLabels: Schema.optionalKey(
-                                Schema.Record(Schema.String, Schema.String),
+                              matchFields: Schema.optionalKey(
+                                Schema.Array(
+                                  Schema.Struct({
+                                    key: Schema.String,
+                                    operator: Schema.String,
+                                    values: Schema.optionalKey(
+                                      Schema.Array(Schema.String),
+                                    ),
+                                  }),
+                                ),
                               ),
                             }),
                           ),
-                          name: Schema.optionalKey(Schema.String),
-                          optional: Schema.optionalKey(Schema.Boolean),
-                          path: Schema.String,
-                          signerName: Schema.optionalKey(Schema.String),
                         }),
                       ),
-                      configMap: Schema.optionalKey(
-                        Schema.Struct({
-                          items: Schema.optionalKey(
-                            Schema.Array(
-                              Schema.Struct({
-                                key: Schema.String,
-                                mode: Schema.optionalKey(
-                                  Schema.Number.annotate({
-                                    format: "int32",
-                                  }).check(
-                                    Schema.isInt().annotate({
-                                      expected: "an integer",
-                                    }),
-                                  ),
-                                ),
-                                path: Schema.String,
-                              }),
-                            ),
-                          ),
-                          name: Schema.optionalKey(
-                            Schema.String.annotate({ default: "" }),
-                          ),
-                          optional: Schema.optionalKey(Schema.Boolean),
-                        }),
-                      ),
-                      downwardAPI: Schema.optionalKey(
-                        Schema.Struct({
-                          items: Schema.optionalKey(
-                            Schema.Array(
-                              Schema.Struct({
-                                fieldRef: Schema.optionalKey(
-                                  Schema.Struct({
-                                    apiVersion: Schema.optionalKey(
-                                      Schema.String,
-                                    ),
-                                    fieldPath: Schema.String,
-                                  }),
-                                ),
-                                mode: Schema.optionalKey(
-                                  Schema.Number.annotate({
-                                    format: "int32",
-                                  }).check(
-                                    Schema.isInt().annotate({
-                                      expected: "an integer",
-                                    }),
-                                  ),
-                                ),
-                                path: Schema.String,
-                                resourceFieldRef: Schema.optionalKey(
-                                  Schema.Struct({
-                                    containerName: Schema.optionalKey(
-                                      Schema.String,
-                                    ),
-                                    divisor: Schema.optionalKey(
-                                      Schema.Union([
-                                        Schema.Int.check(
-                                          Schema.isFinite().annotate({
-                                            expected: "a finite number",
-                                          }),
-                                        ),
-                                        Schema.String.check(
-                                          Schema.isPattern(
-                                            new globalThis.RegExp(
-                                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                              "u",
-                                            ),
-                                          ).annotate({
-                                            expected:
-                                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                          }),
-                                        ),
-                                      ]),
-                                    ),
-                                    resource: Schema.String,
-                                  }),
-                                ),
-                              }),
-                            ),
-                          ),
-                        }),
-                      ),
-                      podCertificate: Schema.optionalKey(
-                        Schema.Struct({
-                          certificateChainPath: Schema.optionalKey(
-                            Schema.String,
-                          ),
-                          credentialBundlePath: Schema.optionalKey(
-                            Schema.String,
-                          ),
-                          keyPath: Schema.optionalKey(Schema.String),
-                          keyType: Schema.String,
-                          maxExpirationSeconds: Schema.optionalKey(
-                            Schema.Number.annotate({ format: "int32" }).check(
-                              Schema.isInt().annotate({
-                                expected: "an integer",
-                              }),
-                            ),
-                          ),
-                          signerName: Schema.String,
-                          userAnnotations: Schema.optionalKey(
-                            Schema.Record(Schema.String, Schema.String),
-                          ),
-                        }),
-                      ),
-                      secret: Schema.optionalKey(
-                        Schema.Struct({
-                          items: Schema.optionalKey(
-                            Schema.Array(
-                              Schema.Struct({
-                                key: Schema.String,
-                                mode: Schema.optionalKey(
-                                  Schema.Number.annotate({
-                                    format: "int32",
-                                  }).check(
-                                    Schema.isInt().annotate({
-                                      expected: "an integer",
-                                    }),
-                                  ),
-                                ),
-                                path: Schema.String,
-                              }),
-                            ),
-                          ),
-                          name: Schema.optionalKey(
-                            Schema.String.annotate({ default: "" }),
-                          ),
-                          optional: Schema.optionalKey(Schema.Boolean),
-                        }),
-                      ),
-                      serviceAccountToken: Schema.optionalKey(
-                        Schema.Struct({
-                          audience: Schema.optionalKey(Schema.String),
-                          expirationSeconds: Schema.optionalKey(
-                            Schema.Number.annotate({ format: "int64" }).check(
-                              Schema.isInt().annotate({
-                                expected: "an integer",
-                              }),
-                            ),
-                          ),
-                          path: Schema.String,
-                        }),
-                      ),
-                    }),
-                  ),
-                ),
-              }),
-            ),
-            quobyte: Schema.optionalKey(
-              Schema.Struct({
-                group: Schema.optionalKey(Schema.String),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                registry: Schema.String,
-                tenant: Schema.optionalKey(Schema.String),
-                user: Schema.optionalKey(Schema.String),
-                volume: Schema.String,
-              }),
-            ),
-            rbd: Schema.optionalKey(
-              Schema.Struct({
-                fsType: Schema.optionalKey(Schema.String),
-                image: Schema.String,
-                keyring: Schema.optionalKey(
-                  Schema.String.annotate({ default: "/etc/ceph/keyring" }),
-                ),
-                monitors: Schema.Array(Schema.String),
-                pool: Schema.optionalKey(
-                  Schema.String.annotate({ default: "rbd" }),
-                ),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                secretRef: Schema.optionalKey(
-                  Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
                   }),
                 ),
-                user: Schema.optionalKey(
-                  Schema.String.annotate({ default: "admin" }),
-                ),
-              }),
-            ),
-            scaleIO: Schema.optionalKey(
-              Schema.Struct({
-                fsType: Schema.optionalKey(
-                  Schema.String.annotate({ default: "xfs" }),
-                ),
-                gateway: Schema.String,
-                protectionDomain: Schema.optionalKey(Schema.String),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                secretRef: Schema.Struct({
-                  name: Schema.optionalKey(
-                    Schema.String.annotate({ default: "" }),
-                  ),
-                }),
-                sslEnabled: Schema.optionalKey(Schema.Boolean),
-                storageMode: Schema.optionalKey(
-                  Schema.String.annotate({ default: "ThinProvisioned" }),
-                ),
-                storagePool: Schema.optionalKey(Schema.String),
-                system: Schema.String,
-                volumeName: Schema.optionalKey(Schema.String),
-              }),
-            ),
-            secret: Schema.optionalKey(
-              Schema.Struct({
-                defaultMode: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                items: Schema.optionalKey(
-                  Schema.Array(
-                    Schema.Struct({
-                      key: Schema.String,
-                      mode: Schema.optionalKey(
-                        Schema.Number.annotate({ format: "int32" }).check(
-                          Schema.isInt().annotate({ expected: "an integer" }),
+                podAffinity: Schema.optionalKey(
+                  Schema.Struct({
+                    preferredDuringSchedulingIgnoredDuringExecution:
+                      Schema.optionalKey(
+                        Schema.Array(
+                          Schema.Struct({
+                            podAffinityTerm: Schema.Struct({
+                              labelSelector: Schema.optionalKey(
+                                Schema.Struct({
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                  matchLabels: Schema.optionalKey(
+                                    Schema.Record(Schema.String, Schema.String),
+                                  ),
+                                }),
+                              ),
+                              matchLabelKeys: Schema.optionalKey(
+                                Schema.Array(Schema.String),
+                              ),
+                              mismatchLabelKeys: Schema.optionalKey(
+                                Schema.Array(Schema.String),
+                              ),
+                              namespaceSelector: Schema.optionalKey(
+                                Schema.Struct({
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                  matchLabels: Schema.optionalKey(
+                                    Schema.Record(Schema.String, Schema.String),
+                                  ),
+                                }),
+                              ),
+                              namespaces: Schema.optionalKey(
+                                Schema.Array(Schema.String),
+                              ),
+                              topologyKey: Schema.String,
+                            }),
+                            weight: Schema.Number.annotate({
+                              format: "int32",
+                            }).check(
+                              Schema.isInt().annotate({
+                                expected: "an integer",
+                              }),
+                            ),
+                          }),
                         ),
                       ),
-                      path: Schema.String,
-                    }),
-                  ),
-                ),
-                optional: Schema.optionalKey(Schema.Boolean),
-                secretName: Schema.optionalKey(Schema.String),
-              }),
-            ),
-            storageos: Schema.optionalKey(
-              Schema.Struct({
-                fsType: Schema.optionalKey(Schema.String),
-                readOnly: Schema.optionalKey(Schema.Boolean),
-                secretRef: Schema.optionalKey(
-                  Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                      Schema.optionalKey(
+                        Schema.Array(
+                          Schema.Struct({
+                            labelSelector: Schema.optionalKey(
+                              Schema.Struct({
+                                matchExpressions: Schema.optionalKey(
+                                  Schema.Array(
+                                    Schema.Struct({
+                                      key: Schema.String,
+                                      operator: Schema.String,
+                                      values: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                    }),
+                                  ),
+                                ),
+                                matchLabels: Schema.optionalKey(
+                                  Schema.Record(Schema.String, Schema.String),
+                                ),
+                              }),
+                            ),
+                            matchLabelKeys: Schema.optionalKey(
+                              Schema.Array(Schema.String),
+                            ),
+                            mismatchLabelKeys: Schema.optionalKey(
+                              Schema.Array(Schema.String),
+                            ),
+                            namespaceSelector: Schema.optionalKey(
+                              Schema.Struct({
+                                matchExpressions: Schema.optionalKey(
+                                  Schema.Array(
+                                    Schema.Struct({
+                                      key: Schema.String,
+                                      operator: Schema.String,
+                                      values: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                    }),
+                                  ),
+                                ),
+                                matchLabels: Schema.optionalKey(
+                                  Schema.Record(Schema.String, Schema.String),
+                                ),
+                              }),
+                            ),
+                            namespaces: Schema.optionalKey(
+                              Schema.Array(Schema.String),
+                            ),
+                            topologyKey: Schema.String,
+                          }),
+                        ),
+                      ),
                   }),
                 ),
-                volumeName: Schema.optionalKey(Schema.String),
-                volumeNamespace: Schema.optionalKey(Schema.String),
+                podAntiAffinity: Schema.optionalKey(
+                  Schema.Struct({
+                    preferredDuringSchedulingIgnoredDuringExecution:
+                      Schema.optionalKey(
+                        Schema.Array(
+                          Schema.Struct({
+                            podAffinityTerm: Schema.Struct({
+                              labelSelector: Schema.optionalKey(
+                                Schema.Struct({
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                  matchLabels: Schema.optionalKey(
+                                    Schema.Record(Schema.String, Schema.String),
+                                  ),
+                                }),
+                              ),
+                              matchLabelKeys: Schema.optionalKey(
+                                Schema.Array(Schema.String),
+                              ),
+                              mismatchLabelKeys: Schema.optionalKey(
+                                Schema.Array(Schema.String),
+                              ),
+                              namespaceSelector: Schema.optionalKey(
+                                Schema.Struct({
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                  matchLabels: Schema.optionalKey(
+                                    Schema.Record(Schema.String, Schema.String),
+                                  ),
+                                }),
+                              ),
+                              namespaces: Schema.optionalKey(
+                                Schema.Array(Schema.String),
+                              ),
+                              topologyKey: Schema.String,
+                            }),
+                            weight: Schema.Number.annotate({
+                              format: "int32",
+                            }).check(
+                              Schema.isInt().annotate({
+                                expected: "an integer",
+                              }),
+                            ),
+                          }),
+                        ),
+                      ),
+                    requiredDuringSchedulingIgnoredDuringExecution:
+                      Schema.optionalKey(
+                        Schema.Array(
+                          Schema.Struct({
+                            labelSelector: Schema.optionalKey(
+                              Schema.Struct({
+                                matchExpressions: Schema.optionalKey(
+                                  Schema.Array(
+                                    Schema.Struct({
+                                      key: Schema.String,
+                                      operator: Schema.String,
+                                      values: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                    }),
+                                  ),
+                                ),
+                                matchLabels: Schema.optionalKey(
+                                  Schema.Record(Schema.String, Schema.String),
+                                ),
+                              }),
+                            ),
+                            matchLabelKeys: Schema.optionalKey(
+                              Schema.Array(Schema.String),
+                            ),
+                            mismatchLabelKeys: Schema.optionalKey(
+                              Schema.Array(Schema.String),
+                            ),
+                            namespaceSelector: Schema.optionalKey(
+                              Schema.Struct({
+                                matchExpressions: Schema.optionalKey(
+                                  Schema.Array(
+                                    Schema.Struct({
+                                      key: Schema.String,
+                                      operator: Schema.String,
+                                      values: Schema.optionalKey(
+                                        Schema.Array(Schema.String),
+                                      ),
+                                    }),
+                                  ),
+                                ),
+                                matchLabels: Schema.optionalKey(
+                                  Schema.Record(Schema.String, Schema.String),
+                                ),
+                              }),
+                            ),
+                            namespaces: Schema.optionalKey(
+                              Schema.Array(Schema.String),
+                            ),
+                            topologyKey: Schema.String,
+                          }),
+                        ),
+                      ),
+                  }),
+                ),
               }),
             ),
-            vsphereVolume: Schema.optionalKey(
+            antiAffinityTopologyKey: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        annotations: Schema.optionalKey(
+          Schema.Record(Schema.String, Schema.String),
+        ),
+        configuration: Schema.optionalKey(Schema.String),
+        containerSecurityContext: Schema.optionalKey(
+          Schema.Struct({
+            allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
+            appArmorProfile: Schema.optionalKey(
               Schema.Struct({
-                fsType: Schema.optionalKey(Schema.String),
-                storagePolicyID: Schema.optionalKey(Schema.String),
-                storagePolicyName: Schema.optionalKey(Schema.String),
-                volumePath: Schema.String,
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            capabilities: Schema.optionalKey(
+              Schema.Struct({
+                add: Schema.optionalKey(Schema.Array(Schema.String)),
+                drop: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            privileged: Schema.optionalKey(Schema.Boolean),
+            procMount: Schema.optionalKey(Schema.String),
+            readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+            runAsGroup: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+            runAsUser: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            seLinuxOptions: Schema.optionalKey(
+              Schema.Struct({
+                level: Schema.optionalKey(Schema.String),
+                role: Schema.optionalKey(Schema.String),
+                type: Schema.optionalKey(Schema.String),
+                user: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            seccompProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            windowsOptions: Schema.optionalKey(
+              Schema.Struct({
+                gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                hostProcess: Schema.optionalKey(Schema.Boolean),
+                runAsUserName: Schema.optionalKey(Schema.String),
               }),
             ),
           }),
         ),
-      ),
-      sidecars: Schema.optionalKey(
-        Schema.Array(
+        enabled: Schema.optionalKey(Schema.Boolean),
+        env: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              name: Schema.String,
+              value: Schema.optionalKey(Schema.String),
+              valueFrom: Schema.optionalKey(
+                Schema.Struct({
+                  configMapKeyRef: Schema.optionalKey(
+                    Schema.Struct({
+                      key: Schema.String,
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                      optional: Schema.optionalKey(Schema.Boolean),
+                    }),
+                  ),
+                  fieldRef: Schema.optionalKey(
+                    Schema.Struct({
+                      apiVersion: Schema.optionalKey(Schema.String),
+                      fieldPath: Schema.String,
+                    }),
+                  ),
+                  fileKeyRef: Schema.optionalKey(
+                    Schema.Struct({
+                      key: Schema.String,
+                      optional: Schema.optionalKey(
+                        Schema.Boolean.annotate({ default: false }),
+                      ),
+                      path: Schema.String,
+                      volumeName: Schema.String,
+                    }),
+                  ),
+                  resourceFieldRef: Schema.optionalKey(
+                    Schema.Struct({
+                      containerName: Schema.optionalKey(Schema.String),
+                      divisor: Schema.optionalKey(
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
+                      resource: Schema.String,
+                    }),
+                  ),
+                  secretKeyRef: Schema.optionalKey(
+                    Schema.Struct({
+                      key: Schema.String,
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                      optional: Schema.optionalKey(Schema.Boolean),
+                    }),
+                  ),
+                }),
+              ),
+            }),
+          ),
+        ),
+        envFrom: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              configMapRef: Schema.optionalKey(
+                Schema.Struct({
+                  name: Schema.optionalKey(
+                    Schema.String.annotate({ default: "" }),
+                  ),
+                  optional: Schema.optionalKey(Schema.Boolean),
+                }),
+              ),
+              prefix: Schema.optionalKey(Schema.String),
+              secretRef: Schema.optionalKey(
+                Schema.Struct({
+                  name: Schema.optionalKey(
+                    Schema.String.annotate({ default: "" }),
+                  ),
+                  optional: Schema.optionalKey(Schema.Boolean),
+                }),
+              ),
+            }),
+          ),
+        ),
+        expose: Schema.optionalKey(
           Schema.Struct({
-            args: Schema.optionalKey(Schema.Array(Schema.String)),
-            command: Schema.optionalKey(Schema.Array(Schema.String)),
+            allocateLoadBalancerNodePorts: Schema.optionalKey(Schema.Boolean),
+            annotations: Schema.optionalKey(
+              Schema.Record(Schema.String, Schema.String),
+            ),
+            externalTrafficPolicy: Schema.optionalKey(Schema.String),
+            internalTrafficPolicy: Schema.optionalKey(Schema.String),
+            labels: Schema.optionalKey(
+              Schema.Record(Schema.String, Schema.String),
+            ),
+            loadBalancerSourceRanges: Schema.optionalKey(
+              Schema.Array(Schema.String),
+            ),
+            type: Schema.optionalKey(Schema.String),
+          }),
+        ),
+        gracePeriod: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int64" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        image: Schema.optionalKey(Schema.String),
+        imagePullPolicy: Schema.optionalKey(Schema.String),
+        imagePullSecrets: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              name: Schema.optionalKey(Schema.String.annotate({ default: "" })),
+            }),
+          ),
+        ),
+        initContainer: Schema.optionalKey(
+          Schema.Struct({
+            containerSecurityContext: Schema.optionalKey(
+              Schema.Struct({
+                allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
+                appArmorProfile: Schema.optionalKey(
+                  Schema.Struct({
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
+                  }),
+                ),
+                capabilities: Schema.optionalKey(
+                  Schema.Struct({
+                    add: Schema.optionalKey(Schema.Array(Schema.String)),
+                    drop: Schema.optionalKey(Schema.Array(Schema.String)),
+                  }),
+                ),
+                privileged: Schema.optionalKey(Schema.Boolean),
+                procMount: Schema.optionalKey(Schema.String),
+                readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+                runAsGroup: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                runAsUser: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                seLinuxOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    level: Schema.optionalKey(Schema.String),
+                    role: Schema.optionalKey(Schema.String),
+                    type: Schema.optionalKey(Schema.String),
+                    user: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+                seccompProfile: Schema.optionalKey(
+                  Schema.Struct({
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
+                  }),
+                ),
+                windowsOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                    gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                    hostProcess: Schema.optionalKey(Schema.Boolean),
+                    runAsUserName: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+              }),
+            ),
+            image: Schema.optionalKey(Schema.String),
+            resources: Schema.optionalKey(
+              Schema.Struct({
+                claims: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      request: Schema.optionalKey(Schema.String),
+                    }),
+                  ),
+                ),
+                limits: Schema.optionalKey(
+                  Schema.Record(
+                    Schema.String,
+                    Schema.Union([
+                      Schema.Int.check(
+                        Schema.isFinite().annotate({
+                          expected: "a finite number",
+                        }),
+                      ),
+                      Schema.String.check(
+                        Schema.isPattern(
+                          new globalThis.RegExp(
+                            "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            "u",
+                          ),
+                        ).annotate({
+                          expected:
+                            "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        }),
+                      ),
+                    ]),
+                  ),
+                ),
+                requests: Schema.optionalKey(
+                  Schema.Record(
+                    Schema.String,
+                    Schema.Union([
+                      Schema.Int.check(
+                        Schema.isFinite().annotate({
+                          expected: "a finite number",
+                        }),
+                      ),
+                      Schema.String.check(
+                        Schema.isPattern(
+                          new globalThis.RegExp(
+                            "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            "u",
+                          ),
+                        ).annotate({
+                          expected:
+                            "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        }),
+                      ),
+                    ]),
+                  ),
+                ),
+              }),
+            ),
+          }),
+        ),
+        initImage: Schema.optionalKey(Schema.String),
+        labels: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+        livenessProbe: Schema.optionalKey(
+          Schema.Struct({
+            exec: Schema.optionalKey(
+              Schema.Struct({
+                command: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            failureThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            grpc: Schema.optionalKey(
+              Schema.Struct({
+                port: Schema.Number.annotate({ format: "int32" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+                service: Schema.optionalKey(
+                  Schema.String.annotate({ default: "" }),
+                ),
+              }),
+            ),
+            httpGet: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                httpHeaders: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
+                  ),
+                ),
+                path: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+                scheme: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            initialDelaySeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            periodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            successThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            tcpSocket: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+              }),
+            ),
+            terminationGracePeriodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            timeoutSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+          }),
+        ),
+        nodeSelector: Schema.optionalKey(
+          Schema.Record(Schema.String, Schema.String),
+        ),
+        podDisruptionBudget: Schema.optionalKey(
+          Schema.Struct({
+            maxUnavailable: Schema.optionalKey(
+              Schema.Union([Schema.Int, Schema.String]),
+            ),
+            minAvailable: Schema.optionalKey(
+              Schema.Union([Schema.Int, Schema.String]),
+            ),
+          }),
+        ),
+        podSecurityContext: Schema.optionalKey(
+          Schema.Struct({
+            appArmorProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            fsGroup: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            fsGroupChangePolicy: Schema.optionalKey(Schema.String),
+            runAsGroup: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+            runAsUser: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            seLinuxChangePolicy: Schema.optionalKey(Schema.String),
+            seLinuxOptions: Schema.optionalKey(
+              Schema.Struct({
+                level: Schema.optionalKey(Schema.String),
+                role: Schema.optionalKey(Schema.String),
+                type: Schema.optionalKey(Schema.String),
+                user: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            seccompProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            supplementalGroups: Schema.optionalKey(
+              Schema.Array(
+                Schema.Number.annotate({ format: "int64" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+              ),
+            ),
+            supplementalGroupsPolicy: Schema.optionalKey(Schema.String),
+            sysctls: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({ name: Schema.String, value: Schema.String }),
+              ),
+            ),
+            windowsOptions: Schema.optionalKey(
+              Schema.Struct({
+                gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                hostProcess: Schema.optionalKey(Schema.Boolean),
+                runAsUserName: Schema.optionalKey(Schema.String),
+              }),
+            ),
+          }),
+        ),
+        priorityClassName: Schema.optionalKey(Schema.String),
+        readinessProbe: Schema.optionalKey(
+          Schema.Struct({
+            exec: Schema.optionalKey(
+              Schema.Struct({
+                command: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            failureThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            grpc: Schema.optionalKey(
+              Schema.Struct({
+                port: Schema.Number.annotate({ format: "int32" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+                service: Schema.optionalKey(
+                  Schema.String.annotate({ default: "" }),
+                ),
+              }),
+            ),
+            httpGet: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                httpHeaders: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
+                  ),
+                ),
+                path: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+                scheme: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            initialDelaySeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            periodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            successThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            tcpSocket: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+              }),
+            ),
+            terminationGracePeriodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            timeoutSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+          }),
+        ),
+        resources: Schema.optionalKey(
+          Schema.Struct({
+            claims: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  name: Schema.String,
+                  request: Schema.optionalKey(Schema.String),
+                }),
+              ),
+            ),
+            limits: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
+                      ),
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+            requests: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
+                      ),
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+          }),
+        ),
+        runtimeClassName: Schema.optionalKey(Schema.String),
+        schedulerName: Schema.optionalKey(Schema.String),
+        serviceAccountName: Schema.optionalKey(Schema.String),
+        size: Schema.optionalKey(
+          Schema.Number.annotate({ format: "int32" }).check(
+            Schema.isInt().annotate({ expected: "an integer" }),
+          ),
+        ),
+        startupProbe: Schema.optionalKey(
+          Schema.Struct({
+            exec: Schema.optionalKey(
+              Schema.Struct({
+                command: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            failureThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            grpc: Schema.optionalKey(
+              Schema.Struct({
+                port: Schema.Number.annotate({ format: "int32" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+                service: Schema.optionalKey(
+                  Schema.String.annotate({ default: "" }),
+                ),
+              }),
+            ),
+            httpGet: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                httpHeaders: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
+                  ),
+                ),
+                path: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+                scheme: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            initialDelaySeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            periodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            successThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            tcpSocket: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+              }),
+            ),
+            terminationGracePeriodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            timeoutSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+          }),
+        ),
+        tolerations: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              effect: Schema.optionalKey(Schema.String),
+              key: Schema.optionalKey(Schema.String),
+              operator: Schema.optionalKey(Schema.String),
+              tolerationSeconds: Schema.optionalKey(
+                Schema.Number.annotate({ format: "int64" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+              ),
+              value: Schema.optionalKey(Schema.String),
+            }),
+          ),
+        ),
+        topologySpreadConstraints: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              labelSelector: Schema.optionalKey(
+                Schema.Struct({
+                  matchExpressions: Schema.optionalKey(
+                    Schema.Array(
+                      Schema.Struct({
+                        key: Schema.String,
+                        operator: Schema.String,
+                        values: Schema.optionalKey(Schema.Array(Schema.String)),
+                      }),
+                    ),
+                  ),
+                  matchLabels: Schema.optionalKey(
+                    Schema.Record(Schema.String, Schema.String),
+                  ),
+                }),
+              ),
+              matchLabelKeys: Schema.optionalKey(Schema.Array(Schema.String)),
+              maxSkew: Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+              minDomains: Schema.optionalKey(
+                Schema.Number.annotate({ format: "int32" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+              ),
+              nodeAffinityPolicy: Schema.optionalKey(Schema.String),
+              nodeTaintsPolicy: Schema.optionalKey(Schema.String),
+              topologyKey: Schema.String,
+              whenUnsatisfiable: Schema.String,
+            }),
+          ),
+        ),
+      }),
+    ),
+    pause: Schema.optionalKey(Schema.Boolean),
+    pmm: Schema.optionalKey(
+      Schema.Struct({
+        containerSecurityContext: Schema.optionalKey(
+          Schema.Struct({
+            allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
+            appArmorProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            capabilities: Schema.optionalKey(
+              Schema.Struct({
+                add: Schema.optionalKey(Schema.Array(Schema.String)),
+                drop: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            privileged: Schema.optionalKey(Schema.Boolean),
+            procMount: Schema.optionalKey(Schema.String),
+            readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+            runAsGroup: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+            runAsUser: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            seLinuxOptions: Schema.optionalKey(
+              Schema.Struct({
+                level: Schema.optionalKey(Schema.String),
+                role: Schema.optionalKey(Schema.String),
+                type: Schema.optionalKey(Schema.String),
+                user: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            seccompProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            windowsOptions: Schema.optionalKey(
+              Schema.Struct({
+                gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                hostProcess: Schema.optionalKey(Schema.Boolean),
+                runAsUserName: Schema.optionalKey(Schema.String),
+              }),
+            ),
+          }),
+        ),
+        customClusterName: Schema.optionalKey(Schema.String),
+        enabled: Schema.optionalKey(Schema.Boolean),
+        image: Schema.optionalKey(Schema.String),
+        imagePullPolicy: Schema.optionalKey(Schema.String),
+        livenessProbe: Schema.optionalKey(
+          Schema.Struct({
+            exec: Schema.optionalKey(
+              Schema.Struct({
+                command: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            failureThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            grpc: Schema.optionalKey(
+              Schema.Struct({
+                port: Schema.Number.annotate({ format: "int32" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+                service: Schema.optionalKey(
+                  Schema.String.annotate({ default: "" }),
+                ),
+              }),
+            ),
+            httpGet: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                httpHeaders: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
+                  ),
+                ),
+                path: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+                scheme: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            initialDelaySeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            periodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            successThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            tcpSocket: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+              }),
+            ),
+            terminationGracePeriodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            timeoutSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+          }),
+        ),
+        mysqlParams: Schema.optionalKey(Schema.String),
+        readinessProbe: Schema.optionalKey(
+          Schema.Struct({
+            exec: Schema.optionalKey(
+              Schema.Struct({
+                command: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            failureThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            grpc: Schema.optionalKey(
+              Schema.Struct({
+                port: Schema.Number.annotate({ format: "int32" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+                service: Schema.optionalKey(
+                  Schema.String.annotate({ default: "" }),
+                ),
+              }),
+            ),
+            httpGet: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                httpHeaders: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
+                  ),
+                ),
+                path: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+                scheme: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            initialDelaySeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            periodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            successThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            tcpSocket: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+              }),
+            ),
+            terminationGracePeriodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            timeoutSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+          }),
+        ),
+        resources: Schema.optionalKey(
+          Schema.Struct({
+            claims: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  name: Schema.String,
+                  request: Schema.optionalKey(Schema.String),
+                }),
+              ),
+            ),
+            limits: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
+                      ),
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+            requests: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
+                      ),
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+          }),
+        ),
+        serverHost: Schema.optionalKey(Schema.String),
+      }),
+    ),
+    proxy: Schema.optionalKey(
+      Schema.Struct({
+        haproxy: Schema.optionalKey(
+          Schema.Struct({
+            affinity: Schema.optionalKey(
+              Schema.Struct({
+                advanced: Schema.optionalKey(
+                  Schema.Struct({
+                    nodeAffinity: Schema.optionalKey(
+                      Schema.Struct({
+                        preferredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                preference: Schema.Struct({
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                  matchFields: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                }),
+                                weight: Schema.Number.annotate({
+                                  format: "int32",
+                                }).check(
+                                  Schema.isInt().annotate({
+                                    expected: "an integer",
+                                  }),
+                                ),
+                              }),
+                            ),
+                          ),
+                        requiredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Struct({
+                              nodeSelectorTerms: Schema.Array(
+                                Schema.Struct({
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                  matchFields: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                }),
+                              ),
+                            }),
+                          ),
+                      }),
+                    ),
+                    podAffinity: Schema.optionalKey(
+                      Schema.Struct({
+                        preferredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                podAffinityTerm: Schema.Struct({
+                                  labelSelector: Schema.optionalKey(
+                                    Schema.Struct({
+                                      matchExpressions: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
+                                      ),
+                                      matchLabels: Schema.optionalKey(
+                                        Schema.Record(
+                                          Schema.String,
+                                          Schema.String,
+                                        ),
+                                      ),
+                                    }),
+                                  ),
+                                  matchLabelKeys: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  mismatchLabelKeys: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  namespaceSelector: Schema.optionalKey(
+                                    Schema.Struct({
+                                      matchExpressions: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
+                                      ),
+                                      matchLabels: Schema.optionalKey(
+                                        Schema.Record(
+                                          Schema.String,
+                                          Schema.String,
+                                        ),
+                                      ),
+                                    }),
+                                  ),
+                                  namespaces: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  topologyKey: Schema.String,
+                                }),
+                                weight: Schema.Number.annotate({
+                                  format: "int32",
+                                }).check(
+                                  Schema.isInt().annotate({
+                                    expected: "an integer",
+                                  }),
+                                ),
+                              }),
+                            ),
+                          ),
+                        requiredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                labelSelector: Schema.optionalKey(
+                                  Schema.Struct({
+                                    matchExpressions: Schema.optionalKey(
+                                      Schema.Array(
+                                        Schema.Struct({
+                                          key: Schema.String,
+                                          operator: Schema.String,
+                                          values: Schema.optionalKey(
+                                            Schema.Array(Schema.String),
+                                          ),
+                                        }),
+                                      ),
+                                    ),
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
+                                  }),
+                                ),
+                                matchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                mismatchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                namespaceSelector: Schema.optionalKey(
+                                  Schema.Struct({
+                                    matchExpressions: Schema.optionalKey(
+                                      Schema.Array(
+                                        Schema.Struct({
+                                          key: Schema.String,
+                                          operator: Schema.String,
+                                          values: Schema.optionalKey(
+                                            Schema.Array(Schema.String),
+                                          ),
+                                        }),
+                                      ),
+                                    ),
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
+                                  }),
+                                ),
+                                namespaces: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                topologyKey: Schema.String,
+                              }),
+                            ),
+                          ),
+                      }),
+                    ),
+                    podAntiAffinity: Schema.optionalKey(
+                      Schema.Struct({
+                        preferredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                podAffinityTerm: Schema.Struct({
+                                  labelSelector: Schema.optionalKey(
+                                    Schema.Struct({
+                                      matchExpressions: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
+                                      ),
+                                      matchLabels: Schema.optionalKey(
+                                        Schema.Record(
+                                          Schema.String,
+                                          Schema.String,
+                                        ),
+                                      ),
+                                    }),
+                                  ),
+                                  matchLabelKeys: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  mismatchLabelKeys: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  namespaceSelector: Schema.optionalKey(
+                                    Schema.Struct({
+                                      matchExpressions: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
+                                      ),
+                                      matchLabels: Schema.optionalKey(
+                                        Schema.Record(
+                                          Schema.String,
+                                          Schema.String,
+                                        ),
+                                      ),
+                                    }),
+                                  ),
+                                  namespaces: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  topologyKey: Schema.String,
+                                }),
+                                weight: Schema.Number.annotate({
+                                  format: "int32",
+                                }).check(
+                                  Schema.isInt().annotate({
+                                    expected: "an integer",
+                                  }),
+                                ),
+                              }),
+                            ),
+                          ),
+                        requiredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                labelSelector: Schema.optionalKey(
+                                  Schema.Struct({
+                                    matchExpressions: Schema.optionalKey(
+                                      Schema.Array(
+                                        Schema.Struct({
+                                          key: Schema.String,
+                                          operator: Schema.String,
+                                          values: Schema.optionalKey(
+                                            Schema.Array(Schema.String),
+                                          ),
+                                        }),
+                                      ),
+                                    ),
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
+                                  }),
+                                ),
+                                matchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                mismatchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                namespaceSelector: Schema.optionalKey(
+                                  Schema.Struct({
+                                    matchExpressions: Schema.optionalKey(
+                                      Schema.Array(
+                                        Schema.Struct({
+                                          key: Schema.String,
+                                          operator: Schema.String,
+                                          values: Schema.optionalKey(
+                                            Schema.Array(Schema.String),
+                                          ),
+                                        }),
+                                      ),
+                                    ),
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
+                                  }),
+                                ),
+                                namespaces: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                topologyKey: Schema.String,
+                              }),
+                            ),
+                          ),
+                      }),
+                    ),
+                  }),
+                ),
+                antiAffinityTopologyKey: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            annotations: Schema.optionalKey(
+              Schema.Record(Schema.String, Schema.String),
+            ),
+            configuration: Schema.optionalKey(Schema.String),
+            containerSecurityContext: Schema.optionalKey(
+              Schema.Struct({
+                allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
+                appArmorProfile: Schema.optionalKey(
+                  Schema.Struct({
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
+                  }),
+                ),
+                capabilities: Schema.optionalKey(
+                  Schema.Struct({
+                    add: Schema.optionalKey(Schema.Array(Schema.String)),
+                    drop: Schema.optionalKey(Schema.Array(Schema.String)),
+                  }),
+                ),
+                privileged: Schema.optionalKey(Schema.Boolean),
+                procMount: Schema.optionalKey(Schema.String),
+                readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+                runAsGroup: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                runAsUser: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                seLinuxOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    level: Schema.optionalKey(Schema.String),
+                    role: Schema.optionalKey(Schema.String),
+                    type: Schema.optionalKey(Schema.String),
+                    user: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+                seccompProfile: Schema.optionalKey(
+                  Schema.Struct({
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
+                  }),
+                ),
+                windowsOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                    gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                    hostProcess: Schema.optionalKey(Schema.Boolean),
+                    runAsUserName: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+              }),
+            ),
+            enabled: Schema.optionalKey(Schema.Boolean),
             env: Schema.optionalKey(
               Schema.Array(
                 Schema.Struct({
@@ -4324,96 +6923,164 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                 }),
               ),
             ),
+            expose: Schema.optionalKey(
+              Schema.Struct({
+                allocateLoadBalancerNodePorts: Schema.optionalKey(
+                  Schema.Boolean,
+                ),
+                annotations: Schema.optionalKey(
+                  Schema.Record(Schema.String, Schema.String),
+                ),
+                externalTrafficPolicy: Schema.optionalKey(Schema.String),
+                internalTrafficPolicy: Schema.optionalKey(Schema.String),
+                labels: Schema.optionalKey(
+                  Schema.Record(Schema.String, Schema.String),
+                ),
+                loadBalancerSourceRanges: Schema.optionalKey(
+                  Schema.Array(Schema.String),
+                ),
+                type: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            gracePeriod: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
             image: Schema.optionalKey(Schema.String),
             imagePullPolicy: Schema.optionalKey(Schema.String),
-            lifecycle: Schema.optionalKey(
+            imagePullSecrets: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  name: Schema.optionalKey(
+                    Schema.String.annotate({ default: "" }),
+                  ),
+                }),
+              ),
+            ),
+            initContainer: Schema.optionalKey(
               Schema.Struct({
-                postStart: Schema.optionalKey(
+                containerSecurityContext: Schema.optionalKey(
                   Schema.Struct({
-                    exec: Schema.optionalKey(
+                    allowPrivilegeEscalation: Schema.optionalKey(
+                      Schema.Boolean,
+                    ),
+                    appArmorProfile: Schema.optionalKey(
                       Schema.Struct({
-                        command: Schema.optionalKey(
-                          Schema.Array(Schema.String),
-                        ),
+                        localhostProfile: Schema.optionalKey(Schema.String),
+                        type: Schema.String,
                       }),
                     ),
-                    httpGet: Schema.optionalKey(
+                    capabilities: Schema.optionalKey(
                       Schema.Struct({
-                        host: Schema.optionalKey(Schema.String),
-                        httpHeaders: Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              name: Schema.String,
-                              value: Schema.String,
-                            }),
-                          ),
-                        ),
-                        path: Schema.optionalKey(Schema.String),
-                        port: Schema.Union([Schema.Int, Schema.String]),
-                        scheme: Schema.optionalKey(Schema.String),
+                        add: Schema.optionalKey(Schema.Array(Schema.String)),
+                        drop: Schema.optionalKey(Schema.Array(Schema.String)),
                       }),
                     ),
-                    sleep: Schema.optionalKey(
+                    privileged: Schema.optionalKey(Schema.Boolean),
+                    procMount: Schema.optionalKey(Schema.String),
+                    readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+                    runAsGroup: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                    runAsUser: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    seLinuxOptions: Schema.optionalKey(
                       Schema.Struct({
-                        seconds: Schema.Number.annotate({
-                          format: "int64",
-                        }).check(
-                          Schema.isInt().annotate({ expected: "an integer" }),
-                        ),
+                        level: Schema.optionalKey(Schema.String),
+                        role: Schema.optionalKey(Schema.String),
+                        type: Schema.optionalKey(Schema.String),
+                        user: Schema.optionalKey(Schema.String),
                       }),
                     ),
-                    tcpSocket: Schema.optionalKey(
+                    seccompProfile: Schema.optionalKey(
                       Schema.Struct({
-                        host: Schema.optionalKey(Schema.String),
-                        port: Schema.Union([Schema.Int, Schema.String]),
+                        localhostProfile: Schema.optionalKey(Schema.String),
+                        type: Schema.String,
+                      }),
+                    ),
+                    windowsOptions: Schema.optionalKey(
+                      Schema.Struct({
+                        gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                        gmsaCredentialSpecName: Schema.optionalKey(
+                          Schema.String,
+                        ),
+                        hostProcess: Schema.optionalKey(Schema.Boolean),
+                        runAsUserName: Schema.optionalKey(Schema.String),
                       }),
                     ),
                   }),
                 ),
-                preStop: Schema.optionalKey(
+                image: Schema.optionalKey(Schema.String),
+                resources: Schema.optionalKey(
                   Schema.Struct({
-                    exec: Schema.optionalKey(
-                      Schema.Struct({
-                        command: Schema.optionalKey(
-                          Schema.Array(Schema.String),
-                        ),
-                      }),
+                    claims: Schema.optionalKey(
+                      Schema.Array(
+                        Schema.Struct({
+                          name: Schema.String,
+                          request: Schema.optionalKey(Schema.String),
+                        }),
+                      ),
                     ),
-                    httpGet: Schema.optionalKey(
-                      Schema.Struct({
-                        host: Schema.optionalKey(Schema.String),
-                        httpHeaders: Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              name: Schema.String,
-                              value: Schema.String,
+                    limits: Schema.optionalKey(
+                      Schema.Record(
+                        Schema.String,
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
                             }),
                           ),
-                        ),
-                        path: Schema.optionalKey(Schema.String),
-                        port: Schema.Union([Schema.Int, Schema.String]),
-                        scheme: Schema.optionalKey(Schema.String),
-                      }),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
                     ),
-                    sleep: Schema.optionalKey(
-                      Schema.Struct({
-                        seconds: Schema.Number.annotate({
-                          format: "int64",
-                        }).check(
-                          Schema.isInt().annotate({ expected: "an integer" }),
-                        ),
-                      }),
-                    ),
-                    tcpSocket: Schema.optionalKey(
-                      Schema.Struct({
-                        host: Schema.optionalKey(Schema.String),
-                        port: Schema.Union([Schema.Int, Schema.String]),
-                      }),
+                    requests: Schema.optionalKey(
+                      Schema.Record(
+                        Schema.String,
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
                     ),
                   }),
                 ),
-                stopSignal: Schema.optionalKey(Schema.String),
               }),
+            ),
+            initImage: Schema.optionalKey(Schema.String),
+            labels: Schema.optionalKey(
+              Schema.Record(Schema.String, Schema.String),
             ),
             livenessProbe: Schema.optionalKey(
               Schema.Struct({
@@ -4486,26 +7153,86 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                 ),
               }),
             ),
-            name: Schema.String,
-            ports: Schema.optionalKey(
-              Schema.Array(
-                Schema.Struct({
-                  containerPort: Schema.Number.annotate({
-                    format: "int32",
-                  }).check(Schema.isInt().annotate({ expected: "an integer" })),
-                  hostIP: Schema.optionalKey(Schema.String),
-                  hostPort: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int32" }).check(
+            nodeSelector: Schema.optionalKey(
+              Schema.Record(Schema.String, Schema.String),
+            ),
+            podDisruptionBudget: Schema.optionalKey(
+              Schema.Struct({
+                maxUnavailable: Schema.optionalKey(
+                  Schema.Union([Schema.Int, Schema.String]),
+                ),
+                minAvailable: Schema.optionalKey(
+                  Schema.Union([Schema.Int, Schema.String]),
+                ),
+              }),
+            ),
+            podSecurityContext: Schema.optionalKey(
+              Schema.Struct({
+                appArmorProfile: Schema.optionalKey(
+                  Schema.Struct({
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
+                  }),
+                ),
+                fsGroup: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                fsGroupChangePolicy: Schema.optionalKey(Schema.String),
+                runAsGroup: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                runAsUser: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                seLinuxChangePolicy: Schema.optionalKey(Schema.String),
+                seLinuxOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    level: Schema.optionalKey(Schema.String),
+                    role: Schema.optionalKey(Schema.String),
+                    type: Schema.optionalKey(Schema.String),
+                    user: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+                seccompProfile: Schema.optionalKey(
+                  Schema.Struct({
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
+                  }),
+                ),
+                supplementalGroups: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Number.annotate({ format: "int64" }).check(
                       Schema.isInt().annotate({ expected: "an integer" }),
                     ),
                   ),
-                  name: Schema.optionalKey(Schema.String),
-                  protocol: Schema.optionalKey(
-                    Schema.String.annotate({ default: "TCP" }),
+                ),
+                supplementalGroupsPolicy: Schema.optionalKey(Schema.String),
+                sysctls: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
                   ),
-                }),
-              ),
+                ),
+                windowsOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                    gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                    hostProcess: Schema.optionalKey(Schema.Boolean),
+                    runAsUserName: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+              }),
             ),
+            priorityClassName: Schema.optionalKey(Schema.String),
             readinessProbe: Schema.optionalKey(
               Schema.Struct({
                 exec: Schema.optionalKey(
@@ -4577,14 +7304,6 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                 ),
               }),
             ),
-            resizePolicy: Schema.optionalKey(
-              Schema.Array(
-                Schema.Struct({
-                  resourceName: Schema.String,
-                  restartPolicy: Schema.String,
-                }),
-              ),
-            ),
             resources: Schema.optionalKey(
               Schema.Struct({
                 claims: Schema.optionalKey(
@@ -4643,78 +7362,74 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                 ),
               }),
             ),
-            restartPolicy: Schema.optionalKey(Schema.String),
-            restartPolicyRules: Schema.optionalKey(
-              Schema.Array(
+            runtimeClassName: Schema.optionalKey(Schema.String),
+            schedulerName: Schema.optionalKey(Schema.String),
+            serviceAccountName: Schema.optionalKey(Schema.String),
+            sidecarResources: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
                 Schema.Struct({
-                  action: Schema.String,
-                  exitCodes: Schema.optionalKey(
-                    Schema.Struct({
-                      operator: Schema.String,
-                      values: Schema.optionalKey(
-                        Schema.Array(
-                          Schema.Number.annotate({ format: "int32" }).check(
-                            Schema.isInt().annotate({ expected: "an integer" }),
-                          ),
+                  claims: Schema.optionalKey(
+                    Schema.Array(
+                      Schema.Struct({
+                        name: Schema.String,
+                        request: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
+                  ),
+                  limits: Schema.optionalKey(
+                    Schema.Record(
+                      Schema.String,
+                      Schema.Union([
+                        Schema.Int.check(
+                          Schema.isFinite().annotate({
+                            expected: "a finite number",
+                          }),
                         ),
-                      ),
-                    }),
+                        Schema.String.check(
+                          Schema.isPattern(
+                            new globalThis.RegExp(
+                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                              "u",
+                            ),
+                          ).annotate({
+                            expected:
+                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                          }),
+                        ),
+                      ]),
+                    ),
+                  ),
+                  requests: Schema.optionalKey(
+                    Schema.Record(
+                      Schema.String,
+                      Schema.Union([
+                        Schema.Int.check(
+                          Schema.isFinite().annotate({
+                            expected: "a finite number",
+                          }),
+                        ),
+                        Schema.String.check(
+                          Schema.isPattern(
+                            new globalThis.RegExp(
+                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                              "u",
+                            ),
+                          ).annotate({
+                            expected:
+                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                          }),
+                        ),
+                      ]),
+                    ),
                   ),
                 }),
               ),
             ),
-            securityContext: Schema.optionalKey(
-              Schema.Struct({
-                allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-                appArmorProfile: Schema.optionalKey(
-                  Schema.Struct({
-                    localhostProfile: Schema.optionalKey(Schema.String),
-                    type: Schema.String,
-                  }),
-                ),
-                capabilities: Schema.optionalKey(
-                  Schema.Struct({
-                    add: Schema.optionalKey(Schema.Array(Schema.String)),
-                    drop: Schema.optionalKey(Schema.Array(Schema.String)),
-                  }),
-                ),
-                privileged: Schema.optionalKey(Schema.Boolean),
-                procMount: Schema.optionalKey(Schema.String),
-                readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-                runAsGroup: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int64" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-                runAsUser: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int64" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                seLinuxOptions: Schema.optionalKey(
-                  Schema.Struct({
-                    level: Schema.optionalKey(Schema.String),
-                    role: Schema.optionalKey(Schema.String),
-                    type: Schema.optionalKey(Schema.String),
-                    user: Schema.optionalKey(Schema.String),
-                  }),
-                ),
-                seccompProfile: Schema.optionalKey(
-                  Schema.Struct({
-                    localhostProfile: Schema.optionalKey(Schema.String),
-                    type: Schema.String,
-                  }),
-                ),
-                windowsOptions: Schema.optionalKey(
-                  Schema.Struct({
-                    gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                    gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-                    hostProcess: Schema.optionalKey(Schema.Boolean),
-                    runAsUserName: Schema.optionalKey(Schema.String),
-                  }),
-                ),
-              }),
+            size: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
             ),
             startupProbe: Schema.optionalKey(
               Schema.Struct({
@@ -4787,2477 +7502,965 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                 ),
               }),
             ),
-            stdin: Schema.optionalKey(Schema.Boolean),
-            stdinOnce: Schema.optionalKey(Schema.Boolean),
-            terminationMessagePath: Schema.optionalKey(Schema.String),
-            terminationMessagePolicy: Schema.optionalKey(Schema.String),
-            tty: Schema.optionalKey(Schema.Boolean),
-            volumeDevices: Schema.optionalKey(
+            tolerations: Schema.optionalKey(
               Schema.Array(
                 Schema.Struct({
-                  devicePath: Schema.String,
-                  name: Schema.String,
-                }),
-              ),
-            ),
-            volumeMounts: Schema.optionalKey(
-              Schema.Array(
-                Schema.Struct({
-                  mountPath: Schema.String,
-                  mountPropagation: Schema.optionalKey(Schema.String),
-                  name: Schema.String,
-                  readOnly: Schema.optionalKey(Schema.Boolean),
-                  recursiveReadOnly: Schema.optionalKey(Schema.String),
-                  subPath: Schema.optionalKey(Schema.String),
-                  subPathExpr: Schema.optionalKey(Schema.String),
-                }),
-              ),
-            ),
-            workingDir: Schema.optionalKey(Schema.String),
-          }),
-        ),
-      ),
-      size: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      startupProbe: Schema.optionalKey(
-        Schema.Struct({
-          exec: Schema.optionalKey(
-            Schema.Struct({
-              command: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          failureThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          grpc: Schema.optionalKey(
-            Schema.Struct({
-              port: Schema.Number.annotate({ format: "int32" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-              service: Schema.optionalKey(
-                Schema.String.annotate({ default: "" }),
-              ),
-            }),
-          ),
-          httpGet: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              httpHeaders: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              path: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-              scheme: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          initialDelaySeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          periodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          successThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          tcpSocket: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-            }),
-          ),
-          terminationGracePeriodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          timeoutSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-      tolerations: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            effect: Schema.optionalKey(Schema.String),
-            key: Schema.optionalKey(Schema.String),
-            operator: Schema.optionalKey(Schema.String),
-            tolerationSeconds: Schema.optionalKey(
-              Schema.Number.annotate({ format: "int64" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-            ),
-            value: Schema.optionalKey(Schema.String),
-          }),
-        ),
-      ),
-      topologySpreadConstraints: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            labelSelector: Schema.optionalKey(
-              Schema.Struct({
-                matchExpressions: Schema.optionalKey(
-                  Schema.Array(
-                    Schema.Struct({
-                      key: Schema.String,
-                      operator: Schema.String,
-                      values: Schema.optionalKey(Schema.Array(Schema.String)),
-                    }),
-                  ),
-                ),
-                matchLabels: Schema.optionalKey(
-                  Schema.Record(Schema.String, Schema.String),
-                ),
-              }),
-            ),
-            matchLabelKeys: Schema.optionalKey(Schema.Array(Schema.String)),
-            maxSkew: Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-            minDomains: Schema.optionalKey(
-              Schema.Number.annotate({ format: "int32" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-            ),
-            nodeAffinityPolicy: Schema.optionalKey(Schema.String),
-            nodeTaintsPolicy: Schema.optionalKey(Schema.String),
-            topologyKey: Schema.String,
-            whenUnsatisfiable: Schema.String,
-          }),
-        ),
-      ),
-      vaultSecretName: Schema.optionalKey(Schema.String),
-      volumeSpec: Schema.optionalKey(
-        Schema.Struct({
-          emptyDir: Schema.optionalKey(
-            Schema.Struct({
-              medium: Schema.optionalKey(Schema.String),
-              sizeLimit: Schema.optionalKey(
-                Schema.Union([
-                  Schema.Int.check(
-                    Schema.isFinite().annotate({ expected: "a finite number" }),
-                  ),
-                  Schema.String.check(
-                    Schema.isPattern(
-                      new globalThis.RegExp(
-                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                        "u",
-                      ),
-                    ).annotate({
-                      expected:
-                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                    }),
-                  ),
-                ]),
-              ),
-            }),
-          ),
-          hostPath: Schema.optionalKey(
-            Schema.Struct({
-              path: Schema.String,
-              type: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          persistentVolumeClaim: Schema.optionalKey(
-            Schema.Struct({
-              accessModes: Schema.optionalKey(Schema.Array(Schema.String)),
-              dataSource: Schema.optionalKey(
-                Schema.Struct({
-                  apiGroup: Schema.optionalKey(Schema.String),
-                  kind: Schema.String,
-                  name: Schema.String,
-                }),
-              ),
-              dataSourceRef: Schema.optionalKey(
-                Schema.Struct({
-                  apiGroup: Schema.optionalKey(Schema.String),
-                  kind: Schema.String,
-                  name: Schema.String,
-                  namespace: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              resources: Schema.optionalKey(
-                Schema.Struct({
-                  limits: Schema.optionalKey(
-                    Schema.Record(
-                      Schema.String,
-                      Schema.Union([
-                        Schema.Int.check(
-                          Schema.isFinite().annotate({
-                            expected: "a finite number",
-                          }),
-                        ),
-                        Schema.String.check(
-                          Schema.isPattern(
-                            new globalThis.RegExp(
-                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              "u",
-                            ),
-                          ).annotate({
-                            expected:
-                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          }),
-                        ),
-                      ]),
-                    ),
-                  ),
-                  requests: Schema.optionalKey(
-                    Schema.Record(
-                      Schema.String,
-                      Schema.Union([
-                        Schema.Int.check(
-                          Schema.isFinite().annotate({
-                            expected: "a finite number",
-                          }),
-                        ),
-                        Schema.String.check(
-                          Schema.isPattern(
-                            new globalThis.RegExp(
-                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              "u",
-                            ),
-                          ).annotate({
-                            expected:
-                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          }),
-                        ),
-                      ]),
-                    ),
-                  ),
-                }),
-              ),
-              selector: Schema.optionalKey(
-                Schema.Struct({
-                  matchExpressions: Schema.optionalKey(
-                    Schema.Array(
-                      Schema.Struct({
-                        key: Schema.String,
-                        operator: Schema.String,
-                        values: Schema.optionalKey(Schema.Array(Schema.String)),
-                      }),
-                    ),
-                  ),
-                  matchLabels: Schema.optionalKey(
-                    Schema.Record(Schema.String, Schema.String),
-                  ),
-                }),
-              ),
-              storageClassName: Schema.optionalKey(Schema.String),
-              volumeAttributesClassName: Schema.optionalKey(Schema.String),
-              volumeMode: Schema.optionalKey(Schema.String),
-              volumeName: Schema.optionalKey(Schema.String),
-            }),
-          ),
-        }),
-      ),
-    }),
-  ),
-  orchestrator: Schema.optionalKey(
-    Schema.Struct({
-      affinity: Schema.optionalKey(
-        Schema.Struct({
-          advanced: Schema.optionalKey(
-            Schema.Struct({
-              nodeAffinity: Schema.optionalKey(
-                Schema.Struct({
-                  preferredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Array(
-                        Schema.Struct({
-                          preference: Schema.Struct({
-                            matchExpressions: Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  key: Schema.String,
-                                  operator: Schema.String,
-                                  values: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                }),
-                              ),
-                            ),
-                            matchFields: Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  key: Schema.String,
-                                  operator: Schema.String,
-                                  values: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                }),
-                              ),
-                            ),
-                          }),
-                          weight: Schema.Number.annotate({
-                            format: "int32",
-                          }).check(
-                            Schema.isInt().annotate({ expected: "an integer" }),
-                          ),
-                        }),
-                      ),
-                    ),
-                  requiredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Struct({
-                        nodeSelectorTerms: Schema.Array(
-                          Schema.Struct({
-                            matchExpressions: Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  key: Schema.String,
-                                  operator: Schema.String,
-                                  values: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                }),
-                              ),
-                            ),
-                            matchFields: Schema.optionalKey(
-                              Schema.Array(
-                                Schema.Struct({
-                                  key: Schema.String,
-                                  operator: Schema.String,
-                                  values: Schema.optionalKey(
-                                    Schema.Array(Schema.String),
-                                  ),
-                                }),
-                              ),
-                            ),
-                          }),
-                        ),
-                      }),
-                    ),
-                }),
-              ),
-              podAffinity: Schema.optionalKey(
-                Schema.Struct({
-                  preferredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Array(
-                        Schema.Struct({
-                          podAffinityTerm: Schema.Struct({
-                            labelSelector: Schema.optionalKey(
-                              Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchLabels: Schema.optionalKey(
-                                  Schema.Record(Schema.String, Schema.String),
-                                ),
-                              }),
-                            ),
-                            matchLabelKeys: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            mismatchLabelKeys: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            namespaceSelector: Schema.optionalKey(
-                              Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchLabels: Schema.optionalKey(
-                                  Schema.Record(Schema.String, Schema.String),
-                                ),
-                              }),
-                            ),
-                            namespaces: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            topologyKey: Schema.String,
-                          }),
-                          weight: Schema.Number.annotate({
-                            format: "int32",
-                          }).check(
-                            Schema.isInt().annotate({ expected: "an integer" }),
-                          ),
-                        }),
-                      ),
-                    ),
-                  requiredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Array(
-                        Schema.Struct({
-                          labelSelector: Schema.optionalKey(
-                            Schema.Struct({
-                              matchExpressions: Schema.optionalKey(
-                                Schema.Array(
-                                  Schema.Struct({
-                                    key: Schema.String,
-                                    operator: Schema.String,
-                                    values: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                  }),
-                                ),
-                              ),
-                              matchLabels: Schema.optionalKey(
-                                Schema.Record(Schema.String, Schema.String),
-                              ),
-                            }),
-                          ),
-                          matchLabelKeys: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          mismatchLabelKeys: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          namespaceSelector: Schema.optionalKey(
-                            Schema.Struct({
-                              matchExpressions: Schema.optionalKey(
-                                Schema.Array(
-                                  Schema.Struct({
-                                    key: Schema.String,
-                                    operator: Schema.String,
-                                    values: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                  }),
-                                ),
-                              ),
-                              matchLabels: Schema.optionalKey(
-                                Schema.Record(Schema.String, Schema.String),
-                              ),
-                            }),
-                          ),
-                          namespaces: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          topologyKey: Schema.String,
-                        }),
-                      ),
-                    ),
-                }),
-              ),
-              podAntiAffinity: Schema.optionalKey(
-                Schema.Struct({
-                  preferredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Array(
-                        Schema.Struct({
-                          podAffinityTerm: Schema.Struct({
-                            labelSelector: Schema.optionalKey(
-                              Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchLabels: Schema.optionalKey(
-                                  Schema.Record(Schema.String, Schema.String),
-                                ),
-                              }),
-                            ),
-                            matchLabelKeys: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            mismatchLabelKeys: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            namespaceSelector: Schema.optionalKey(
-                              Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchLabels: Schema.optionalKey(
-                                  Schema.Record(Schema.String, Schema.String),
-                                ),
-                              }),
-                            ),
-                            namespaces: Schema.optionalKey(
-                              Schema.Array(Schema.String),
-                            ),
-                            topologyKey: Schema.String,
-                          }),
-                          weight: Schema.Number.annotate({
-                            format: "int32",
-                          }).check(
-                            Schema.isInt().annotate({ expected: "an integer" }),
-                          ),
-                        }),
-                      ),
-                    ),
-                  requiredDuringSchedulingIgnoredDuringExecution:
-                    Schema.optionalKey(
-                      Schema.Array(
-                        Schema.Struct({
-                          labelSelector: Schema.optionalKey(
-                            Schema.Struct({
-                              matchExpressions: Schema.optionalKey(
-                                Schema.Array(
-                                  Schema.Struct({
-                                    key: Schema.String,
-                                    operator: Schema.String,
-                                    values: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                  }),
-                                ),
-                              ),
-                              matchLabels: Schema.optionalKey(
-                                Schema.Record(Schema.String, Schema.String),
-                              ),
-                            }),
-                          ),
-                          matchLabelKeys: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          mismatchLabelKeys: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          namespaceSelector: Schema.optionalKey(
-                            Schema.Struct({
-                              matchExpressions: Schema.optionalKey(
-                                Schema.Array(
-                                  Schema.Struct({
-                                    key: Schema.String,
-                                    operator: Schema.String,
-                                    values: Schema.optionalKey(
-                                      Schema.Array(Schema.String),
-                                    ),
-                                  }),
-                                ),
-                              ),
-                              matchLabels: Schema.optionalKey(
-                                Schema.Record(Schema.String, Schema.String),
-                              ),
-                            }),
-                          ),
-                          namespaces: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                          topologyKey: Schema.String,
-                        }),
-                      ),
-                    ),
-                }),
-              ),
-            }),
-          ),
-          antiAffinityTopologyKey: Schema.optionalKey(Schema.String),
-        }),
-      ),
-      annotations: Schema.optionalKey(
-        Schema.Record(Schema.String, Schema.String),
-      ),
-      configuration: Schema.optionalKey(Schema.String),
-      containerSecurityContext: Schema.optionalKey(
-        Schema.Struct({
-          allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-          appArmorProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          capabilities: Schema.optionalKey(
-            Schema.Struct({
-              add: Schema.optionalKey(Schema.Array(Schema.String)),
-              drop: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          privileged: Schema.optionalKey(Schema.Boolean),
-          procMount: Schema.optionalKey(Schema.String),
-          readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-          runAsGroup: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-          runAsUser: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          seLinuxOptions: Schema.optionalKey(
-            Schema.Struct({
-              level: Schema.optionalKey(Schema.String),
-              role: Schema.optionalKey(Schema.String),
-              type: Schema.optionalKey(Schema.String),
-              user: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          seccompProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          windowsOptions: Schema.optionalKey(
-            Schema.Struct({
-              gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-              gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-              hostProcess: Schema.optionalKey(Schema.Boolean),
-              runAsUserName: Schema.optionalKey(Schema.String),
-            }),
-          ),
-        }),
-      ),
-      enabled: Schema.optionalKey(Schema.Boolean),
-      env: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            name: Schema.String,
-            value: Schema.optionalKey(Schema.String),
-            valueFrom: Schema.optionalKey(
-              Schema.Struct({
-                configMapKeyRef: Schema.optionalKey(
-                  Schema.Struct({
-                    key: Schema.String,
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                    optional: Schema.optionalKey(Schema.Boolean),
-                  }),
-                ),
-                fieldRef: Schema.optionalKey(
-                  Schema.Struct({
-                    apiVersion: Schema.optionalKey(Schema.String),
-                    fieldPath: Schema.String,
-                  }),
-                ),
-                fileKeyRef: Schema.optionalKey(
-                  Schema.Struct({
-                    key: Schema.String,
-                    optional: Schema.optionalKey(
-                      Schema.Boolean.annotate({ default: false }),
-                    ),
-                    path: Schema.String,
-                    volumeName: Schema.String,
-                  }),
-                ),
-                resourceFieldRef: Schema.optionalKey(
-                  Schema.Struct({
-                    containerName: Schema.optionalKey(Schema.String),
-                    divisor: Schema.optionalKey(
-                      Schema.Union([
-                        Schema.Int.check(
-                          Schema.isFinite().annotate({
-                            expected: "a finite number",
-                          }),
-                        ),
-                        Schema.String.check(
-                          Schema.isPattern(
-                            new globalThis.RegExp(
-                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              "u",
-                            ),
-                          ).annotate({
-                            expected:
-                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          }),
-                        ),
-                      ]),
-                    ),
-                    resource: Schema.String,
-                  }),
-                ),
-                secretKeyRef: Schema.optionalKey(
-                  Schema.Struct({
-                    key: Schema.String,
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                    optional: Schema.optionalKey(Schema.Boolean),
-                  }),
-                ),
-              }),
-            ),
-          }),
-        ),
-      ),
-      envFrom: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            configMapRef: Schema.optionalKey(
-              Schema.Struct({
-                name: Schema.optionalKey(
-                  Schema.String.annotate({ default: "" }),
-                ),
-                optional: Schema.optionalKey(Schema.Boolean),
-              }),
-            ),
-            prefix: Schema.optionalKey(Schema.String),
-            secretRef: Schema.optionalKey(
-              Schema.Struct({
-                name: Schema.optionalKey(
-                  Schema.String.annotate({ default: "" }),
-                ),
-                optional: Schema.optionalKey(Schema.Boolean),
-              }),
-            ),
-          }),
-        ),
-      ),
-      expose: Schema.optionalKey(
-        Schema.Struct({
-          allocateLoadBalancerNodePorts: Schema.optionalKey(Schema.Boolean),
-          annotations: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          externalTrafficPolicy: Schema.optionalKey(Schema.String),
-          internalTrafficPolicy: Schema.optionalKey(Schema.String),
-          labels: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          loadBalancerSourceRanges: Schema.optionalKey(
-            Schema.Array(Schema.String),
-          ),
-          type: Schema.optionalKey(Schema.String),
-        }),
-      ),
-      gracePeriod: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int64" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      image: Schema.optionalKey(Schema.String),
-      imagePullPolicy: Schema.optionalKey(Schema.String),
-      imagePullSecrets: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            name: Schema.optionalKey(Schema.String.annotate({ default: "" })),
-          }),
-        ),
-      ),
-      initContainer: Schema.optionalKey(
-        Schema.Struct({
-          containerSecurityContext: Schema.optionalKey(
-            Schema.Struct({
-              allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-              appArmorProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              capabilities: Schema.optionalKey(
-                Schema.Struct({
-                  add: Schema.optionalKey(Schema.Array(Schema.String)),
-                  drop: Schema.optionalKey(Schema.Array(Schema.String)),
-                }),
-              ),
-              privileged: Schema.optionalKey(Schema.Boolean),
-              procMount: Schema.optionalKey(Schema.String),
-              readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-              runAsGroup: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-              runAsUser: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              seLinuxOptions: Schema.optionalKey(
-                Schema.Struct({
-                  level: Schema.optionalKey(Schema.String),
-                  role: Schema.optionalKey(Schema.String),
-                  type: Schema.optionalKey(Schema.String),
-                  user: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              seccompProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              windowsOptions: Schema.optionalKey(
-                Schema.Struct({
-                  gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                  gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-                  hostProcess: Schema.optionalKey(Schema.Boolean),
-                  runAsUserName: Schema.optionalKey(Schema.String),
-                }),
-              ),
-            }),
-          ),
-          image: Schema.optionalKey(Schema.String),
-          resources: Schema.optionalKey(
-            Schema.Struct({
-              claims: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({
-                    name: Schema.String,
-                    request: Schema.optionalKey(Schema.String),
-                  }),
-                ),
-              ),
-              limits: Schema.optionalKey(
-                Schema.Record(
-                  Schema.String,
-                  Schema.Union([
-                    Schema.Int.check(
-                      Schema.isFinite().annotate({
-                        expected: "a finite number",
-                      }),
-                    ),
-                    Schema.String.check(
-                      Schema.isPattern(
-                        new globalThis.RegExp(
-                          "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          "u",
-                        ),
-                      ).annotate({
-                        expected:
-                          "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      }),
-                    ),
-                  ]),
-                ),
-              ),
-              requests: Schema.optionalKey(
-                Schema.Record(
-                  Schema.String,
-                  Schema.Union([
-                    Schema.Int.check(
-                      Schema.isFinite().annotate({
-                        expected: "a finite number",
-                      }),
-                    ),
-                    Schema.String.check(
-                      Schema.isPattern(
-                        new globalThis.RegExp(
-                          "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          "u",
-                        ),
-                      ).annotate({
-                        expected:
-                          "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      }),
-                    ),
-                  ]),
-                ),
-              ),
-            }),
-          ),
-        }),
-      ),
-      initImage: Schema.optionalKey(Schema.String),
-      labels: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
-      livenessProbe: Schema.optionalKey(
-        Schema.Struct({
-          exec: Schema.optionalKey(
-            Schema.Struct({
-              command: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          failureThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          grpc: Schema.optionalKey(
-            Schema.Struct({
-              port: Schema.Number.annotate({ format: "int32" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-              service: Schema.optionalKey(
-                Schema.String.annotate({ default: "" }),
-              ),
-            }),
-          ),
-          httpGet: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              httpHeaders: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              path: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-              scheme: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          initialDelaySeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          periodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          successThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          tcpSocket: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-            }),
-          ),
-          terminationGracePeriodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          timeoutSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-      nodeSelector: Schema.optionalKey(
-        Schema.Record(Schema.String, Schema.String),
-      ),
-      podDisruptionBudget: Schema.optionalKey(
-        Schema.Struct({
-          maxUnavailable: Schema.optionalKey(
-            Schema.Union([Schema.Int, Schema.String]),
-          ),
-          minAvailable: Schema.optionalKey(
-            Schema.Union([Schema.Int, Schema.String]),
-          ),
-        }),
-      ),
-      podSecurityContext: Schema.optionalKey(
-        Schema.Struct({
-          appArmorProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          fsGroup: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          fsGroupChangePolicy: Schema.optionalKey(Schema.String),
-          runAsGroup: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-          runAsUser: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          seLinuxChangePolicy: Schema.optionalKey(Schema.String),
-          seLinuxOptions: Schema.optionalKey(
-            Schema.Struct({
-              level: Schema.optionalKey(Schema.String),
-              role: Schema.optionalKey(Schema.String),
-              type: Schema.optionalKey(Schema.String),
-              user: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          seccompProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          supplementalGroups: Schema.optionalKey(
-            Schema.Array(
-              Schema.Number.annotate({ format: "int64" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-            ),
-          ),
-          supplementalGroupsPolicy: Schema.optionalKey(Schema.String),
-          sysctls: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({ name: Schema.String, value: Schema.String }),
-            ),
-          ),
-          windowsOptions: Schema.optionalKey(
-            Schema.Struct({
-              gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-              gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-              hostProcess: Schema.optionalKey(Schema.Boolean),
-              runAsUserName: Schema.optionalKey(Schema.String),
-            }),
-          ),
-        }),
-      ),
-      priorityClassName: Schema.optionalKey(Schema.String),
-      readinessProbe: Schema.optionalKey(
-        Schema.Struct({
-          exec: Schema.optionalKey(
-            Schema.Struct({
-              command: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          failureThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          grpc: Schema.optionalKey(
-            Schema.Struct({
-              port: Schema.Number.annotate({ format: "int32" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-              service: Schema.optionalKey(
-                Schema.String.annotate({ default: "" }),
-              ),
-            }),
-          ),
-          httpGet: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              httpHeaders: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              path: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-              scheme: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          initialDelaySeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          periodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          successThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          tcpSocket: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-            }),
-          ),
-          terminationGracePeriodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          timeoutSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-      resources: Schema.optionalKey(
-        Schema.Struct({
-          claims: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                name: Schema.String,
-                request: Schema.optionalKey(Schema.String),
-              }),
-            ),
-          ),
-          limits: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
-            ),
-          ),
-          requests: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
-            ),
-          ),
-        }),
-      ),
-      runtimeClassName: Schema.optionalKey(Schema.String),
-      schedulerName: Schema.optionalKey(Schema.String),
-      serviceAccountName: Schema.optionalKey(Schema.String),
-      size: Schema.optionalKey(
-        Schema.Number.annotate({ format: "int32" }).check(
-          Schema.isInt().annotate({ expected: "an integer" }),
-        ),
-      ),
-      startupProbe: Schema.optionalKey(
-        Schema.Struct({
-          exec: Schema.optionalKey(
-            Schema.Struct({
-              command: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          failureThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          grpc: Schema.optionalKey(
-            Schema.Struct({
-              port: Schema.Number.annotate({ format: "int32" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-              service: Schema.optionalKey(
-                Schema.String.annotate({ default: "" }),
-              ),
-            }),
-          ),
-          httpGet: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              httpHeaders: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              path: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-              scheme: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          initialDelaySeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          periodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          successThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          tcpSocket: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-            }),
-          ),
-          terminationGracePeriodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          timeoutSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-      tolerations: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            effect: Schema.optionalKey(Schema.String),
-            key: Schema.optionalKey(Schema.String),
-            operator: Schema.optionalKey(Schema.String),
-            tolerationSeconds: Schema.optionalKey(
-              Schema.Number.annotate({ format: "int64" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-            ),
-            value: Schema.optionalKey(Schema.String),
-          }),
-        ),
-      ),
-      topologySpreadConstraints: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            labelSelector: Schema.optionalKey(
-              Schema.Struct({
-                matchExpressions: Schema.optionalKey(
-                  Schema.Array(
-                    Schema.Struct({
-                      key: Schema.String,
-                      operator: Schema.String,
-                      values: Schema.optionalKey(Schema.Array(Schema.String)),
-                    }),
-                  ),
-                ),
-                matchLabels: Schema.optionalKey(
-                  Schema.Record(Schema.String, Schema.String),
-                ),
-              }),
-            ),
-            matchLabelKeys: Schema.optionalKey(Schema.Array(Schema.String)),
-            maxSkew: Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-            minDomains: Schema.optionalKey(
-              Schema.Number.annotate({ format: "int32" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-            ),
-            nodeAffinityPolicy: Schema.optionalKey(Schema.String),
-            nodeTaintsPolicy: Schema.optionalKey(Schema.String),
-            topologyKey: Schema.String,
-            whenUnsatisfiable: Schema.String,
-          }),
-        ),
-      ),
-    }),
-  ),
-  pause: Schema.optionalKey(Schema.Boolean),
-  pmm: Schema.optionalKey(
-    Schema.Struct({
-      containerSecurityContext: Schema.optionalKey(
-        Schema.Struct({
-          allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-          appArmorProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          capabilities: Schema.optionalKey(
-            Schema.Struct({
-              add: Schema.optionalKey(Schema.Array(Schema.String)),
-              drop: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          privileged: Schema.optionalKey(Schema.Boolean),
-          procMount: Schema.optionalKey(Schema.String),
-          readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-          runAsGroup: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-          runAsUser: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          seLinuxOptions: Schema.optionalKey(
-            Schema.Struct({
-              level: Schema.optionalKey(Schema.String),
-              role: Schema.optionalKey(Schema.String),
-              type: Schema.optionalKey(Schema.String),
-              user: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          seccompProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          windowsOptions: Schema.optionalKey(
-            Schema.Struct({
-              gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-              gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-              hostProcess: Schema.optionalKey(Schema.Boolean),
-              runAsUserName: Schema.optionalKey(Schema.String),
-            }),
-          ),
-        }),
-      ),
-      customClusterName: Schema.optionalKey(Schema.String),
-      enabled: Schema.optionalKey(Schema.Boolean),
-      image: Schema.optionalKey(Schema.String),
-      imagePullPolicy: Schema.optionalKey(Schema.String),
-      livenessProbe: Schema.optionalKey(
-        Schema.Struct({
-          exec: Schema.optionalKey(
-            Schema.Struct({
-              command: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          failureThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          grpc: Schema.optionalKey(
-            Schema.Struct({
-              port: Schema.Number.annotate({ format: "int32" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-              service: Schema.optionalKey(
-                Schema.String.annotate({ default: "" }),
-              ),
-            }),
-          ),
-          httpGet: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              httpHeaders: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              path: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-              scheme: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          initialDelaySeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          periodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          successThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          tcpSocket: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-            }),
-          ),
-          terminationGracePeriodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          timeoutSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-      mysqlParams: Schema.optionalKey(Schema.String),
-      readinessProbe: Schema.optionalKey(
-        Schema.Struct({
-          exec: Schema.optionalKey(
-            Schema.Struct({
-              command: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          failureThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          grpc: Schema.optionalKey(
-            Schema.Struct({
-              port: Schema.Number.annotate({ format: "int32" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-              service: Schema.optionalKey(
-                Schema.String.annotate({ default: "" }),
-              ),
-            }),
-          ),
-          httpGet: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              httpHeaders: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              path: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-              scheme: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          initialDelaySeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          periodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          successThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          tcpSocket: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-            }),
-          ),
-          terminationGracePeriodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          timeoutSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-      resources: Schema.optionalKey(
-        Schema.Struct({
-          claims: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                name: Schema.String,
-                request: Schema.optionalKey(Schema.String),
-              }),
-            ),
-          ),
-          limits: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
-            ),
-          ),
-          requests: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
-            ),
-          ),
-        }),
-      ),
-      serverHost: Schema.optionalKey(Schema.String),
-    }),
-  ),
-  proxy: Schema.optionalKey(
-    Schema.Struct({
-      haproxy: Schema.optionalKey(
-        Schema.Struct({
-          affinity: Schema.optionalKey(
-            Schema.Struct({
-              advanced: Schema.optionalKey(
-                Schema.Struct({
-                  nodeAffinity: Schema.optionalKey(
-                    Schema.Struct({
-                      preferredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              preference: Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchFields: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                              }),
-                              weight: Schema.Number.annotate({
-                                format: "int32",
-                              }).check(
-                                Schema.isInt().annotate({
-                                  expected: "an integer",
-                                }),
-                              ),
-                            }),
-                          ),
-                        ),
-                      requiredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Struct({
-                            nodeSelectorTerms: Schema.Array(
-                              Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchFields: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                              }),
-                            ),
-                          }),
-                        ),
-                    }),
-                  ),
-                  podAffinity: Schema.optionalKey(
-                    Schema.Struct({
-                      preferredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              podAffinityTerm: Schema.Struct({
-                                labelSelector: Schema.optionalKey(
-                                  Schema.Struct({
-                                    matchExpressions: Schema.optionalKey(
-                                      Schema.Array(
-                                        Schema.Struct({
-                                          key: Schema.String,
-                                          operator: Schema.String,
-                                          values: Schema.optionalKey(
-                                            Schema.Array(Schema.String),
-                                          ),
-                                        }),
-                                      ),
-                                    ),
-                                    matchLabels: Schema.optionalKey(
-                                      Schema.Record(
-                                        Schema.String,
-                                        Schema.String,
-                                      ),
-                                    ),
-                                  }),
-                                ),
-                                matchLabelKeys: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                mismatchLabelKeys: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                namespaceSelector: Schema.optionalKey(
-                                  Schema.Struct({
-                                    matchExpressions: Schema.optionalKey(
-                                      Schema.Array(
-                                        Schema.Struct({
-                                          key: Schema.String,
-                                          operator: Schema.String,
-                                          values: Schema.optionalKey(
-                                            Schema.Array(Schema.String),
-                                          ),
-                                        }),
-                                      ),
-                                    ),
-                                    matchLabels: Schema.optionalKey(
-                                      Schema.Record(
-                                        Schema.String,
-                                        Schema.String,
-                                      ),
-                                    ),
-                                  }),
-                                ),
-                                namespaces: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                topologyKey: Schema.String,
-                              }),
-                              weight: Schema.Number.annotate({
-                                format: "int32",
-                              }).check(
-                                Schema.isInt().annotate({
-                                  expected: "an integer",
-                                }),
-                              ),
-                            }),
-                          ),
-                        ),
-                      requiredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              labelSelector: Schema.optionalKey(
-                                Schema.Struct({
-                                  matchExpressions: Schema.optionalKey(
-                                    Schema.Array(
-                                      Schema.Struct({
-                                        key: Schema.String,
-                                        operator: Schema.String,
-                                        values: Schema.optionalKey(
-                                          Schema.Array(Schema.String),
-                                        ),
-                                      }),
-                                    ),
-                                  ),
-                                  matchLabels: Schema.optionalKey(
-                                    Schema.Record(Schema.String, Schema.String),
-                                  ),
-                                }),
-                              ),
-                              matchLabelKeys: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              mismatchLabelKeys: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              namespaceSelector: Schema.optionalKey(
-                                Schema.Struct({
-                                  matchExpressions: Schema.optionalKey(
-                                    Schema.Array(
-                                      Schema.Struct({
-                                        key: Schema.String,
-                                        operator: Schema.String,
-                                        values: Schema.optionalKey(
-                                          Schema.Array(Schema.String),
-                                        ),
-                                      }),
-                                    ),
-                                  ),
-                                  matchLabels: Schema.optionalKey(
-                                    Schema.Record(Schema.String, Schema.String),
-                                  ),
-                                }),
-                              ),
-                              namespaces: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              topologyKey: Schema.String,
-                            }),
-                          ),
-                        ),
-                    }),
-                  ),
-                  podAntiAffinity: Schema.optionalKey(
-                    Schema.Struct({
-                      preferredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              podAffinityTerm: Schema.Struct({
-                                labelSelector: Schema.optionalKey(
-                                  Schema.Struct({
-                                    matchExpressions: Schema.optionalKey(
-                                      Schema.Array(
-                                        Schema.Struct({
-                                          key: Schema.String,
-                                          operator: Schema.String,
-                                          values: Schema.optionalKey(
-                                            Schema.Array(Schema.String),
-                                          ),
-                                        }),
-                                      ),
-                                    ),
-                                    matchLabels: Schema.optionalKey(
-                                      Schema.Record(
-                                        Schema.String,
-                                        Schema.String,
-                                      ),
-                                    ),
-                                  }),
-                                ),
-                                matchLabelKeys: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                mismatchLabelKeys: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                namespaceSelector: Schema.optionalKey(
-                                  Schema.Struct({
-                                    matchExpressions: Schema.optionalKey(
-                                      Schema.Array(
-                                        Schema.Struct({
-                                          key: Schema.String,
-                                          operator: Schema.String,
-                                          values: Schema.optionalKey(
-                                            Schema.Array(Schema.String),
-                                          ),
-                                        }),
-                                      ),
-                                    ),
-                                    matchLabels: Schema.optionalKey(
-                                      Schema.Record(
-                                        Schema.String,
-                                        Schema.String,
-                                      ),
-                                    ),
-                                  }),
-                                ),
-                                namespaces: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                topologyKey: Schema.String,
-                              }),
-                              weight: Schema.Number.annotate({
-                                format: "int32",
-                              }).check(
-                                Schema.isInt().annotate({
-                                  expected: "an integer",
-                                }),
-                              ),
-                            }),
-                          ),
-                        ),
-                      requiredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              labelSelector: Schema.optionalKey(
-                                Schema.Struct({
-                                  matchExpressions: Schema.optionalKey(
-                                    Schema.Array(
-                                      Schema.Struct({
-                                        key: Schema.String,
-                                        operator: Schema.String,
-                                        values: Schema.optionalKey(
-                                          Schema.Array(Schema.String),
-                                        ),
-                                      }),
-                                    ),
-                                  ),
-                                  matchLabels: Schema.optionalKey(
-                                    Schema.Record(Schema.String, Schema.String),
-                                  ),
-                                }),
-                              ),
-                              matchLabelKeys: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              mismatchLabelKeys: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              namespaceSelector: Schema.optionalKey(
-                                Schema.Struct({
-                                  matchExpressions: Schema.optionalKey(
-                                    Schema.Array(
-                                      Schema.Struct({
-                                        key: Schema.String,
-                                        operator: Schema.String,
-                                        values: Schema.optionalKey(
-                                          Schema.Array(Schema.String),
-                                        ),
-                                      }),
-                                    ),
-                                  ),
-                                  matchLabels: Schema.optionalKey(
-                                    Schema.Record(Schema.String, Schema.String),
-                                  ),
-                                }),
-                              ),
-                              namespaces: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              topologyKey: Schema.String,
-                            }),
-                          ),
-                        ),
-                    }),
-                  ),
-                }),
-              ),
-              antiAffinityTopologyKey: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          annotations: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          configuration: Schema.optionalKey(Schema.String),
-          containerSecurityContext: Schema.optionalKey(
-            Schema.Struct({
-              allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-              appArmorProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              capabilities: Schema.optionalKey(
-                Schema.Struct({
-                  add: Schema.optionalKey(Schema.Array(Schema.String)),
-                  drop: Schema.optionalKey(Schema.Array(Schema.String)),
-                }),
-              ),
-              privileged: Schema.optionalKey(Schema.Boolean),
-              procMount: Schema.optionalKey(Schema.String),
-              readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-              runAsGroup: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-              runAsUser: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              seLinuxOptions: Schema.optionalKey(
-                Schema.Struct({
-                  level: Schema.optionalKey(Schema.String),
-                  role: Schema.optionalKey(Schema.String),
-                  type: Schema.optionalKey(Schema.String),
-                  user: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              seccompProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              windowsOptions: Schema.optionalKey(
-                Schema.Struct({
-                  gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                  gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-                  hostProcess: Schema.optionalKey(Schema.Boolean),
-                  runAsUserName: Schema.optionalKey(Schema.String),
-                }),
-              ),
-            }),
-          ),
-          enabled: Schema.optionalKey(Schema.Boolean),
-          env: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                name: Schema.String,
-                value: Schema.optionalKey(Schema.String),
-                valueFrom: Schema.optionalKey(
-                  Schema.Struct({
-                    configMapKeyRef: Schema.optionalKey(
-                      Schema.Struct({
-                        key: Schema.String,
-                        name: Schema.optionalKey(
-                          Schema.String.annotate({ default: "" }),
-                        ),
-                        optional: Schema.optionalKey(Schema.Boolean),
-                      }),
-                    ),
-                    fieldRef: Schema.optionalKey(
-                      Schema.Struct({
-                        apiVersion: Schema.optionalKey(Schema.String),
-                        fieldPath: Schema.String,
-                      }),
-                    ),
-                    fileKeyRef: Schema.optionalKey(
-                      Schema.Struct({
-                        key: Schema.String,
-                        optional: Schema.optionalKey(
-                          Schema.Boolean.annotate({ default: false }),
-                        ),
-                        path: Schema.String,
-                        volumeName: Schema.String,
-                      }),
-                    ),
-                    resourceFieldRef: Schema.optionalKey(
-                      Schema.Struct({
-                        containerName: Schema.optionalKey(Schema.String),
-                        divisor: Schema.optionalKey(
-                          Schema.Union([
-                            Schema.Int.check(
-                              Schema.isFinite().annotate({
-                                expected: "a finite number",
-                              }),
-                            ),
-                            Schema.String.check(
-                              Schema.isPattern(
-                                new globalThis.RegExp(
-                                  "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                  "u",
-                                ),
-                              ).annotate({
-                                expected:
-                                  "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              }),
-                            ),
-                          ]),
-                        ),
-                        resource: Schema.String,
-                      }),
-                    ),
-                    secretKeyRef: Schema.optionalKey(
-                      Schema.Struct({
-                        key: Schema.String,
-                        name: Schema.optionalKey(
-                          Schema.String.annotate({ default: "" }),
-                        ),
-                        optional: Schema.optionalKey(Schema.Boolean),
-                      }),
-                    ),
-                  }),
-                ),
-              }),
-            ),
-          ),
-          envFrom: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                configMapRef: Schema.optionalKey(
-                  Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                    optional: Schema.optionalKey(Schema.Boolean),
-                  }),
-                ),
-                prefix: Schema.optionalKey(Schema.String),
-                secretRef: Schema.optionalKey(
-                  Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                    optional: Schema.optionalKey(Schema.Boolean),
-                  }),
-                ),
-              }),
-            ),
-          ),
-          expose: Schema.optionalKey(
-            Schema.Struct({
-              allocateLoadBalancerNodePorts: Schema.optionalKey(Schema.Boolean),
-              annotations: Schema.optionalKey(
-                Schema.Record(Schema.String, Schema.String),
-              ),
-              externalTrafficPolicy: Schema.optionalKey(Schema.String),
-              internalTrafficPolicy: Schema.optionalKey(Schema.String),
-              labels: Schema.optionalKey(
-                Schema.Record(Schema.String, Schema.String),
-              ),
-              loadBalancerSourceRanges: Schema.optionalKey(
-                Schema.Array(Schema.String),
-              ),
-              type: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          gracePeriod: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          image: Schema.optionalKey(Schema.String),
-          imagePullPolicy: Schema.optionalKey(Schema.String),
-          imagePullSecrets: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                name: Schema.optionalKey(
-                  Schema.String.annotate({ default: "" }),
-                ),
-              }),
-            ),
-          ),
-          initContainer: Schema.optionalKey(
-            Schema.Struct({
-              containerSecurityContext: Schema.optionalKey(
-                Schema.Struct({
-                  allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-                  appArmorProfile: Schema.optionalKey(
-                    Schema.Struct({
-                      localhostProfile: Schema.optionalKey(Schema.String),
-                      type: Schema.String,
-                    }),
-                  ),
-                  capabilities: Schema.optionalKey(
-                    Schema.Struct({
-                      add: Schema.optionalKey(Schema.Array(Schema.String)),
-                      drop: Schema.optionalKey(Schema.Array(Schema.String)),
-                    }),
-                  ),
-                  privileged: Schema.optionalKey(Schema.Boolean),
-                  procMount: Schema.optionalKey(Schema.String),
-                  readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-                  runAsGroup: Schema.optionalKey(
+                  effect: Schema.optionalKey(Schema.String),
+                  key: Schema.optionalKey(Schema.String),
+                  operator: Schema.optionalKey(Schema.String),
+                  tolerationSeconds: Schema.optionalKey(
                     Schema.Number.annotate({ format: "int64" }).check(
                       Schema.isInt().annotate({ expected: "an integer" }),
                     ),
                   ),
-                  runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-                  runAsUser: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int64" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  seLinuxOptions: Schema.optionalKey(
-                    Schema.Struct({
-                      level: Schema.optionalKey(Schema.String),
-                      role: Schema.optionalKey(Schema.String),
-                      type: Schema.optionalKey(Schema.String),
-                      user: Schema.optionalKey(Schema.String),
-                    }),
-                  ),
-                  seccompProfile: Schema.optionalKey(
-                    Schema.Struct({
-                      localhostProfile: Schema.optionalKey(Schema.String),
-                      type: Schema.String,
-                    }),
-                  ),
-                  windowsOptions: Schema.optionalKey(
-                    Schema.Struct({
-                      gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                      gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-                      hostProcess: Schema.optionalKey(Schema.Boolean),
-                      runAsUserName: Schema.optionalKey(Schema.String),
-                    }),
-                  ),
+                  value: Schema.optionalKey(Schema.String),
                 }),
               ),
-              image: Schema.optionalKey(Schema.String),
-              resources: Schema.optionalKey(
+            ),
+            topologySpreadConstraints: Schema.optionalKey(
+              Schema.Array(
                 Schema.Struct({
-                  claims: Schema.optionalKey(
-                    Schema.Array(
-                      Schema.Struct({
-                        name: Schema.String,
-                        request: Schema.optionalKey(Schema.String),
-                      }),
-                    ),
-                  ),
-                  limits: Schema.optionalKey(
-                    Schema.Record(
-                      Schema.String,
-                      Schema.Union([
-                        Schema.Int.check(
-                          Schema.isFinite().annotate({
-                            expected: "a finite number",
-                          }),
-                        ),
-                        Schema.String.check(
-                          Schema.isPattern(
-                            new globalThis.RegExp(
-                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              "u",
+                  labelSelector: Schema.optionalKey(
+                    Schema.Struct({
+                      matchExpressions: Schema.optionalKey(
+                        Schema.Array(
+                          Schema.Struct({
+                            key: Schema.String,
+                            operator: Schema.String,
+                            values: Schema.optionalKey(
+                              Schema.Array(Schema.String),
                             ),
-                          ).annotate({
-                            expected:
-                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
                           }),
                         ),
-                      ]),
-                    ),
+                      ),
+                      matchLabels: Schema.optionalKey(
+                        Schema.Record(Schema.String, Schema.String),
+                      ),
+                    }),
                   ),
-                  requests: Schema.optionalKey(
-                    Schema.Record(
-                      Schema.String,
-                      Schema.Union([
-                        Schema.Int.check(
-                          Schema.isFinite().annotate({
-                            expected: "a finite number",
-                          }),
-                        ),
-                        Schema.String.check(
-                          Schema.isPattern(
-                            new globalThis.RegExp(
-                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              "u",
-                            ),
-                          ).annotate({
-                            expected:
-                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          }),
-                        ),
-                      ]),
-                    ),
+                  matchLabelKeys: Schema.optionalKey(
+                    Schema.Array(Schema.String),
                   ),
-                }),
-              ),
-            }),
-          ),
-          initImage: Schema.optionalKey(Schema.String),
-          labels: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          livenessProbe: Schema.optionalKey(
-            Schema.Struct({
-              exec: Schema.optionalKey(
-                Schema.Struct({
-                  command: Schema.optionalKey(Schema.Array(Schema.String)),
-                }),
-              ),
-              failureThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              grpc: Schema.optionalKey(
-                Schema.Struct({
-                  port: Schema.Number.annotate({ format: "int32" }).check(
+                  maxSkew: Schema.Number.annotate({ format: "int32" }).check(
                     Schema.isInt().annotate({ expected: "an integer" }),
                   ),
-                  service: Schema.optionalKey(
-                    Schema.String.annotate({ default: "" }),
-                  ),
-                }),
-              ),
-              httpGet: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  httpHeaders: Schema.optionalKey(
-                    Schema.Array(
-                      Schema.Struct({
-                        name: Schema.String,
-                        value: Schema.String,
-                      }),
+                  minDomains: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
                     ),
                   ),
-                  path: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                  scheme: Schema.optionalKey(Schema.String),
+                  nodeAffinityPolicy: Schema.optionalKey(Schema.String),
+                  nodeTaintsPolicy: Schema.optionalKey(Schema.String),
+                  topologyKey: Schema.String,
+                  whenUnsatisfiable: Schema.String,
                 }),
               ),
-              initialDelaySeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
+            ),
+          }),
+        ),
+        router: Schema.optionalKey(
+          Schema.Struct({
+            affinity: Schema.optionalKey(
+              Schema.Struct({
+                advanced: Schema.optionalKey(
+                  Schema.Struct({
+                    nodeAffinity: Schema.optionalKey(
+                      Schema.Struct({
+                        preferredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                preference: Schema.Struct({
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                  matchFields: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                }),
+                                weight: Schema.Number.annotate({
+                                  format: "int32",
+                                }).check(
+                                  Schema.isInt().annotate({
+                                    expected: "an integer",
+                                  }),
+                                ),
+                              }),
+                            ),
+                          ),
+                        requiredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Struct({
+                              nodeSelectorTerms: Schema.Array(
+                                Schema.Struct({
+                                  matchExpressions: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                  matchFields: Schema.optionalKey(
+                                    Schema.Array(
+                                      Schema.Struct({
+                                        key: Schema.String,
+                                        operator: Schema.String,
+                                        values: Schema.optionalKey(
+                                          Schema.Array(Schema.String),
+                                        ),
+                                      }),
+                                    ),
+                                  ),
+                                }),
+                              ),
+                            }),
+                          ),
+                      }),
+                    ),
+                    podAffinity: Schema.optionalKey(
+                      Schema.Struct({
+                        preferredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                podAffinityTerm: Schema.Struct({
+                                  labelSelector: Schema.optionalKey(
+                                    Schema.Struct({
+                                      matchExpressions: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
+                                      ),
+                                      matchLabels: Schema.optionalKey(
+                                        Schema.Record(
+                                          Schema.String,
+                                          Schema.String,
+                                        ),
+                                      ),
+                                    }),
+                                  ),
+                                  matchLabelKeys: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  mismatchLabelKeys: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  namespaceSelector: Schema.optionalKey(
+                                    Schema.Struct({
+                                      matchExpressions: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
+                                      ),
+                                      matchLabels: Schema.optionalKey(
+                                        Schema.Record(
+                                          Schema.String,
+                                          Schema.String,
+                                        ),
+                                      ),
+                                    }),
+                                  ),
+                                  namespaces: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  topologyKey: Schema.String,
+                                }),
+                                weight: Schema.Number.annotate({
+                                  format: "int32",
+                                }).check(
+                                  Schema.isInt().annotate({
+                                    expected: "an integer",
+                                  }),
+                                ),
+                              }),
+                            ),
+                          ),
+                        requiredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                labelSelector: Schema.optionalKey(
+                                  Schema.Struct({
+                                    matchExpressions: Schema.optionalKey(
+                                      Schema.Array(
+                                        Schema.Struct({
+                                          key: Schema.String,
+                                          operator: Schema.String,
+                                          values: Schema.optionalKey(
+                                            Schema.Array(Schema.String),
+                                          ),
+                                        }),
+                                      ),
+                                    ),
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
+                                  }),
+                                ),
+                                matchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                mismatchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                namespaceSelector: Schema.optionalKey(
+                                  Schema.Struct({
+                                    matchExpressions: Schema.optionalKey(
+                                      Schema.Array(
+                                        Schema.Struct({
+                                          key: Schema.String,
+                                          operator: Schema.String,
+                                          values: Schema.optionalKey(
+                                            Schema.Array(Schema.String),
+                                          ),
+                                        }),
+                                      ),
+                                    ),
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
+                                  }),
+                                ),
+                                namespaces: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                topologyKey: Schema.String,
+                              }),
+                            ),
+                          ),
+                      }),
+                    ),
+                    podAntiAffinity: Schema.optionalKey(
+                      Schema.Struct({
+                        preferredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                podAffinityTerm: Schema.Struct({
+                                  labelSelector: Schema.optionalKey(
+                                    Schema.Struct({
+                                      matchExpressions: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
+                                      ),
+                                      matchLabels: Schema.optionalKey(
+                                        Schema.Record(
+                                          Schema.String,
+                                          Schema.String,
+                                        ),
+                                      ),
+                                    }),
+                                  ),
+                                  matchLabelKeys: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  mismatchLabelKeys: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  namespaceSelector: Schema.optionalKey(
+                                    Schema.Struct({
+                                      matchExpressions: Schema.optionalKey(
+                                        Schema.Array(
+                                          Schema.Struct({
+                                            key: Schema.String,
+                                            operator: Schema.String,
+                                            values: Schema.optionalKey(
+                                              Schema.Array(Schema.String),
+                                            ),
+                                          }),
+                                        ),
+                                      ),
+                                      matchLabels: Schema.optionalKey(
+                                        Schema.Record(
+                                          Schema.String,
+                                          Schema.String,
+                                        ),
+                                      ),
+                                    }),
+                                  ),
+                                  namespaces: Schema.optionalKey(
+                                    Schema.Array(Schema.String),
+                                  ),
+                                  topologyKey: Schema.String,
+                                }),
+                                weight: Schema.Number.annotate({
+                                  format: "int32",
+                                }).check(
+                                  Schema.isInt().annotate({
+                                    expected: "an integer",
+                                  }),
+                                ),
+                              }),
+                            ),
+                          ),
+                        requiredDuringSchedulingIgnoredDuringExecution:
+                          Schema.optionalKey(
+                            Schema.Array(
+                              Schema.Struct({
+                                labelSelector: Schema.optionalKey(
+                                  Schema.Struct({
+                                    matchExpressions: Schema.optionalKey(
+                                      Schema.Array(
+                                        Schema.Struct({
+                                          key: Schema.String,
+                                          operator: Schema.String,
+                                          values: Schema.optionalKey(
+                                            Schema.Array(Schema.String),
+                                          ),
+                                        }),
+                                      ),
+                                    ),
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
+                                  }),
+                                ),
+                                matchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                mismatchLabelKeys: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                namespaceSelector: Schema.optionalKey(
+                                  Schema.Struct({
+                                    matchExpressions: Schema.optionalKey(
+                                      Schema.Array(
+                                        Schema.Struct({
+                                          key: Schema.String,
+                                          operator: Schema.String,
+                                          values: Schema.optionalKey(
+                                            Schema.Array(Schema.String),
+                                          ),
+                                        }),
+                                      ),
+                                    ),
+                                    matchLabels: Schema.optionalKey(
+                                      Schema.Record(
+                                        Schema.String,
+                                        Schema.String,
+                                      ),
+                                    ),
+                                  }),
+                                ),
+                                namespaces: Schema.optionalKey(
+                                  Schema.Array(Schema.String),
+                                ),
+                                topologyKey: Schema.String,
+                              }),
+                            ),
+                          ),
+                      }),
+                    ),
+                  }),
                 ),
-              ),
-              periodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
+                antiAffinityTopologyKey: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            annotations: Schema.optionalKey(
+              Schema.Record(Schema.String, Schema.String),
+            ),
+            configuration: Schema.optionalKey(Schema.String),
+            containerSecurityContext: Schema.optionalKey(
+              Schema.Struct({
+                allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
+                appArmorProfile: Schema.optionalKey(
+                  Schema.Struct({
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
+                  }),
                 ),
-              ),
-              successThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
+                capabilities: Schema.optionalKey(
+                  Schema.Struct({
+                    add: Schema.optionalKey(Schema.Array(Schema.String)),
+                    drop: Schema.optionalKey(Schema.Array(Schema.String)),
+                  }),
                 ),
-              ),
-              tcpSocket: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                }),
-              ),
-              terminationGracePeriodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              timeoutSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-            }),
-          ),
-          nodeSelector: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          podDisruptionBudget: Schema.optionalKey(
-            Schema.Struct({
-              maxUnavailable: Schema.optionalKey(
-                Schema.Union([Schema.Int, Schema.String]),
-              ),
-              minAvailable: Schema.optionalKey(
-                Schema.Union([Schema.Int, Schema.String]),
-              ),
-            }),
-          ),
-          podSecurityContext: Schema.optionalKey(
-            Schema.Struct({
-              appArmorProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              fsGroup: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              fsGroupChangePolicy: Schema.optionalKey(Schema.String),
-              runAsGroup: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-              runAsUser: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              seLinuxChangePolicy: Schema.optionalKey(Schema.String),
-              seLinuxOptions: Schema.optionalKey(
-                Schema.Struct({
-                  level: Schema.optionalKey(Schema.String),
-                  role: Schema.optionalKey(Schema.String),
-                  type: Schema.optionalKey(Schema.String),
-                  user: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              seccompProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              supplementalGroups: Schema.optionalKey(
-                Schema.Array(
+                privileged: Schema.optionalKey(Schema.Boolean),
+                procMount: Schema.optionalKey(Schema.String),
+                readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+                runAsGroup: Schema.optionalKey(
                   Schema.Number.annotate({ format: "int64" }).check(
                     Schema.isInt().annotate({ expected: "an integer" }),
                   ),
                 ),
-              ),
-              supplementalGroupsPolicy: Schema.optionalKey(Schema.String),
-              sysctls: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              windowsOptions: Schema.optionalKey(
-                Schema.Struct({
-                  gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                  gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-                  hostProcess: Schema.optionalKey(Schema.Boolean),
-                  runAsUserName: Schema.optionalKey(Schema.String),
-                }),
-              ),
-            }),
-          ),
-          priorityClassName: Schema.optionalKey(Schema.String),
-          readinessProbe: Schema.optionalKey(
-            Schema.Struct({
-              exec: Schema.optionalKey(
-                Schema.Struct({
-                  command: Schema.optionalKey(Schema.Array(Schema.String)),
-                }),
-              ),
-              failureThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              grpc: Schema.optionalKey(
-                Schema.Struct({
-                  port: Schema.Number.annotate({ format: "int32" }).check(
+                runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                runAsUser: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
                     Schema.isInt().annotate({ expected: "an integer" }),
                   ),
-                  service: Schema.optionalKey(
+                ),
+                seLinuxOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    level: Schema.optionalKey(Schema.String),
+                    role: Schema.optionalKey(Schema.String),
+                    type: Schema.optionalKey(Schema.String),
+                    user: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+                seccompProfile: Schema.optionalKey(
+                  Schema.Struct({
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
+                  }),
+                ),
+                windowsOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                    gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                    hostProcess: Schema.optionalKey(Schema.Boolean),
+                    runAsUserName: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+              }),
+            ),
+            enabled: Schema.optionalKey(Schema.Boolean),
+            env: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  name: Schema.String,
+                  value: Schema.optionalKey(Schema.String),
+                  valueFrom: Schema.optionalKey(
+                    Schema.Struct({
+                      configMapKeyRef: Schema.optionalKey(
+                        Schema.Struct({
+                          key: Schema.String,
+                          name: Schema.optionalKey(
+                            Schema.String.annotate({ default: "" }),
+                          ),
+                          optional: Schema.optionalKey(Schema.Boolean),
+                        }),
+                      ),
+                      fieldRef: Schema.optionalKey(
+                        Schema.Struct({
+                          apiVersion: Schema.optionalKey(Schema.String),
+                          fieldPath: Schema.String,
+                        }),
+                      ),
+                      fileKeyRef: Schema.optionalKey(
+                        Schema.Struct({
+                          key: Schema.String,
+                          optional: Schema.optionalKey(
+                            Schema.Boolean.annotate({ default: false }),
+                          ),
+                          path: Schema.String,
+                          volumeName: Schema.String,
+                        }),
+                      ),
+                      resourceFieldRef: Schema.optionalKey(
+                        Schema.Struct({
+                          containerName: Schema.optionalKey(Schema.String),
+                          divisor: Schema.optionalKey(
+                            Schema.Union([
+                              Schema.Int.check(
+                                Schema.isFinite().annotate({
+                                  expected: "a finite number",
+                                }),
+                              ),
+                              Schema.String.check(
+                                Schema.isPattern(
+                                  new globalThis.RegExp(
+                                    "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                    "u",
+                                  ),
+                                ).annotate({
+                                  expected:
+                                    "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                }),
+                              ),
+                            ]),
+                          ),
+                          resource: Schema.String,
+                        }),
+                      ),
+                      secretKeyRef: Schema.optionalKey(
+                        Schema.Struct({
+                          key: Schema.String,
+                          name: Schema.optionalKey(
+                            Schema.String.annotate({ default: "" }),
+                          ),
+                          optional: Schema.optionalKey(Schema.Boolean),
+                        }),
+                      ),
+                    }),
+                  ),
+                }),
+              ),
+            ),
+            envFrom: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  configMapRef: Schema.optionalKey(
+                    Schema.Struct({
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                      optional: Schema.optionalKey(Schema.Boolean),
+                    }),
+                  ),
+                  prefix: Schema.optionalKey(Schema.String),
+                  secretRef: Schema.optionalKey(
+                    Schema.Struct({
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                      optional: Schema.optionalKey(Schema.Boolean),
+                    }),
+                  ),
+                }),
+              ),
+            ),
+            expose: Schema.optionalKey(
+              Schema.Struct({
+                allocateLoadBalancerNodePorts: Schema.optionalKey(
+                  Schema.Boolean,
+                ),
+                annotations: Schema.optionalKey(
+                  Schema.Record(Schema.String, Schema.String),
+                ),
+                externalTrafficPolicy: Schema.optionalKey(Schema.String),
+                internalTrafficPolicy: Schema.optionalKey(Schema.String),
+                labels: Schema.optionalKey(
+                  Schema.Record(Schema.String, Schema.String),
+                ),
+                loadBalancerSourceRanges: Schema.optionalKey(
+                  Schema.Array(Schema.String),
+                ),
+                type: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            gracePeriod: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            image: Schema.optionalKey(Schema.String),
+            imagePullPolicy: Schema.optionalKey(Schema.String),
+            imagePullSecrets: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  name: Schema.optionalKey(
                     Schema.String.annotate({ default: "" }),
                   ),
                 }),
               ),
-              httpGet: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  httpHeaders: Schema.optionalKey(
-                    Schema.Array(
+            ),
+            initContainer: Schema.optionalKey(
+              Schema.Struct({
+                containerSecurityContext: Schema.optionalKey(
+                  Schema.Struct({
+                    allowPrivilegeEscalation: Schema.optionalKey(
+                      Schema.Boolean,
+                    ),
+                    appArmorProfile: Schema.optionalKey(
                       Schema.Struct({
-                        name: Schema.String,
-                        value: Schema.String,
+                        localhostProfile: Schema.optionalKey(Schema.String),
+                        type: Schema.String,
                       }),
                     ),
-                  ),
-                  path: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                  scheme: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              initialDelaySeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              periodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              successThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              tcpSocket: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                }),
-              ),
-              terminationGracePeriodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              timeoutSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-            }),
-          ),
-          resources: Schema.optionalKey(
-            Schema.Struct({
-              claims: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({
-                    name: Schema.String,
-                    request: Schema.optionalKey(Schema.String),
+                    capabilities: Schema.optionalKey(
+                      Schema.Struct({
+                        add: Schema.optionalKey(Schema.Array(Schema.String)),
+                        drop: Schema.optionalKey(Schema.Array(Schema.String)),
+                      }),
+                    ),
+                    privileged: Schema.optionalKey(Schema.Boolean),
+                    procMount: Schema.optionalKey(Schema.String),
+                    readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+                    runAsGroup: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                    runAsUser: Schema.optionalKey(
+                      Schema.Number.annotate({ format: "int64" }).check(
+                        Schema.isInt().annotate({ expected: "an integer" }),
+                      ),
+                    ),
+                    seLinuxOptions: Schema.optionalKey(
+                      Schema.Struct({
+                        level: Schema.optionalKey(Schema.String),
+                        role: Schema.optionalKey(Schema.String),
+                        type: Schema.optionalKey(Schema.String),
+                        user: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
+                    seccompProfile: Schema.optionalKey(
+                      Schema.Struct({
+                        localhostProfile: Schema.optionalKey(Schema.String),
+                        type: Schema.String,
+                      }),
+                    ),
+                    windowsOptions: Schema.optionalKey(
+                      Schema.Struct({
+                        gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                        gmsaCredentialSpecName: Schema.optionalKey(
+                          Schema.String,
+                        ),
+                        hostProcess: Schema.optionalKey(Schema.Boolean),
+                        runAsUserName: Schema.optionalKey(Schema.String),
+                      }),
+                    ),
                   }),
                 ),
-              ),
-              limits: Schema.optionalKey(
-                Schema.Record(
-                  Schema.String,
-                  Schema.Union([
-                    Schema.Int.check(
-                      Schema.isFinite().annotate({
-                        expected: "a finite number",
-                      }),
+                image: Schema.optionalKey(Schema.String),
+                resources: Schema.optionalKey(
+                  Schema.Struct({
+                    claims: Schema.optionalKey(
+                      Schema.Array(
+                        Schema.Struct({
+                          name: Schema.String,
+                          request: Schema.optionalKey(Schema.String),
+                        }),
+                      ),
                     ),
-                    Schema.String.check(
-                      Schema.isPattern(
-                        new globalThis.RegExp(
-                          "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          "u",
-                        ),
-                      ).annotate({
-                        expected:
-                          "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      }),
+                    limits: Schema.optionalKey(
+                      Schema.Record(
+                        Schema.String,
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
                     ),
-                  ]),
+                    requests: Schema.optionalKey(
+                      Schema.Record(
+                        Schema.String,
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  }),
                 ),
-              ),
-              requests: Schema.optionalKey(
-                Schema.Record(
-                  Schema.String,
-                  Schema.Union([
-                    Schema.Int.check(
-                      Schema.isFinite().annotate({
-                        expected: "a finite number",
-                      }),
-                    ),
-                    Schema.String.check(
-                      Schema.isPattern(
-                        new globalThis.RegExp(
-                          "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          "u",
-                        ),
-                      ).annotate({
-                        expected:
-                          "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      }),
-                    ),
-                  ]),
+              }),
+            ),
+            initImage: Schema.optionalKey(Schema.String),
+            labels: Schema.optionalKey(
+              Schema.Record(Schema.String, Schema.String),
+            ),
+            livenessProbe: Schema.optionalKey(
+              Schema.Struct({
+                exec: Schema.optionalKey(
+                  Schema.Struct({
+                    command: Schema.optionalKey(Schema.Array(Schema.String)),
+                  }),
                 ),
+                failureThreshold: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                grpc: Schema.optionalKey(
+                  Schema.Struct({
+                    port: Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                    service: Schema.optionalKey(
+                      Schema.String.annotate({ default: "" }),
+                    ),
+                  }),
+                ),
+                httpGet: Schema.optionalKey(
+                  Schema.Struct({
+                    host: Schema.optionalKey(Schema.String),
+                    httpHeaders: Schema.optionalKey(
+                      Schema.Array(
+                        Schema.Struct({
+                          name: Schema.String,
+                          value: Schema.String,
+                        }),
+                      ),
+                    ),
+                    path: Schema.optionalKey(Schema.String),
+                    port: Schema.Union([Schema.Int, Schema.String]),
+                    scheme: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+                initialDelaySeconds: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                periodSeconds: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                successThreshold: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                tcpSocket: Schema.optionalKey(
+                  Schema.Struct({
+                    host: Schema.optionalKey(Schema.String),
+                    port: Schema.Union([Schema.Int, Schema.String]),
+                  }),
+                ),
+                terminationGracePeriodSeconds: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                timeoutSeconds: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+              }),
+            ),
+            nodeSelector: Schema.optionalKey(
+              Schema.Record(Schema.String, Schema.String),
+            ),
+            podDisruptionBudget: Schema.optionalKey(
+              Schema.Struct({
+                maxUnavailable: Schema.optionalKey(
+                  Schema.Union([Schema.Int, Schema.String]),
+                ),
+                minAvailable: Schema.optionalKey(
+                  Schema.Union([Schema.Int, Schema.String]),
+                ),
+              }),
+            ),
+            podSecurityContext: Schema.optionalKey(
+              Schema.Struct({
+                appArmorProfile: Schema.optionalKey(
+                  Schema.Struct({
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
+                  }),
+                ),
+                fsGroup: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                fsGroupChangePolicy: Schema.optionalKey(Schema.String),
+                runAsGroup: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+                runAsUser: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                seLinuxChangePolicy: Schema.optionalKey(Schema.String),
+                seLinuxOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    level: Schema.optionalKey(Schema.String),
+                    role: Schema.optionalKey(Schema.String),
+                    type: Schema.optionalKey(Schema.String),
+                    user: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+                seccompProfile: Schema.optionalKey(
+                  Schema.Struct({
+                    localhostProfile: Schema.optionalKey(Schema.String),
+                    type: Schema.String,
+                  }),
+                ),
+                supplementalGroups: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Number.annotate({ format: "int64" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                ),
+                supplementalGroupsPolicy: Schema.optionalKey(Schema.String),
+                sysctls: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
+                  ),
+                ),
+                windowsOptions: Schema.optionalKey(
+                  Schema.Struct({
+                    gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                    gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                    hostProcess: Schema.optionalKey(Schema.Boolean),
+                    runAsUserName: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+              }),
+            ),
+            ports: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  appProtocol: Schema.optionalKey(Schema.String),
+                  name: Schema.optionalKey(Schema.String),
+                  nodePort: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  port: Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                  protocol: Schema.optionalKey(
+                    Schema.String.annotate({ default: "TCP" }),
+                  ),
+                  targetPort: Schema.optionalKey(
+                    Schema.Union([Schema.Int, Schema.String]),
+                  ),
+                }),
               ),
-            }),
-          ),
-          runtimeClassName: Schema.optionalKey(Schema.String),
-          schedulerName: Schema.optionalKey(Schema.String),
-          serviceAccountName: Schema.optionalKey(Schema.String),
-          sidecarResources: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
+            ),
+            priorityClassName: Schema.optionalKey(Schema.String),
+            readinessProbe: Schema.optionalKey(
+              Schema.Struct({
+                exec: Schema.optionalKey(
+                  Schema.Struct({
+                    command: Schema.optionalKey(Schema.Array(Schema.String)),
+                  }),
+                ),
+                failureThreshold: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                grpc: Schema.optionalKey(
+                  Schema.Struct({
+                    port: Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                    service: Schema.optionalKey(
+                      Schema.String.annotate({ default: "" }),
+                    ),
+                  }),
+                ),
+                httpGet: Schema.optionalKey(
+                  Schema.Struct({
+                    host: Schema.optionalKey(Schema.String),
+                    httpHeaders: Schema.optionalKey(
+                      Schema.Array(
+                        Schema.Struct({
+                          name: Schema.String,
+                          value: Schema.String,
+                        }),
+                      ),
+                    ),
+                    path: Schema.optionalKey(Schema.String),
+                    port: Schema.Union([Schema.Int, Schema.String]),
+                    scheme: Schema.optionalKey(Schema.String),
+                  }),
+                ),
+                initialDelaySeconds: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                periodSeconds: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                successThreshold: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                tcpSocket: Schema.optionalKey(
+                  Schema.Struct({
+                    host: Schema.optionalKey(Schema.String),
+                    port: Schema.Union([Schema.Int, Schema.String]),
+                  }),
+                ),
+                terminationGracePeriodSeconds: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int64" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                timeoutSeconds: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+              }),
+            ),
+            resources: Schema.optionalKey(
               Schema.Struct({
                 claims: Schema.optionalKey(
                   Schema.Array(
@@ -7315,1724 +8518,665 @@ export const PerconaServerMySQLSpecSchema = Schema.Struct({
                 ),
               }),
             ),
-          ),
-          size: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
+            runtimeClassName: Schema.optionalKey(Schema.String),
+            schedulerName: Schema.optionalKey(Schema.String),
+            serviceAccountName: Schema.optionalKey(Schema.String),
+            size: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
             ),
-          ),
-          startupProbe: Schema.optionalKey(
-            Schema.Struct({
-              exec: Schema.optionalKey(
-                Schema.Struct({
-                  command: Schema.optionalKey(Schema.Array(Schema.String)),
-                }),
-              ),
-              failureThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              grpc: Schema.optionalKey(
-                Schema.Struct({
-                  port: Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                  service: Schema.optionalKey(
-                    Schema.String.annotate({ default: "" }),
-                  ),
-                }),
-              ),
-              httpGet: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  httpHeaders: Schema.optionalKey(
-                    Schema.Array(
-                      Schema.Struct({
-                        name: Schema.String,
-                        value: Schema.String,
-                      }),
-                    ),
-                  ),
-                  path: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                  scheme: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              initialDelaySeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              periodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              successThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              tcpSocket: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                }),
-              ),
-              terminationGracePeriodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              timeoutSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-            }),
-          ),
-          tolerations: Schema.optionalKey(
-            Schema.Array(
+            startupProbe: Schema.optionalKey(
               Schema.Struct({
-                effect: Schema.optionalKey(Schema.String),
-                key: Schema.optionalKey(Schema.String),
-                operator: Schema.optionalKey(Schema.String),
-                tolerationSeconds: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int64" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                value: Schema.optionalKey(Schema.String),
-              }),
-            ),
-          ),
-          topologySpreadConstraints: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                labelSelector: Schema.optionalKey(
+                exec: Schema.optionalKey(
                   Schema.Struct({
-                    matchExpressions: Schema.optionalKey(
+                    command: Schema.optionalKey(Schema.Array(Schema.String)),
+                  }),
+                ),
+                failureThreshold: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                ),
+                grpc: Schema.optionalKey(
+                  Schema.Struct({
+                    port: Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                    service: Schema.optionalKey(
+                      Schema.String.annotate({ default: "" }),
+                    ),
+                  }),
+                ),
+                httpGet: Schema.optionalKey(
+                  Schema.Struct({
+                    host: Schema.optionalKey(Schema.String),
+                    httpHeaders: Schema.optionalKey(
                       Schema.Array(
                         Schema.Struct({
-                          key: Schema.String,
-                          operator: Schema.String,
-                          values: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
+                          name: Schema.String,
+                          value: Schema.String,
                         }),
                       ),
                     ),
-                    matchLabels: Schema.optionalKey(
-                      Schema.Record(Schema.String, Schema.String),
-                    ),
+                    path: Schema.optionalKey(Schema.String),
+                    port: Schema.Union([Schema.Int, Schema.String]),
+                    scheme: Schema.optionalKey(Schema.String),
                   }),
                 ),
-                matchLabelKeys: Schema.optionalKey(Schema.Array(Schema.String)),
-                maxSkew: Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-                minDomains: Schema.optionalKey(
+                initialDelaySeconds: Schema.optionalKey(
                   Schema.Number.annotate({ format: "int32" }).check(
                     Schema.isInt().annotate({ expected: "an integer" }),
                   ),
                 ),
-                nodeAffinityPolicy: Schema.optionalKey(Schema.String),
-                nodeTaintsPolicy: Schema.optionalKey(Schema.String),
-                topologyKey: Schema.String,
-                whenUnsatisfiable: Schema.String,
-              }),
-            ),
-          ),
-        }),
-      ),
-      router: Schema.optionalKey(
-        Schema.Struct({
-          affinity: Schema.optionalKey(
-            Schema.Struct({
-              advanced: Schema.optionalKey(
-                Schema.Struct({
-                  nodeAffinity: Schema.optionalKey(
-                    Schema.Struct({
-                      preferredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              preference: Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchFields: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                              }),
-                              weight: Schema.Number.annotate({
-                                format: "int32",
-                              }).check(
-                                Schema.isInt().annotate({
-                                  expected: "an integer",
-                                }),
-                              ),
-                            }),
-                          ),
-                        ),
-                      requiredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Struct({
-                            nodeSelectorTerms: Schema.Array(
-                              Schema.Struct({
-                                matchExpressions: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                                matchFields: Schema.optionalKey(
-                                  Schema.Array(
-                                    Schema.Struct({
-                                      key: Schema.String,
-                                      operator: Schema.String,
-                                      values: Schema.optionalKey(
-                                        Schema.Array(Schema.String),
-                                      ),
-                                    }),
-                                  ),
-                                ),
-                              }),
-                            ),
-                          }),
-                        ),
-                    }),
-                  ),
-                  podAffinity: Schema.optionalKey(
-                    Schema.Struct({
-                      preferredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              podAffinityTerm: Schema.Struct({
-                                labelSelector: Schema.optionalKey(
-                                  Schema.Struct({
-                                    matchExpressions: Schema.optionalKey(
-                                      Schema.Array(
-                                        Schema.Struct({
-                                          key: Schema.String,
-                                          operator: Schema.String,
-                                          values: Schema.optionalKey(
-                                            Schema.Array(Schema.String),
-                                          ),
-                                        }),
-                                      ),
-                                    ),
-                                    matchLabels: Schema.optionalKey(
-                                      Schema.Record(
-                                        Schema.String,
-                                        Schema.String,
-                                      ),
-                                    ),
-                                  }),
-                                ),
-                                matchLabelKeys: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                mismatchLabelKeys: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                namespaceSelector: Schema.optionalKey(
-                                  Schema.Struct({
-                                    matchExpressions: Schema.optionalKey(
-                                      Schema.Array(
-                                        Schema.Struct({
-                                          key: Schema.String,
-                                          operator: Schema.String,
-                                          values: Schema.optionalKey(
-                                            Schema.Array(Schema.String),
-                                          ),
-                                        }),
-                                      ),
-                                    ),
-                                    matchLabels: Schema.optionalKey(
-                                      Schema.Record(
-                                        Schema.String,
-                                        Schema.String,
-                                      ),
-                                    ),
-                                  }),
-                                ),
-                                namespaces: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                topologyKey: Schema.String,
-                              }),
-                              weight: Schema.Number.annotate({
-                                format: "int32",
-                              }).check(
-                                Schema.isInt().annotate({
-                                  expected: "an integer",
-                                }),
-                              ),
-                            }),
-                          ),
-                        ),
-                      requiredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              labelSelector: Schema.optionalKey(
-                                Schema.Struct({
-                                  matchExpressions: Schema.optionalKey(
-                                    Schema.Array(
-                                      Schema.Struct({
-                                        key: Schema.String,
-                                        operator: Schema.String,
-                                        values: Schema.optionalKey(
-                                          Schema.Array(Schema.String),
-                                        ),
-                                      }),
-                                    ),
-                                  ),
-                                  matchLabels: Schema.optionalKey(
-                                    Schema.Record(Schema.String, Schema.String),
-                                  ),
-                                }),
-                              ),
-                              matchLabelKeys: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              mismatchLabelKeys: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              namespaceSelector: Schema.optionalKey(
-                                Schema.Struct({
-                                  matchExpressions: Schema.optionalKey(
-                                    Schema.Array(
-                                      Schema.Struct({
-                                        key: Schema.String,
-                                        operator: Schema.String,
-                                        values: Schema.optionalKey(
-                                          Schema.Array(Schema.String),
-                                        ),
-                                      }),
-                                    ),
-                                  ),
-                                  matchLabels: Schema.optionalKey(
-                                    Schema.Record(Schema.String, Schema.String),
-                                  ),
-                                }),
-                              ),
-                              namespaces: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              topologyKey: Schema.String,
-                            }),
-                          ),
-                        ),
-                    }),
-                  ),
-                  podAntiAffinity: Schema.optionalKey(
-                    Schema.Struct({
-                      preferredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              podAffinityTerm: Schema.Struct({
-                                labelSelector: Schema.optionalKey(
-                                  Schema.Struct({
-                                    matchExpressions: Schema.optionalKey(
-                                      Schema.Array(
-                                        Schema.Struct({
-                                          key: Schema.String,
-                                          operator: Schema.String,
-                                          values: Schema.optionalKey(
-                                            Schema.Array(Schema.String),
-                                          ),
-                                        }),
-                                      ),
-                                    ),
-                                    matchLabels: Schema.optionalKey(
-                                      Schema.Record(
-                                        Schema.String,
-                                        Schema.String,
-                                      ),
-                                    ),
-                                  }),
-                                ),
-                                matchLabelKeys: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                mismatchLabelKeys: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                namespaceSelector: Schema.optionalKey(
-                                  Schema.Struct({
-                                    matchExpressions: Schema.optionalKey(
-                                      Schema.Array(
-                                        Schema.Struct({
-                                          key: Schema.String,
-                                          operator: Schema.String,
-                                          values: Schema.optionalKey(
-                                            Schema.Array(Schema.String),
-                                          ),
-                                        }),
-                                      ),
-                                    ),
-                                    matchLabels: Schema.optionalKey(
-                                      Schema.Record(
-                                        Schema.String,
-                                        Schema.String,
-                                      ),
-                                    ),
-                                  }),
-                                ),
-                                namespaces: Schema.optionalKey(
-                                  Schema.Array(Schema.String),
-                                ),
-                                topologyKey: Schema.String,
-                              }),
-                              weight: Schema.Number.annotate({
-                                format: "int32",
-                              }).check(
-                                Schema.isInt().annotate({
-                                  expected: "an integer",
-                                }),
-                              ),
-                            }),
-                          ),
-                        ),
-                      requiredDuringSchedulingIgnoredDuringExecution:
-                        Schema.optionalKey(
-                          Schema.Array(
-                            Schema.Struct({
-                              labelSelector: Schema.optionalKey(
-                                Schema.Struct({
-                                  matchExpressions: Schema.optionalKey(
-                                    Schema.Array(
-                                      Schema.Struct({
-                                        key: Schema.String,
-                                        operator: Schema.String,
-                                        values: Schema.optionalKey(
-                                          Schema.Array(Schema.String),
-                                        ),
-                                      }),
-                                    ),
-                                  ),
-                                  matchLabels: Schema.optionalKey(
-                                    Schema.Record(Schema.String, Schema.String),
-                                  ),
-                                }),
-                              ),
-                              matchLabelKeys: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              mismatchLabelKeys: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              namespaceSelector: Schema.optionalKey(
-                                Schema.Struct({
-                                  matchExpressions: Schema.optionalKey(
-                                    Schema.Array(
-                                      Schema.Struct({
-                                        key: Schema.String,
-                                        operator: Schema.String,
-                                        values: Schema.optionalKey(
-                                          Schema.Array(Schema.String),
-                                        ),
-                                      }),
-                                    ),
-                                  ),
-                                  matchLabels: Schema.optionalKey(
-                                    Schema.Record(Schema.String, Schema.String),
-                                  ),
-                                }),
-                              ),
-                              namespaces: Schema.optionalKey(
-                                Schema.Array(Schema.String),
-                              ),
-                              topologyKey: Schema.String,
-                            }),
-                          ),
-                        ),
-                    }),
-                  ),
-                }),
-              ),
-              antiAffinityTopologyKey: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          annotations: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          configuration: Schema.optionalKey(Schema.String),
-          containerSecurityContext: Schema.optionalKey(
-            Schema.Struct({
-              allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-              appArmorProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              capabilities: Schema.optionalKey(
-                Schema.Struct({
-                  add: Schema.optionalKey(Schema.Array(Schema.String)),
-                  drop: Schema.optionalKey(Schema.Array(Schema.String)),
-                }),
-              ),
-              privileged: Schema.optionalKey(Schema.Boolean),
-              procMount: Schema.optionalKey(Schema.String),
-              readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-              runAsGroup: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-              runAsUser: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              seLinuxOptions: Schema.optionalKey(
-                Schema.Struct({
-                  level: Schema.optionalKey(Schema.String),
-                  role: Schema.optionalKey(Schema.String),
-                  type: Schema.optionalKey(Schema.String),
-                  user: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              seccompProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              windowsOptions: Schema.optionalKey(
-                Schema.Struct({
-                  gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                  gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-                  hostProcess: Schema.optionalKey(Schema.Boolean),
-                  runAsUserName: Schema.optionalKey(Schema.String),
-                }),
-              ),
-            }),
-          ),
-          enabled: Schema.optionalKey(Schema.Boolean),
-          env: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                name: Schema.String,
-                value: Schema.optionalKey(Schema.String),
-                valueFrom: Schema.optionalKey(
-                  Schema.Struct({
-                    configMapKeyRef: Schema.optionalKey(
-                      Schema.Struct({
-                        key: Schema.String,
-                        name: Schema.optionalKey(
-                          Schema.String.annotate({ default: "" }),
-                        ),
-                        optional: Schema.optionalKey(Schema.Boolean),
-                      }),
-                    ),
-                    fieldRef: Schema.optionalKey(
-                      Schema.Struct({
-                        apiVersion: Schema.optionalKey(Schema.String),
-                        fieldPath: Schema.String,
-                      }),
-                    ),
-                    fileKeyRef: Schema.optionalKey(
-                      Schema.Struct({
-                        key: Schema.String,
-                        optional: Schema.optionalKey(
-                          Schema.Boolean.annotate({ default: false }),
-                        ),
-                        path: Schema.String,
-                        volumeName: Schema.String,
-                      }),
-                    ),
-                    resourceFieldRef: Schema.optionalKey(
-                      Schema.Struct({
-                        containerName: Schema.optionalKey(Schema.String),
-                        divisor: Schema.optionalKey(
-                          Schema.Union([
-                            Schema.Int.check(
-                              Schema.isFinite().annotate({
-                                expected: "a finite number",
-                              }),
-                            ),
-                            Schema.String.check(
-                              Schema.isPattern(
-                                new globalThis.RegExp(
-                                  "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                                  "u",
-                                ),
-                              ).annotate({
-                                expected:
-                                  "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              }),
-                            ),
-                          ]),
-                        ),
-                        resource: Schema.String,
-                      }),
-                    ),
-                    secretKeyRef: Schema.optionalKey(
-                      Schema.Struct({
-                        key: Schema.String,
-                        name: Schema.optionalKey(
-                          Schema.String.annotate({ default: "" }),
-                        ),
-                        optional: Schema.optionalKey(Schema.Boolean),
-                      }),
-                    ),
-                  }),
-                ),
-              }),
-            ),
-          ),
-          envFrom: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                configMapRef: Schema.optionalKey(
-                  Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                    optional: Schema.optionalKey(Schema.Boolean),
-                  }),
-                ),
-                prefix: Schema.optionalKey(Schema.String),
-                secretRef: Schema.optionalKey(
-                  Schema.Struct({
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                    optional: Schema.optionalKey(Schema.Boolean),
-                  }),
-                ),
-              }),
-            ),
-          ),
-          expose: Schema.optionalKey(
-            Schema.Struct({
-              allocateLoadBalancerNodePorts: Schema.optionalKey(Schema.Boolean),
-              annotations: Schema.optionalKey(
-                Schema.Record(Schema.String, Schema.String),
-              ),
-              externalTrafficPolicy: Schema.optionalKey(Schema.String),
-              internalTrafficPolicy: Schema.optionalKey(Schema.String),
-              labels: Schema.optionalKey(
-                Schema.Record(Schema.String, Schema.String),
-              ),
-              loadBalancerSourceRanges: Schema.optionalKey(
-                Schema.Array(Schema.String),
-              ),
-              type: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          gracePeriod: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          image: Schema.optionalKey(Schema.String),
-          imagePullPolicy: Schema.optionalKey(Schema.String),
-          imagePullSecrets: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                name: Schema.optionalKey(
-                  Schema.String.annotate({ default: "" }),
-                ),
-              }),
-            ),
-          ),
-          initContainer: Schema.optionalKey(
-            Schema.Struct({
-              containerSecurityContext: Schema.optionalKey(
-                Schema.Struct({
-                  allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-                  appArmorProfile: Schema.optionalKey(
-                    Schema.Struct({
-                      localhostProfile: Schema.optionalKey(Schema.String),
-                      type: Schema.String,
-                    }),
-                  ),
-                  capabilities: Schema.optionalKey(
-                    Schema.Struct({
-                      add: Schema.optionalKey(Schema.Array(Schema.String)),
-                      drop: Schema.optionalKey(Schema.Array(Schema.String)),
-                    }),
-                  ),
-                  privileged: Schema.optionalKey(Schema.Boolean),
-                  procMount: Schema.optionalKey(Schema.String),
-                  readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-                  runAsGroup: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int64" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-                  runAsUser: Schema.optionalKey(
-                    Schema.Number.annotate({ format: "int64" }).check(
-                      Schema.isInt().annotate({ expected: "an integer" }),
-                    ),
-                  ),
-                  seLinuxOptions: Schema.optionalKey(
-                    Schema.Struct({
-                      level: Schema.optionalKey(Schema.String),
-                      role: Schema.optionalKey(Schema.String),
-                      type: Schema.optionalKey(Schema.String),
-                      user: Schema.optionalKey(Schema.String),
-                    }),
-                  ),
-                  seccompProfile: Schema.optionalKey(
-                    Schema.Struct({
-                      localhostProfile: Schema.optionalKey(Schema.String),
-                      type: Schema.String,
-                    }),
-                  ),
-                  windowsOptions: Schema.optionalKey(
-                    Schema.Struct({
-                      gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                      gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-                      hostProcess: Schema.optionalKey(Schema.Boolean),
-                      runAsUserName: Schema.optionalKey(Schema.String),
-                    }),
-                  ),
-                }),
-              ),
-              image: Schema.optionalKey(Schema.String),
-              resources: Schema.optionalKey(
-                Schema.Struct({
-                  claims: Schema.optionalKey(
-                    Schema.Array(
-                      Schema.Struct({
-                        name: Schema.String,
-                        request: Schema.optionalKey(Schema.String),
-                      }),
-                    ),
-                  ),
-                  limits: Schema.optionalKey(
-                    Schema.Record(
-                      Schema.String,
-                      Schema.Union([
-                        Schema.Int.check(
-                          Schema.isFinite().annotate({
-                            expected: "a finite number",
-                          }),
-                        ),
-                        Schema.String.check(
-                          Schema.isPattern(
-                            new globalThis.RegExp(
-                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              "u",
-                            ),
-                          ).annotate({
-                            expected:
-                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          }),
-                        ),
-                      ]),
-                    ),
-                  ),
-                  requests: Schema.optionalKey(
-                    Schema.Record(
-                      Schema.String,
-                      Schema.Union([
-                        Schema.Int.check(
-                          Schema.isFinite().annotate({
-                            expected: "a finite number",
-                          }),
-                        ),
-                        Schema.String.check(
-                          Schema.isPattern(
-                            new globalThis.RegExp(
-                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              "u",
-                            ),
-                          ).annotate({
-                            expected:
-                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          }),
-                        ),
-                      ]),
-                    ),
-                  ),
-                }),
-              ),
-            }),
-          ),
-          initImage: Schema.optionalKey(Schema.String),
-          labels: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          livenessProbe: Schema.optionalKey(
-            Schema.Struct({
-              exec: Schema.optionalKey(
-                Schema.Struct({
-                  command: Schema.optionalKey(Schema.Array(Schema.String)),
-                }),
-              ),
-              failureThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              grpc: Schema.optionalKey(
-                Schema.Struct({
-                  port: Schema.Number.annotate({ format: "int32" }).check(
+                periodSeconds: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
                     Schema.isInt().annotate({ expected: "an integer" }),
                   ),
-                  service: Schema.optionalKey(
-                    Schema.String.annotate({ default: "" }),
+                ),
+                successThreshold: Schema.optionalKey(
+                  Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
                   ),
-                }),
-              ),
-              httpGet: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  httpHeaders: Schema.optionalKey(
-                    Schema.Array(
-                      Schema.Struct({
-                        name: Schema.String,
-                        value: Schema.String,
-                      }),
-                    ),
-                  ),
-                  path: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                  scheme: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              initialDelaySeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
                 ),
-              ),
-              periodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
+                tcpSocket: Schema.optionalKey(
+                  Schema.Struct({
+                    host: Schema.optionalKey(Schema.String),
+                    port: Schema.Union([Schema.Int, Schema.String]),
+                  }),
                 ),
-              ),
-              successThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              tcpSocket: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                }),
-              ),
-              terminationGracePeriodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              timeoutSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-            }),
-          ),
-          nodeSelector: Schema.optionalKey(
-            Schema.Record(Schema.String, Schema.String),
-          ),
-          podDisruptionBudget: Schema.optionalKey(
-            Schema.Struct({
-              maxUnavailable: Schema.optionalKey(
-                Schema.Union([Schema.Int, Schema.String]),
-              ),
-              minAvailable: Schema.optionalKey(
-                Schema.Union([Schema.Int, Schema.String]),
-              ),
-            }),
-          ),
-          podSecurityContext: Schema.optionalKey(
-            Schema.Struct({
-              appArmorProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              fsGroup: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              fsGroupChangePolicy: Schema.optionalKey(Schema.String),
-              runAsGroup: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-              runAsUser: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              seLinuxChangePolicy: Schema.optionalKey(Schema.String),
-              seLinuxOptions: Schema.optionalKey(
-                Schema.Struct({
-                  level: Schema.optionalKey(Schema.String),
-                  role: Schema.optionalKey(Schema.String),
-                  type: Schema.optionalKey(Schema.String),
-                  user: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              seccompProfile: Schema.optionalKey(
-                Schema.Struct({
-                  localhostProfile: Schema.optionalKey(Schema.String),
-                  type: Schema.String,
-                }),
-              ),
-              supplementalGroups: Schema.optionalKey(
-                Schema.Array(
+                terminationGracePeriodSeconds: Schema.optionalKey(
                   Schema.Number.annotate({ format: "int64" }).check(
                     Schema.isInt().annotate({ expected: "an integer" }),
                   ),
                 ),
-              ),
-              supplementalGroupsPolicy: Schema.optionalKey(Schema.String),
-              sysctls: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              windowsOptions: Schema.optionalKey(
-                Schema.Struct({
-                  gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-                  gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-                  hostProcess: Schema.optionalKey(Schema.Boolean),
-                  runAsUserName: Schema.optionalKey(Schema.String),
-                }),
-              ),
-            }),
-          ),
-          ports: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                appProtocol: Schema.optionalKey(Schema.String),
-                name: Schema.optionalKey(Schema.String),
-                nodePort: Schema.optionalKey(
+                timeoutSeconds: Schema.optionalKey(
                   Schema.Number.annotate({ format: "int32" }).check(
                     Schema.isInt().annotate({ expected: "an integer" }),
                   ),
                 ),
+              }),
+            ),
+            tolerations: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  effect: Schema.optionalKey(Schema.String),
+                  key: Schema.optionalKey(Schema.String),
+                  operator: Schema.optionalKey(Schema.String),
+                  tolerationSeconds: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int64" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  value: Schema.optionalKey(Schema.String),
+                }),
+              ),
+            ),
+            topologySpreadConstraints: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  labelSelector: Schema.optionalKey(
+                    Schema.Struct({
+                      matchExpressions: Schema.optionalKey(
+                        Schema.Array(
+                          Schema.Struct({
+                            key: Schema.String,
+                            operator: Schema.String,
+                            values: Schema.optionalKey(
+                              Schema.Array(Schema.String),
+                            ),
+                          }),
+                        ),
+                      ),
+                      matchLabels: Schema.optionalKey(
+                        Schema.Record(Schema.String, Schema.String),
+                      ),
+                    }),
+                  ),
+                  matchLabelKeys: Schema.optionalKey(
+                    Schema.Array(Schema.String),
+                  ),
+                  maxSkew: Schema.Number.annotate({ format: "int32" }).check(
+                    Schema.isInt().annotate({ expected: "an integer" }),
+                  ),
+                  minDomains: Schema.optionalKey(
+                    Schema.Number.annotate({ format: "int32" }).check(
+                      Schema.isInt().annotate({ expected: "an integer" }),
+                    ),
+                  ),
+                  nodeAffinityPolicy: Schema.optionalKey(Schema.String),
+                  nodeTaintsPolicy: Schema.optionalKey(Schema.String),
+                  topologyKey: Schema.String,
+                  whenUnsatisfiable: Schema.String,
+                }),
+              ),
+            ),
+          }),
+        ),
+      }),
+    ),
+    secretsName: Schema.optionalKey(Schema.String),
+    sslSecretName: Schema.optionalKey(Schema.String),
+    storageScaling: Schema.optionalKey(
+      Schema.Struct({
+        autoscaling: Schema.optionalKey(
+          Schema.Struct({
+            enabled: Schema.optionalKey(Schema.Boolean),
+            growthStep: Schema.optionalKey(
+              Schema.Union([
+                Schema.Int.check(
+                  Schema.isFinite().annotate({
+                    expected: "a finite number",
+                    default: "2Gi",
+                  }),
+                ),
+                Schema.String.check(
+                  Schema.isPattern(
+                    new globalThis.RegExp(
+                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                      "u",
+                    ),
+                  ).annotate({
+                    expected:
+                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    default: "2Gi",
+                  }),
+                ),
+              ]),
+            ),
+            maxSize: Schema.optionalKey(
+              Schema.Union([
+                Schema.Int.check(
+                  Schema.isFinite().annotate({ expected: "a finite number" }),
+                ),
+                Schema.String.check(
+                  Schema.isPattern(
+                    new globalThis.RegExp(
+                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                      "u",
+                    ),
+                  ).annotate({
+                    expected:
+                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                  }),
+                ),
+              ]),
+            ),
+            triggerThresholdPercent: Schema.optionalKey(
+              Schema.Number.annotate({ default: 80 })
+                .check(Schema.isInt().annotate({ expected: "an integer" }))
+                .check(
+                  Schema.isGreaterThanOrEqualTo(50).annotate({
+                    expected: "a value greater than or equal to 50",
+                  }),
+                )
+                .check(
+                  Schema.isLessThanOrEqualTo(95).annotate({
+                    expected: "a value less than or equal to 95",
+                  }),
+                ),
+            ),
+          }),
+        ),
+        enableExternalAutoscaling: Schema.optionalKey(Schema.Boolean),
+        enableVolumeScaling: Schema.optionalKey(Schema.Boolean),
+      }),
+    ),
+    tls: Schema.optionalKey(
+      Schema.Struct({
+        SANs: Schema.optionalKey(Schema.Array(Schema.String)),
+        issuerConf: Schema.optionalKey(
+          Schema.Struct({
+            group: Schema.optionalKey(Schema.String),
+            kind: Schema.optionalKey(Schema.String),
+            name: Schema.String,
+          }),
+        ),
+      }),
+    ),
+    toolkit: Schema.optionalKey(
+      Schema.Struct({
+        containerSecurityContext: Schema.optionalKey(
+          Schema.Struct({
+            allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
+            appArmorProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            capabilities: Schema.optionalKey(
+              Schema.Struct({
+                add: Schema.optionalKey(Schema.Array(Schema.String)),
+                drop: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            privileged: Schema.optionalKey(Schema.Boolean),
+            procMount: Schema.optionalKey(Schema.String),
+            readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
+            runAsGroup: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            runAsNonRoot: Schema.optionalKey(Schema.Boolean),
+            runAsUser: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            seLinuxOptions: Schema.optionalKey(
+              Schema.Struct({
+                level: Schema.optionalKey(Schema.String),
+                role: Schema.optionalKey(Schema.String),
+                type: Schema.optionalKey(Schema.String),
+                user: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            seccompProfile: Schema.optionalKey(
+              Schema.Struct({
+                localhostProfile: Schema.optionalKey(Schema.String),
+                type: Schema.String,
+              }),
+            ),
+            windowsOptions: Schema.optionalKey(
+              Schema.Struct({
+                gmsaCredentialSpec: Schema.optionalKey(Schema.String),
+                gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
+                hostProcess: Schema.optionalKey(Schema.Boolean),
+                runAsUserName: Schema.optionalKey(Schema.String),
+              }),
+            ),
+          }),
+        ),
+        env: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              name: Schema.String,
+              value: Schema.optionalKey(Schema.String),
+              valueFrom: Schema.optionalKey(
+                Schema.Struct({
+                  configMapKeyRef: Schema.optionalKey(
+                    Schema.Struct({
+                      key: Schema.String,
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                      optional: Schema.optionalKey(Schema.Boolean),
+                    }),
+                  ),
+                  fieldRef: Schema.optionalKey(
+                    Schema.Struct({
+                      apiVersion: Schema.optionalKey(Schema.String),
+                      fieldPath: Schema.String,
+                    }),
+                  ),
+                  fileKeyRef: Schema.optionalKey(
+                    Schema.Struct({
+                      key: Schema.String,
+                      optional: Schema.optionalKey(
+                        Schema.Boolean.annotate({ default: false }),
+                      ),
+                      path: Schema.String,
+                      volumeName: Schema.String,
+                    }),
+                  ),
+                  resourceFieldRef: Schema.optionalKey(
+                    Schema.Struct({
+                      containerName: Schema.optionalKey(Schema.String),
+                      divisor: Schema.optionalKey(
+                        Schema.Union([
+                          Schema.Int.check(
+                            Schema.isFinite().annotate({
+                              expected: "a finite number",
+                            }),
+                          ),
+                          Schema.String.check(
+                            Schema.isPattern(
+                              new globalThis.RegExp(
+                                "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                                "u",
+                              ),
+                            ).annotate({
+                              expected:
+                                "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                            }),
+                          ),
+                        ]),
+                      ),
+                      resource: Schema.String,
+                    }),
+                  ),
+                  secretKeyRef: Schema.optionalKey(
+                    Schema.Struct({
+                      key: Schema.String,
+                      name: Schema.optionalKey(
+                        Schema.String.annotate({ default: "" }),
+                      ),
+                      optional: Schema.optionalKey(Schema.Boolean),
+                    }),
+                  ),
+                }),
+              ),
+            }),
+          ),
+        ),
+        envFrom: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              configMapRef: Schema.optionalKey(
+                Schema.Struct({
+                  name: Schema.optionalKey(
+                    Schema.String.annotate({ default: "" }),
+                  ),
+                  optional: Schema.optionalKey(Schema.Boolean),
+                }),
+              ),
+              prefix: Schema.optionalKey(Schema.String),
+              secretRef: Schema.optionalKey(
+                Schema.Struct({
+                  name: Schema.optionalKey(
+                    Schema.String.annotate({ default: "" }),
+                  ),
+                  optional: Schema.optionalKey(Schema.Boolean),
+                }),
+              ),
+            }),
+          ),
+        ),
+        image: Schema.optionalKey(Schema.String),
+        imagePullPolicy: Schema.optionalKey(Schema.String),
+        imagePullSecrets: Schema.optionalKey(
+          Schema.Array(
+            Schema.Struct({
+              name: Schema.optionalKey(Schema.String.annotate({ default: "" })),
+            }),
+          ),
+        ),
+        livenessProbe: Schema.optionalKey(
+          Schema.Struct({
+            exec: Schema.optionalKey(
+              Schema.Struct({
+                command: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            failureThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            grpc: Schema.optionalKey(
+              Schema.Struct({
                 port: Schema.Number.annotate({ format: "int32" }).check(
                   Schema.isInt().annotate({ expected: "an integer" }),
                 ),
-                protocol: Schema.optionalKey(
-                  Schema.String.annotate({ default: "TCP" }),
-                ),
-                targetPort: Schema.optionalKey(
-                  Schema.Union([Schema.Int, Schema.String]),
+                service: Schema.optionalKey(
+                  Schema.String.annotate({ default: "" }),
                 ),
               }),
             ),
-          ),
-          priorityClassName: Schema.optionalKey(Schema.String),
-          readinessProbe: Schema.optionalKey(
-            Schema.Struct({
-              exec: Schema.optionalKey(
-                Schema.Struct({
-                  command: Schema.optionalKey(Schema.Array(Schema.String)),
-                }),
-              ),
-              failureThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              grpc: Schema.optionalKey(
-                Schema.Struct({
-                  port: Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                  service: Schema.optionalKey(
-                    Schema.String.annotate({ default: "" }),
-                  ),
-                }),
-              ),
-              httpGet: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  httpHeaders: Schema.optionalKey(
-                    Schema.Array(
-                      Schema.Struct({
-                        name: Schema.String,
-                        value: Schema.String,
-                      }),
-                    ),
-                  ),
-                  path: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                  scheme: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              initialDelaySeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              periodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              successThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              tcpSocket: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                }),
-              ),
-              terminationGracePeriodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              timeoutSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-            }),
-          ),
-          resources: Schema.optionalKey(
-            Schema.Struct({
-              claims: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({
-                    name: Schema.String,
-                    request: Schema.optionalKey(Schema.String),
-                  }),
-                ),
-              ),
-              limits: Schema.optionalKey(
-                Schema.Record(
-                  Schema.String,
-                  Schema.Union([
-                    Schema.Int.check(
-                      Schema.isFinite().annotate({
-                        expected: "a finite number",
-                      }),
-                    ),
-                    Schema.String.check(
-                      Schema.isPattern(
-                        new globalThis.RegExp(
-                          "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          "u",
-                        ),
-                      ).annotate({
-                        expected:
-                          "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      }),
-                    ),
-                  ]),
-                ),
-              ),
-              requests: Schema.optionalKey(
-                Schema.Record(
-                  Schema.String,
-                  Schema.Union([
-                    Schema.Int.check(
-                      Schema.isFinite().annotate({
-                        expected: "a finite number",
-                      }),
-                    ),
-                    Schema.String.check(
-                      Schema.isPattern(
-                        new globalThis.RegExp(
-                          "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          "u",
-                        ),
-                      ).annotate({
-                        expected:
-                          "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      }),
-                    ),
-                  ]),
-                ),
-              ),
-            }),
-          ),
-          runtimeClassName: Schema.optionalKey(Schema.String),
-          schedulerName: Schema.optionalKey(Schema.String),
-          serviceAccountName: Schema.optionalKey(Schema.String),
-          size: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          startupProbe: Schema.optionalKey(
-            Schema.Struct({
-              exec: Schema.optionalKey(
-                Schema.Struct({
-                  command: Schema.optionalKey(Schema.Array(Schema.String)),
-                }),
-              ),
-              failureThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              grpc: Schema.optionalKey(
-                Schema.Struct({
-                  port: Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                  service: Schema.optionalKey(
-                    Schema.String.annotate({ default: "" }),
-                  ),
-                }),
-              ),
-              httpGet: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  httpHeaders: Schema.optionalKey(
-                    Schema.Array(
-                      Schema.Struct({
-                        name: Schema.String,
-                        value: Schema.String,
-                      }),
-                    ),
-                  ),
-                  path: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                  scheme: Schema.optionalKey(Schema.String),
-                }),
-              ),
-              initialDelaySeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              periodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              successThreshold: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              tcpSocket: Schema.optionalKey(
-                Schema.Struct({
-                  host: Schema.optionalKey(Schema.String),
-                  port: Schema.Union([Schema.Int, Schema.String]),
-                }),
-              ),
-              terminationGracePeriodSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int64" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-              timeoutSeconds: Schema.optionalKey(
-                Schema.Number.annotate({ format: "int32" }).check(
-                  Schema.isInt().annotate({ expected: "an integer" }),
-                ),
-              ),
-            }),
-          ),
-          tolerations: Schema.optionalKey(
-            Schema.Array(
+            httpGet: Schema.optionalKey(
               Schema.Struct({
-                effect: Schema.optionalKey(Schema.String),
-                key: Schema.optionalKey(Schema.String),
-                operator: Schema.optionalKey(Schema.String),
-                tolerationSeconds: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int64" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
+                host: Schema.optionalKey(Schema.String),
+                httpHeaders: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
                   ),
                 ),
-                value: Schema.optionalKey(Schema.String),
+                path: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+                scheme: Schema.optionalKey(Schema.String),
               }),
             ),
-          ),
-          topologySpreadConstraints: Schema.optionalKey(
-            Schema.Array(
+            initialDelaySeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            periodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            successThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            tcpSocket: Schema.optionalKey(
               Schema.Struct({
-                labelSelector: Schema.optionalKey(
-                  Schema.Struct({
-                    matchExpressions: Schema.optionalKey(
-                      Schema.Array(
-                        Schema.Struct({
-                          key: Schema.String,
-                          operator: Schema.String,
-                          values: Schema.optionalKey(
-                            Schema.Array(Schema.String),
-                          ),
-                        }),
+                host: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+              }),
+            ),
+            terminationGracePeriodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            timeoutSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+          }),
+        ),
+        readinessProbe: Schema.optionalKey(
+          Schema.Struct({
+            exec: Schema.optionalKey(
+              Schema.Struct({
+                command: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            failureThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            grpc: Schema.optionalKey(
+              Schema.Struct({
+                port: Schema.Number.annotate({ format: "int32" }).check(
+                  Schema.isInt().annotate({ expected: "an integer" }),
+                ),
+                service: Schema.optionalKey(
+                  Schema.String.annotate({ default: "" }),
+                ),
+              }),
+            ),
+            httpGet: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                httpHeaders: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
+                  ),
+                ),
+                path: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+                scheme: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            initialDelaySeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            periodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            successThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            tcpSocket: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+              }),
+            ),
+            terminationGracePeriodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            timeoutSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+          }),
+        ),
+        resources: Schema.optionalKey(
+          Schema.Struct({
+            claims: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  name: Schema.String,
+                  request: Schema.optionalKey(Schema.String),
+                }),
+              ),
+            ),
+            limits: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
                       ),
-                    ),
-                    matchLabels: Schema.optionalKey(
-                      Schema.Record(Schema.String, Schema.String),
-                    ),
-                  }),
-                ),
-                matchLabelKeys: Schema.optionalKey(Schema.Array(Schema.String)),
-                maxSkew: Schema.Number.annotate({ format: "int32" }).check(
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+            requests: Schema.optionalKey(
+              Schema.Record(
+                Schema.String,
+                Schema.Union([
+                  Schema.Int.check(
+                    Schema.isFinite().annotate({ expected: "a finite number" }),
+                  ),
+                  Schema.String.check(
+                    Schema.isPattern(
+                      new globalThis.RegExp(
+                        "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                        "u",
+                      ),
+                    ).annotate({
+                      expected:
+                        "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+                    }),
+                  ),
+                ]),
+              ),
+            ),
+          }),
+        ),
+        startupProbe: Schema.optionalKey(
+          Schema.Struct({
+            exec: Schema.optionalKey(
+              Schema.Struct({
+                command: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            failureThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            grpc: Schema.optionalKey(
+              Schema.Struct({
+                port: Schema.Number.annotate({ format: "int32" }).check(
                   Schema.isInt().annotate({ expected: "an integer" }),
                 ),
-                minDomains: Schema.optionalKey(
-                  Schema.Number.annotate({ format: "int32" }).check(
-                    Schema.isInt().annotate({ expected: "an integer" }),
-                  ),
-                ),
-                nodeAffinityPolicy: Schema.optionalKey(Schema.String),
-                nodeTaintsPolicy: Schema.optionalKey(Schema.String),
-                topologyKey: Schema.String,
-                whenUnsatisfiable: Schema.String,
-              }),
-            ),
-          ),
-        }),
-      ),
-    }),
-  ),
-  secretsName: Schema.optionalKey(Schema.String),
-  sslSecretName: Schema.optionalKey(Schema.String),
-  storageScaling: Schema.optionalKey(
-    Schema.Struct({
-      autoscaling: Schema.optionalKey(
-        Schema.Struct({
-          enabled: Schema.optionalKey(Schema.Boolean),
-          growthStep: Schema.optionalKey(
-            Schema.Union([
-              Schema.Int.check(
-                Schema.isFinite().annotate({
-                  expected: "a finite number",
-                  default: "2Gi",
-                }),
-              ),
-              Schema.String.check(
-                Schema.isPattern(
-                  new globalThis.RegExp(
-                    "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                    "u",
-                  ),
-                ).annotate({
-                  expected:
-                    "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  default: "2Gi",
-                }),
-              ),
-            ]),
-          ),
-          maxSize: Schema.optionalKey(
-            Schema.Union([
-              Schema.Int.check(
-                Schema.isFinite().annotate({ expected: "a finite number" }),
-              ),
-              Schema.String.check(
-                Schema.isPattern(
-                  new globalThis.RegExp(
-                    "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                    "u",
-                  ),
-                ).annotate({
-                  expected:
-                    "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                }),
-              ),
-            ]),
-          ),
-          triggerThresholdPercent: Schema.optionalKey(
-            Schema.Number.annotate({ default: 80 })
-              .check(Schema.isInt().annotate({ expected: "an integer" }))
-              .check(
-                Schema.isGreaterThanOrEqualTo(50).annotate({
-                  expected: "a value greater than or equal to 50",
-                }),
-              )
-              .check(
-                Schema.isLessThanOrEqualTo(95).annotate({
-                  expected: "a value less than or equal to 95",
-                }),
-              ),
-          ),
-        }),
-      ),
-      enableExternalAutoscaling: Schema.optionalKey(Schema.Boolean),
-      enableVolumeScaling: Schema.optionalKey(Schema.Boolean),
-    }),
-  ),
-  tls: Schema.optionalKey(
-    Schema.Struct({
-      SANs: Schema.optionalKey(Schema.Array(Schema.String)),
-      issuerConf: Schema.optionalKey(
-        Schema.Struct({
-          group: Schema.optionalKey(Schema.String),
-          kind: Schema.optionalKey(Schema.String),
-          name: Schema.String,
-        }),
-      ),
-    }),
-  ),
-  toolkit: Schema.optionalKey(
-    Schema.Struct({
-      containerSecurityContext: Schema.optionalKey(
-        Schema.Struct({
-          allowPrivilegeEscalation: Schema.optionalKey(Schema.Boolean),
-          appArmorProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          capabilities: Schema.optionalKey(
-            Schema.Struct({
-              add: Schema.optionalKey(Schema.Array(Schema.String)),
-              drop: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          privileged: Schema.optionalKey(Schema.Boolean),
-          procMount: Schema.optionalKey(Schema.String),
-          readOnlyRootFilesystem: Schema.optionalKey(Schema.Boolean),
-          runAsGroup: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          runAsNonRoot: Schema.optionalKey(Schema.Boolean),
-          runAsUser: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          seLinuxOptions: Schema.optionalKey(
-            Schema.Struct({
-              level: Schema.optionalKey(Schema.String),
-              role: Schema.optionalKey(Schema.String),
-              type: Schema.optionalKey(Schema.String),
-              user: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          seccompProfile: Schema.optionalKey(
-            Schema.Struct({
-              localhostProfile: Schema.optionalKey(Schema.String),
-              type: Schema.String,
-            }),
-          ),
-          windowsOptions: Schema.optionalKey(
-            Schema.Struct({
-              gmsaCredentialSpec: Schema.optionalKey(Schema.String),
-              gmsaCredentialSpecName: Schema.optionalKey(Schema.String),
-              hostProcess: Schema.optionalKey(Schema.Boolean),
-              runAsUserName: Schema.optionalKey(Schema.String),
-            }),
-          ),
-        }),
-      ),
-      env: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            name: Schema.String,
-            value: Schema.optionalKey(Schema.String),
-            valueFrom: Schema.optionalKey(
-              Schema.Struct({
-                configMapKeyRef: Schema.optionalKey(
-                  Schema.Struct({
-                    key: Schema.String,
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                    optional: Schema.optionalKey(Schema.Boolean),
-                  }),
-                ),
-                fieldRef: Schema.optionalKey(
-                  Schema.Struct({
-                    apiVersion: Schema.optionalKey(Schema.String),
-                    fieldPath: Schema.String,
-                  }),
-                ),
-                fileKeyRef: Schema.optionalKey(
-                  Schema.Struct({
-                    key: Schema.String,
-                    optional: Schema.optionalKey(
-                      Schema.Boolean.annotate({ default: false }),
-                    ),
-                    path: Schema.String,
-                    volumeName: Schema.String,
-                  }),
-                ),
-                resourceFieldRef: Schema.optionalKey(
-                  Schema.Struct({
-                    containerName: Schema.optionalKey(Schema.String),
-                    divisor: Schema.optionalKey(
-                      Schema.Union([
-                        Schema.Int.check(
-                          Schema.isFinite().annotate({
-                            expected: "a finite number",
-                          }),
-                        ),
-                        Schema.String.check(
-                          Schema.isPattern(
-                            new globalThis.RegExp(
-                              "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                              "u",
-                            ),
-                          ).annotate({
-                            expected:
-                              "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                          }),
-                        ),
-                      ]),
-                    ),
-                    resource: Schema.String,
-                  }),
-                ),
-                secretKeyRef: Schema.optionalKey(
-                  Schema.Struct({
-                    key: Schema.String,
-                    name: Schema.optionalKey(
-                      Schema.String.annotate({ default: "" }),
-                    ),
-                    optional: Schema.optionalKey(Schema.Boolean),
-                  }),
-                ),
-              }),
-            ),
-          }),
-        ),
-      ),
-      envFrom: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            configMapRef: Schema.optionalKey(
-              Schema.Struct({
-                name: Schema.optionalKey(
+                service: Schema.optionalKey(
                   Schema.String.annotate({ default: "" }),
                 ),
-                optional: Schema.optionalKey(Schema.Boolean),
               }),
             ),
-            prefix: Schema.optionalKey(Schema.String),
-            secretRef: Schema.optionalKey(
+            httpGet: Schema.optionalKey(
               Schema.Struct({
-                name: Schema.optionalKey(
-                  Schema.String.annotate({ default: "" }),
+                host: Schema.optionalKey(Schema.String),
+                httpHeaders: Schema.optionalKey(
+                  Schema.Array(
+                    Schema.Struct({
+                      name: Schema.String,
+                      value: Schema.String,
+                    }),
+                  ),
                 ),
-                optional: Schema.optionalKey(Schema.Boolean),
+                path: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+                scheme: Schema.optionalKey(Schema.String),
               }),
+            ),
+            initialDelaySeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            periodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            successThreshold: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            tcpSocket: Schema.optionalKey(
+              Schema.Struct({
+                host: Schema.optionalKey(Schema.String),
+                port: Schema.Union([Schema.Int, Schema.String]),
+              }),
+            ),
+            terminationGracePeriodSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int64" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
+            ),
+            timeoutSeconds: Schema.optionalKey(
+              Schema.Number.annotate({ format: "int32" }).check(
+                Schema.isInt().annotate({ expected: "an integer" }),
+              ),
             ),
           }),
         ),
-      ),
-      image: Schema.optionalKey(Schema.String),
-      imagePullPolicy: Schema.optionalKey(Schema.String),
-      imagePullSecrets: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            name: Schema.optionalKey(Schema.String.annotate({ default: "" })),
-          }),
-        ),
-      ),
-      livenessProbe: Schema.optionalKey(
-        Schema.Struct({
-          exec: Schema.optionalKey(
-            Schema.Struct({
-              command: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          failureThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          grpc: Schema.optionalKey(
-            Schema.Struct({
-              port: Schema.Number.annotate({ format: "int32" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-              service: Schema.optionalKey(
-                Schema.String.annotate({ default: "" }),
-              ),
-            }),
-          ),
-          httpGet: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              httpHeaders: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              path: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-              scheme: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          initialDelaySeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          periodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          successThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          tcpSocket: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-            }),
-          ),
-          terminationGracePeriodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          timeoutSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-      readinessProbe: Schema.optionalKey(
-        Schema.Struct({
-          exec: Schema.optionalKey(
-            Schema.Struct({
-              command: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          failureThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          grpc: Schema.optionalKey(
-            Schema.Struct({
-              port: Schema.Number.annotate({ format: "int32" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-              service: Schema.optionalKey(
-                Schema.String.annotate({ default: "" }),
-              ),
-            }),
-          ),
-          httpGet: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              httpHeaders: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              path: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-              scheme: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          initialDelaySeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          periodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          successThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          tcpSocket: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-            }),
-          ),
-          terminationGracePeriodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          timeoutSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-      resources: Schema.optionalKey(
-        Schema.Struct({
-          claims: Schema.optionalKey(
-            Schema.Array(
-              Schema.Struct({
-                name: Schema.String,
-                request: Schema.optionalKey(Schema.String),
-              }),
-            ),
-          ),
-          limits: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
-            ),
-          ),
-          requests: Schema.optionalKey(
-            Schema.Record(
-              Schema.String,
-              Schema.Union([
-                Schema.Int.check(
-                  Schema.isFinite().annotate({ expected: "a finite number" }),
-                ),
-                Schema.String.check(
-                  Schema.isPattern(
-                    new globalThis.RegExp(
-                      "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                      "u",
-                    ),
-                  ).annotate({
-                    expected:
-                      "a string matching the RegExp ^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-                  }),
-                ),
-              ]),
-            ),
-          ),
-        }),
-      ),
-      startupProbe: Schema.optionalKey(
-        Schema.Struct({
-          exec: Schema.optionalKey(
-            Schema.Struct({
-              command: Schema.optionalKey(Schema.Array(Schema.String)),
-            }),
-          ),
-          failureThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          grpc: Schema.optionalKey(
-            Schema.Struct({
-              port: Schema.Number.annotate({ format: "int32" }).check(
-                Schema.isInt().annotate({ expected: "an integer" }),
-              ),
-              service: Schema.optionalKey(
-                Schema.String.annotate({ default: "" }),
-              ),
-            }),
-          ),
-          httpGet: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              httpHeaders: Schema.optionalKey(
-                Schema.Array(
-                  Schema.Struct({ name: Schema.String, value: Schema.String }),
-                ),
-              ),
-              path: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-              scheme: Schema.optionalKey(Schema.String),
-            }),
-          ),
-          initialDelaySeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          periodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          successThreshold: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          tcpSocket: Schema.optionalKey(
-            Schema.Struct({
-              host: Schema.optionalKey(Schema.String),
-              port: Schema.Union([Schema.Int, Schema.String]),
-            }),
-          ),
-          terminationGracePeriodSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int64" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-          timeoutSeconds: Schema.optionalKey(
-            Schema.Number.annotate({ format: "int32" }).check(
-              Schema.isInt().annotate({ expected: "an integer" }),
-            ),
-          ),
-        }),
-      ),
-    }),
-  ),
-  unsafeFlags: Schema.optionalKey(
-    Schema.Struct({
-      backupNonReadyCluster: Schema.optionalKey(Schema.Boolean),
-      mysqlSize: Schema.optionalKey(Schema.Boolean),
-      orchestrator: Schema.optionalKey(Schema.Boolean),
-      orchestratorSize: Schema.optionalKey(Schema.Boolean),
-      proxy: Schema.optionalKey(Schema.Boolean),
-      proxySize: Schema.optionalKey(Schema.Boolean),
-    }),
-  ),
-  updateStrategy: Schema.optionalKey(Schema.String),
-  upgradeOptions: Schema.optionalKey(
-    Schema.Struct({
-      apply: Schema.optionalKey(Schema.String),
-      versionServiceEndpoint: Schema.optionalKey(Schema.String),
-    }),
-  ),
-}).annotate({ identifier: "PerconaServerMySQLSpecSchema" });
+      }),
+    ),
+    unsafeFlags: Schema.optionalKey(
+      Schema.Struct({
+        backupNonReadyCluster: Schema.optionalKey(Schema.Boolean),
+        mysqlSize: Schema.optionalKey(Schema.Boolean),
+        orchestrator: Schema.optionalKey(Schema.Boolean),
+        orchestratorSize: Schema.optionalKey(Schema.Boolean),
+        proxy: Schema.optionalKey(Schema.Boolean),
+        proxySize: Schema.optionalKey(Schema.Boolean),
+      }),
+    ),
+    updateStrategy: Schema.optionalKey(Schema.String),
+    upgradeOptions: Schema.optionalKey(
+      Schema.Struct({
+        apply: Schema.optionalKey(Schema.String),
+        versionServiceEndpoint: Schema.optionalKey(Schema.String),
+      }),
+    ),
+  }).annotate({ identifier: "PerconaServerMySQLSpecSchema" }))();

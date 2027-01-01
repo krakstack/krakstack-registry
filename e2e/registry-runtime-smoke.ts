@@ -45,6 +45,27 @@ test("loads the packed exports and installed registry sources on Node and Bun", 
           type: "module",
         }),
       );
+      // Check the bare install before shadcn or the fixture adds any peers.
+      yield* run([
+        "npm",
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        tarball,
+      ]);
+      const installed = yield* fs.readDirectory(
+        path.join(root, "node_modules"),
+      );
+      expect(installed.filter((name) => !name.startsWith("."))).toEqual([
+        "@krak-stack",
+      ]);
+      yield* run([
+        "node",
+        "--input-type=module",
+        "-e",
+        `import { registryVersion } from "@krak-stack/registry";`,
+      ]);
       yield* write(
         "tsconfig.json",
         JSON.stringify({
@@ -94,7 +115,6 @@ test("loads the packed exports and installed registry sources on Node and Bun", 
         "--ignore-scripts",
         "--no-audit",
         "--no-fund",
-        tarball,
         "effect@4.2.1",
         "react",
         "react-dom",
@@ -102,11 +122,11 @@ test("loads the packed exports and installed registry sources on Node and Bun", 
         "@tanstack/highlight",
         "@tanstack/react-router",
         "@tanstack/react-virtual",
+        "class-variance-authority",
+        "lucide@^1.84.0",
         "lucide-react",
         "cn@^0.3.0",
-        "clsx",
         "tailwindcss",
-        "tailwind-merge",
       ]);
       yield* Effect.logInfo(
         `registry tarball: ${(yield* fs.stat(tarball)).size} bytes`,
@@ -198,10 +218,8 @@ Object.assign(globalThis, { DataTable, AssetTable, CopyButton });
         for (const size of sizes) yield* Effect.logInfo(size);
       }
       yield* fs.makeDirectory(path.join(src, "lib"), { recursive: true });
-      yield* write(
-        "src/lib/utils.ts",
-        `import { clsx } from "clsx";\nimport { twMerge } from "tailwind-merge";\nexport const cn = (...values) => twMerge(clsx(values));\n`,
-      );
+      yield* write("src/lib/utils.ts", 'export { cn } from "cn";\n');
+      yield* write("src/lib/cn.ts", 'export { cn } from "./utils";\n');
       const check = (source: string) =>
         Effect.gen(function* () {
           yield* write("check.ts", source);

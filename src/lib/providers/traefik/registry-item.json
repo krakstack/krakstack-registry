@@ -4,7 +4,7 @@
   "type": "registry:lib",
   "meta": {
     "createdAt": "2026-12-15",
-    "updatedAt": "2026-12-15",
+    "updatedAt": "2027-01-01",
     "title": { "en": "Traefik", "fr": "Traefik" },
     "description": {
       "en": "Install Traefik and declare Kubernetes middleware with Alchemy.",
