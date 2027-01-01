@@ -159,7 +159,15 @@ Use Effect durable workflows for operations that must survive interruption, retr
 
 ## Checks
 
-- Match checks to risk; do not run everything by default. Run focused tests for behavior changes and broader suites only when needed.
-- Documentation-only changes need no application tests or type checks. For copy or presentation changes, use formatting, compilation checks, or visual review only when useful.
-- Use the project's configured type checker, linter, and formatter. Scope checks to changed files when supported and avoid unrelated formatting changes.
-- Report checks run and blockers; never imply unrun checks passed.
+Choose checks based on what changed. Run these commands from the project root. Follow `PROJECT_AGENTS.md` and use `bun run lint` or `bun run test` when `package.json` defines project-specific scripts.
+
+| Command           | When to use it                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `bun fmt <file>`  | Format changed files in place. Use `bun fmt --check <file>` to verify formatting without writing.                                    |
+| `bun check`       | Type-check the TypeScript project. Use `bun check <file>` to check one file and its imports.                                         |
+| `bun lint <file>` | Check changed code for lint violations. Review fixes before applying them with `--fix`.                                              |
+| `bun test <file>` | Run a focused test with Bun’s built-in runner. For Vitest projects, use `bun run test <file>` when the script accepts a file filter. |
+
+Start with focused [tests](#testing) for behavior changes. Broaden coverage when shared code or public types change. Documentation alone needs no type checks or application tests. For copy or presentation changes, use formatting, compilation, or visual review as needed.
+
+Report which checks ran, their results, and any blockers.
