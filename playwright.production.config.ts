@@ -28,7 +28,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}/manifest.json`,
     env: {
       PORT: String(port),
-      ASSET_PRELOAD_MAX_SIZE: "10000",
       OTEL_SDK_DISABLED: "true",
     },
     gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },

@@ -1,9 +1,11 @@
-import { BunHttpServer, BunRuntime, BunServices } from "@effect/platform-bun";
-import { Effect } from "effect";
-import { serveSite } from "./server.shared.ts";
+import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
+import { Config, Layer } from "effect";
+import { port, server } from "./server.shared.ts";
 
-BunRuntime.runMain(
-  serveSite((port) => BunHttpServer.make({ port, idleTimeout: 10 })).pipe(
-    Effect.provide(BunServices.layer),
+server.pipe(
+  Layer.provide(
+    BunHttpServer.layerConfig({ port, idleTimeout: Config.succeed(10) }),
   ),
+  Layer.launch,
+  BunRuntime.runMain,
 );

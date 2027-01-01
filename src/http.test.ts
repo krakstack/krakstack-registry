@@ -5,14 +5,65 @@ import { FetchHttpClient, HttpRouter } from "effect/http";
 import { KrakStackSiteApiClient } from "@/api-client";
 import { Docs } from "@/services/docs";
 
-import { appLayer } from "./index";
+import { http } from "./http";
 
-const testAppLayer = appLayer.pipe(
+const testAppLayer = http.pipe(
   Layer.provide(Docs.layer({ contentDir: "public/content" })),
   Layer.provide(Layer.merge(NodeFileSystem.layer, Path.layer)),
 );
 
-describe("site telemetry integration", () => {
+describe("site HTTP integration", () => {
+  it.effect("renders email previews and rejects invalid input", () =>
+    Effect.gen(function* () {
+      const web = HttpRouter.toWebHandler(testAppLayer, {
+        disableLogger: true,
+      });
+      yield* Effect.addFinalizer(() => Effect.promise(web.dispose));
+      const preview = (body: string) =>
+        Effect.promise(() =>
+          web.handler(
+            new Request("http://localhost/api/registry/email-preview", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body,
+            }),
+          ),
+        );
+      for (const body of ["{}", "{"]) {
+        const invalid = yield* preview(body);
+        expect(invalid.status).toBe(400);
+        expect(yield* Effect.promise(() => invalid.text())).toBe("");
+      }
+      const input = {
+        document: {
+          version: 1,
+          subject: "Welcome",
+          preview: "Hello",
+          appearance: {
+            background: "#ffffff",
+            surface: "#ffffff",
+            text: "#18181b",
+            primary: "#4338ca",
+            primaryText: "#ffffff",
+            font: "sans",
+            radius: 12,
+          },
+          elements: [],
+        },
+        variables: [],
+        values: {},
+      };
+      const result = yield* preview(JSON.stringify(input));
+      expect(result.status).toBe(200);
+      expect(yield* Effect.promise(() => result.json())).toMatchObject({
+        subject: "Welcome",
+        html: expect.any(String),
+        text: expect.any(String),
+      });
+      input.document.subject = "{{missing}}";
+      expect((yield* preview(JSON.stringify(input))).status).toBe(400);
+    }).pipe(Effect.scoped),
+  );
   it.effect(
     "serves docs search when the collector is set without an event secret",
     () =>
@@ -68,6 +119,7 @@ describe("site telemetry integration", () => {
       expect(response.status).toBe(200);
       expect(yield* Effect.promise(() => response.json())).toMatchObject({
         info: { title: "KrakStack Site API", version: "1.0.0" },
+        paths: { "/api/registry/email-preview": { post: expect.anything() } },
       });
       for (const path of [
         "/api/health",

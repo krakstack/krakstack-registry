@@ -19,6 +19,7 @@ test("serves SSR, the Docs API, and static assets from the production build", as
   const page = await request.get("/en/docs/markdown");
   expect(page.ok()).toBe(true);
   expect(page.headers()["cache-control"]).toBe("private, no-store");
+  expect(page.headers()["content-encoding"]).toBeUndefined();
   const html = await page.text();
   expect(html).toContain("tabs-and-dependencies");
   expect(html).toContain("data-live-preview");
@@ -65,8 +66,13 @@ test("serves SSR, the Docs API, and static assets from the production build", as
 
   const streamed = await request.get("/r/registry.json");
   expect(streamed.ok()).toBe(true);
-  expect(streamed.headers().etag).toBeUndefined();
+  expect(streamed.headers().etag).toBeTruthy();
   expect((await streamed.body()).byteLength).toBeGreaterThan(10_000);
+  const partial = await request.get("/r/registry.json", {
+    headers: { Range: "bytes=0-15", "Accept-Encoding": "identity" },
+  });
+  expect(partial.status()).toBe(206);
+  expect(await partial.body()).toEqual((await streamed.body()).subarray(0, 16));
 });
 
 test("serves localized brand and home pages and navigates between them", async ({
@@ -207,7 +213,10 @@ test("a saved React preference server-renders a live React example", async ({
   ]);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  const response = await page.goto("/en/docs/async-action-button");
+  // The SSR button is visible before the dynamically imported React island loads.
+  const response = await page.goto("/en/docs/async-action-button", {
+    waitUntil: "networkidle",
+  });
   expect(await response?.text()).toContain("Run example action");
 
   const preview = page.getByRole("tabpanel", { name: "React", exact: true });

@@ -1,13 +1,6 @@
 /// <reference types="effect/ui/html/HtmlServerViteDocument" />
-import { NodeFileSystem } from "@effect/platform-node";
 import { Config, Effect, Layer, Option } from "effect";
-import {
-  HttpEffect,
-  HttpRouter,
-  HttpServer,
-  HttpServerRequest,
-  HttpServerResponse,
-} from "effect/http";
+import { HttpEffect, HttpRouter, HttpServerResponse } from "effect/http";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 import { document } from "virtual:effect/ui/document";
@@ -17,19 +10,14 @@ import {
   selectPreviewPlatform,
 } from "@/components/registry-previews/platform-preview";
 import { preloadSiteDocsPreview } from "@/components/site-docs-view";
-import { appLayer } from "@/lib/api-handler";
-import { assetsReferenceLayer } from "@/lib/assets-reference.server";
-import {
-  EmailRenderInput,
-  EmailRenderResult,
-} from "@/lib/email-document/schema";
+import { docsLayer, http } from "@/http";
+import { llms } from "@/routes/llms";
+import { sitemap } from "@/routes/sitemap";
 import { getRegistryTabPreferences } from "@/lib/registry-tab-preferences";
 import { krakstackTemplateHref } from "@/lib/krakstack-repositories";
 import { localizeHref, localizeUrl, type Locale } from "@/paraglide/runtime";
 import { paraglideMiddleware } from "@/paraglide/server";
 import { docsRequest, SiteRoute } from "@/router";
-import { llms } from "@/routes/llms";
-import { sitemap } from "@/routes/sitemap";
 import { Docs } from "@/services/docs";
 import { DocsDocument } from "@/services/docs/client";
 import { DocsDocumentSchema } from "@/services/docs/schema";
@@ -120,7 +108,7 @@ const renderPage = Effect.fnUntraced(function* (
   });
 });
 
-const Pages = HttpRouter.use(
+const pages = HttpRouter.use(
   Effect.fnUntraced(function* (router) {
     const docs = yield* Docs;
     yield* router.add("GET", "/sitemap.xml", sitemap(docs));
@@ -146,46 +134,7 @@ const Pages = HttpRouter.use(
   }),
 );
 
-const EmailPreview = HttpRouter.add(
-  "POST",
-  "/api/registry/email-preview",
-  Effect.gen(function* () {
-    const input = yield* HttpServerRequest.schemaBodyJson(
-      EmailRenderInput,
-    ).pipe(Effect.option);
-    if (Option.isNone(input)) return HttpServerResponse.empty({ status: 400 });
-
-    const { renderEmailDocument } = yield* Effect.promise(
-      () => import("@/lib/email-document/render"),
-    );
-    return yield* HttpServerResponse.schemaJson(EmailRenderResult)(
-      yield* renderEmailDocument(input.value),
-    );
-  }).pipe(
-    Effect.catchTag("EmailDocumentRenderError", (error) =>
-      error.reason === "render-failed"
-        ? Effect.fail(error)
-        : Effect.succeed(HttpServerResponse.empty({ status: 400 })),
-    ),
-  ),
-);
-
-export default Layer.mergeAll(
-  appLayer,
-  assetsReferenceLayer,
-  Pages,
-  EmailPreview,
-).pipe(
-  Layer.provide(
-    Docs.layer({
-      contentDir: import.meta.env.PROD
-        ? "dist/client/content"
-        : "public/content",
-      cache: import.meta.env.PROD,
-    }).pipe(Layer.provide(NodeFileSystem.layer)),
-  ),
-  Layer.provide(HttpServer.layerServices),
-);
+export default Layer.merge(http, pages).pipe(Layer.provide(docsLayer));
 
 export const prerender = Config.String("TEST_PRERENDER").pipe(
   Config.withDefault("0"),

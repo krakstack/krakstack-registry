@@ -415,11 +415,13 @@ for (const locale of ["en", "fr"]) {
     await expect(
       frame.getByText(french ? "Bonjour Alex," : "Hi Alex,", { exact: true }),
     ).toBeVisible();
-    const body = await frame.locator("body").innerText();
-    expect(body.indexOf("482 916")).toBeLessThan(
-      body.indexOf(french ? "Un petit code" : "A little code"),
+    // The previous preview stays visible while the reordered email renders.
+    const body = frame.locator("body");
+    await expect(body).toContainText(
+      french ? /482 916.*Un petit code/s : /482 916.*A little code/s,
+      { useInnerText: true },
     );
-    expect(body).not.toContain("{{");
+    await expect(body).not.toContainText("{{");
   });
 
   test(`link removal belongs to the link panel in ${locale}`, async ({
