@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "@effect/vitest";
 import { fireEvent, within, waitFor } from "@testing-library/dom";
-import { Effect } from "effect";
-import { BrowserHost } from "effect/ui/html";
+import { Effect, Schema } from "effect";
+import { BrowserHost, Html } from "effect/ui/html";
+import { Extension } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { Bold } from "@/lib/lucide-effect";
 import { afterEach, beforeEach, vi } from "vitest";
 import { richTextFromString } from "@/lib/rich-text/model";
-import { RichTextEditor } from "./html";
+import { RichTextEditor, type EditorConfiguration } from "./html";
 import type { RichTextEditorSharedProps } from "./schema";
 
 beforeEach(() => {
@@ -40,6 +43,72 @@ afterEach(async () => {
 });
 
 describe("Effect UI Tiptap editor", () => {
+  it.live(
+    "composes extensions and runs a native command only on dispatch",
+    () =>
+      Effect.gen(function* () {
+        const host = document.body.appendChild(document.createElement("div"));
+        yield* Effect.addFinalizer(() => Effect.sync(() => host.remove()));
+        const captured: string[] = [];
+        const extra = Extension.create({ name: "capture" });
+        const config: EditorConfiguration = {
+          extensions: (defaults) => [...defaults, extra],
+          toolbar: (defaults) => [
+            ...defaults,
+            {
+              id: "capture",
+              label: "Capture",
+              icon: Bold,
+              command: ({ editor, state, dispatch }) => {
+                if (!editor.extensionManager.extensions.includes(extra))
+                  return false;
+                if (dispatch) captured.push(state.doc.textContent);
+                return true;
+              },
+            },
+          ],
+        };
+        const replacement: EditorConfiguration = {
+          extensions: () => [StarterKit],
+          toolbar: () => ["bold"],
+        };
+        const Example = Html.component({
+          name: "EditorExample",
+          model: Schema.Null,
+          message: Schema.Never,
+        }).make({
+          init: () => null,
+          update: () => null,
+          view: (h) =>
+            h.div.children(
+              ...[config, replacement].map((options, i) =>
+                RichTextEditor(h, {
+                  ...options,
+                  key: String(i),
+                  props: {
+                    label: `Body ${i}`,
+                    value: richTextFromString("Hello"),
+                  },
+                }),
+              ),
+            ),
+        });
+        yield* BrowserHost.mountEffect(Example, {}, host);
+        yield* Effect.promise(async () => {
+          const view = within(host);
+          const button = await view.findByRole("button", { name: "Capture" });
+          await waitFor(() =>
+            expect(button.hasAttribute("disabled")).toBe(false),
+          );
+          expect(captured).toEqual([]);
+          expect(view.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+          expect(view.getAllByRole("button", { name: "Bold" })).toHaveLength(2);
+          fireEvent.click(button);
+          await waitFor(() => expect(captured).toEqual(["Hello"]));
+        });
+      }),
+  );
+
   it.live("uses toolbar choices to format text and insert a variable", () =>
     Effect.gen(function* () {
       const host = document.body.appendChild(document.createElement("div"));

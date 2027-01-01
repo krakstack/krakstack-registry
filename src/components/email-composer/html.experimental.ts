@@ -3,7 +3,10 @@ import { Effect, Schema, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Editor } from "@tiptap/core";
-import { makeRichTextEditor } from "@/components/rich-text-editor/html";
+import {
+  RichTextEditor,
+  type EditorConfiguration,
+} from "@/components/rich-text-editor/html";
 import { inputVariants } from "@/components/effectcn/input";
 import { krakstackLocaleRead } from "@/components/krakstack-provider/html";
 import {
@@ -24,11 +27,10 @@ export type { EmailComposerSharedProps as EmailComposerProps } from "./schema";
 export { EmailComposerPropsSchema } from "./schema";
 export { RichTextEditorEvents as EmailComposerEvents } from "@/components/rich-text-editor";
 
-const Writer = makeRichTextEditor("EmailComposerWriter", (variables) =>
+const extensions: EditorConfiguration["extensions"] = (_, variables) =>
   createEmailComposerExtensions((key) =>
     resolveVariableSample(variables(), key),
-  ),
-);
+  );
 
 const ExportPreview = Mount.makeStream(
   "EmailComposer.exportPreview",
@@ -82,7 +84,8 @@ export const EmailComposer = Html.component({
       .class("min-w-0 space-y-3")
       .attr("data-slot", "email-composer")
       .children(
-        Writer(h, {
+        RichTextEditor(h, {
+          extensions,
           props,
           onEmit: { Changed: ({ value }) => Message.Changed({ value }) },
         }),

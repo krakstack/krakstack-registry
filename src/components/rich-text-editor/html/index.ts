@@ -1,4 +1,4 @@
-import { Mount } from "effect/ui";
+import { Mount, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Menu, Popover, ToggleGroup } from "effect/ui/kit";
 import { Button, buttonVariants } from "@/components/effectcn/button";
@@ -43,6 +43,8 @@ import { cn } from "@/lib/cn";
 import { resolveRichTextEditorClasses, richTextHtmlBody } from "../classes";
 import {
   EditorAction,
+  type CustomEditorAction,
+  type RichTextEditorEvents,
   RichTextEditorMessage as Message,
   RichTextEditorSurface,
   type RichTextEditorExtensions,
@@ -55,6 +57,7 @@ import {
   richTextMarkToggled,
   richTextToolbar,
 } from "../index";
+import type { RichTextEditorSharedProps } from "../schema";
 
 export type {
   RichTextEditorSharedProps as RichTextEditorProps,
@@ -91,20 +94,39 @@ type ToolbarButtonOptions = {
   divided?: boolean;
 };
 
-export const makeRichTextEditor = (
-  name: string,
+export type ToolbarAction = CustomEditorAction & {
+  label: string;
+  icon: typeof Bold;
+};
+const defaultToolbar = [
+  "history",
+  "marks",
+  "variable",
+  "link",
+  "blocks",
+  "listDepth",
+] as const;
+export type ToolbarItem =
+  (typeof defaultToolbar)[number] | keyof typeof icons | ToolbarAction;
+export type EditorConfiguration = {
+  extensions?: RichTextEditorExtensions;
+  toolbar?: (defaults: readonly ToolbarItem[]) => readonly ToolbarItem[];
+};
+
+const buildEditor = (
   extensions?: RichTextEditorExtensions,
+  items: readonly ToolbarItem[] = defaultToolbar,
 ) => {
+  const actions = items.filter((item) => typeof item !== "string");
   const Attach = Mount.makeStream(
-    `${name}.editor`,
+    "RichTextEditor.editor",
     { args: RichTextEditorSurface.fields },
     (node: HTMLDivElement, initial, changes) =>
-      mountRichTextEditor(node, initial, changes, extensions),
+      mountRichTextEditor(node, initial, changes, extensions, actions),
   );
 
   return Html.component({
     ...richTextEditorOptions,
-    name,
     reads: { localeConfig: krakstackLocaleRead },
   }).make({
     ...richTextEditorBehaviours,
@@ -307,83 +329,121 @@ export const makeRichTextEditor = (
         props.compact && !disabled && !model.menuDismissed
           ? model.menuAnchor?.rect
           : undefined;
-      const toolbar = h.div
-        .attrs({ role: "group", "aria-label": copy.toolbar })
-        .class(
-          cn(
-            richTextEditorClasses.toolbar,
-            props.compact && "border-b-0 bg-transparent p-1",
-          ),
-        )
-        .children(
-          h.div.class(richTextEditorClasses.toolbarGroup).children(
-            iconButton("undo", richTextFormat("undo"), {
-              blocked: !status.undo,
+      const toolbarItem = (item: ToolbarItem) => {
+        if (typeof item !== "string") {
+          return Button(h, {
+            element: h.button.on("mousedown", () => undefined, {
+              preventDefault: "always",
             }),
-            iconButton("redo", richTextFormat("redo"), {
-              blocked: !status.redo,
+            variant: "ghost",
+            size: "icon-sm",
+            props: {
+              type: "button",
+              disabled: disabled || !!status.disabledActions?.includes(item.id),
+            },
+            onPress: Message.Action({
+              action: EditorAction.Custom({ id: item.id }),
             }),
-          ),
-          (tools.marks.length > 0 || tools.link || hasVariables) &&
-            h.div.class(richTextEditorClasses.toolbarGroup).children(
+          })
+            .key(item.id)
+            .attrs({ "aria-label": item.label, title: item.label })
+            .children(item.icon(h, { size: 16 }));
+        }
+        switch (item) {
+          case "variable":
+            return variableMenu;
+          case "link":
+            return linkEditor;
+          case "history":
+            return h.div.class(richTextEditorClasses.toolbarGroup).children(
+              iconButton("undo", richTextFormat("undo"), {
+                blocked: !status.undo,
+              }),
+              iconButton("redo", richTextFormat("redo"), {
+                blocked: !status.redo,
+              }),
+            );
+          case "marks":
+            return (
               tools.marks.length > 0 &&
-                ToggleGroup(h, {
-                  props: {
-                    multiple: true,
-                    disabled,
-                    value: status.marks,
-                    items: tools.marks.map((value) => ({ value })),
-                  },
-                  onEmit: ({ value }) => richTextMarkToggled(status, value),
-                  view: (parts) =>
-                    ToggleGroupRoot(h, parts, {
-                      size: "sm",
-                      class: "contents",
-                    }).children(
-                      ...tools.marks.map((mark, index) =>
-                        ToggleGroupItem(h, parts, {
-                          value: mark,
-                          class: cn(
-                            "group-data-[size=sm]/toggle-group:px-0",
-                            index === 0 && richTextEditorClasses.toolbarDivider,
-                          ),
+              ToggleGroup(h, {
+                props: {
+                  multiple: true,
+                  disabled,
+                  value: status.marks,
+                  items: tools.marks.map((value) => ({ value })),
+                },
+                onEmit: ({ value }) => richTextMarkToggled(status, value),
+                view: (parts) =>
+                  ToggleGroupRoot(h, parts, {
+                    size: "sm",
+                    class: "contents",
+                  }).children(
+                    ...tools.marks.map((mark, index) =>
+                      ToggleGroupItem(h, parts, {
+                        value: mark,
+                        class: cn(
+                          "group-data-[size=sm]/toggle-group:px-0",
+                          index === 0 && richTextEditorClasses.toolbarDivider,
+                        ),
+                      })
+                        .attrs({
+                          title: copy[mark],
+                          "aria-label": copy[mark],
                         })
-                          .attrs({
-                            title: copy[mark],
-                            "aria-label": copy[mark],
-                          })
-                          .on("pointerdown", () => undefined, {
-                            preventDefault: "always",
-                          })
-                          .children(icons[mark](h, { size: 16 })),
-                      ),
+                        .on("pointerdown", () => undefined, {
+                          preventDefault: "always",
+                        })
+                        .children(icons[mark](h, { size: 16 })),
                     ),
-                }),
-              variableMenu,
-              linkEditor,
+                  ),
+              })
+            );
+          case "blocks":
+            return tools.blocks.map((kind, index) =>
+              iconButton(kind, richTextFormat(kind), {
+                pressed:
+                  kind === "divider" ? undefined : status.blocks.includes(kind),
+                divided: index === 0,
+              }),
+            );
+          case "listDepth":
+            return tools.listDepth.map((kind, index) =>
+              iconButton(kind, richTextFormat(kind), {
+                blocked: !status[kind],
+                divided: index === 0,
+              }),
+            );
+          case "undo":
+          case "redo":
+          case "indentList":
+          case "outdentList":
+            return iconButton(item, richTextFormat(item), {
+              blocked: !status[item],
+            });
+          default:
+            return (
+              status.available.includes(item) &&
+              iconButton(item, richTextFormat(item), {
+                pressed:
+                  item === "divider"
+                    ? undefined
+                    : [...status.marks, ...status.blocks].includes(item),
+              })
+            );
+        }
+      };
+      const toolbar =
+        items.length > 0 &&
+        h.div
+          .attrs({ role: "group", "aria-label": copy.toolbar })
+          .class(
+            cn(
+              richTextEditorClasses.toolbar,
+              props.compact && "border-b-0 bg-transparent p-1",
             ),
-          tools.blocks.length > 0 &&
-            h.div.class(richTextEditorClasses.toolbarGroup).children(
-              ...tools.blocks.map((kind, index) =>
-                iconButton(kind, richTextFormat(kind), {
-                  pressed:
-                    kind === "divider"
-                      ? undefined
-                      : status.blocks.includes(kind),
-                  divided: index === 0,
-                }),
-              ),
-            ),
-          tools.listDepth.length > 0 &&
-            h.div.class(richTextEditorClasses.toolbarGroup).children(
-              ...tools.listDepth.map((kind, index) =>
-                iconButton(kind, richTextFormat(kind), {
-                  blocked: !status[kind],
-                  divided: index === 0,
-                }),
-              ),
-            ),
-        );
+          )
+          .children(...items.map(toolbarItem));
       return h.div
         .class(
           inputVariants({
@@ -403,7 +463,8 @@ export const makeRichTextEditor = (
         })
         .children(
           !props.compact && toolbar,
-          anchor &&
+          toolbar &&
+            anchor &&
             Popover(h, {
               props: {
                 open: true,
@@ -462,4 +523,41 @@ export const makeRichTextEditor = (
   });
 };
 
-export const RichTextEditor = makeRichTextEditor("RichTextEditor");
+const base = buildEditor();
+const keepExtensions: RichTextEditorExtensions = (defaults) => defaults;
+const keepToolbar = (defaults: readonly ToolbarItem[]) => defaults;
+const editors = new WeakMap<
+  NonNullable<EditorConfiguration["extensions"]>,
+  WeakMap<NonNullable<EditorConfiguration["toolbar"]>, typeof base>
+>();
+
+// Component identity owns the live Tiptap instance. Reuse it across parent renders.
+const configured = ({
+  extensions = keepExtensions,
+  toolbar = keepToolbar,
+}: EditorConfiguration) => {
+  if (extensions === keepExtensions && toolbar === keepToolbar) return base;
+  let variants = editors.get(extensions);
+  if (!variants) {
+    variants = new WeakMap();
+    editors.set(extensions, variants);
+  }
+  const cached = variants.get(toolbar);
+  if (cached) return cached;
+  const editor = buildEditor(extensions, toolbar(defaultToolbar));
+  variants.set(toolbar, editor);
+  return editor;
+};
+
+export const RichTextEditor = Object.assign(
+  <Msg>(
+    h: View.HelperBase<Msg, unknown>,
+    options: EditorConfiguration &
+      View.Child.Options<
+        RichTextEditorSharedProps,
+        typeof RichTextEditorEvents.Type,
+        NoInfer<Msg>
+      >,
+  ) => configured(options)(h, options),
+  base,
+);

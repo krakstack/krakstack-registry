@@ -6,6 +6,7 @@ import {
   Extension,
   getMarkRange,
   posToDOMRect,
+  type Command,
   type EditorOptions,
   type Extensions,
 } from "@tiptap/core";
@@ -156,6 +157,7 @@ const blockNodes = {
 } satisfies Record<BlockFormat, string>;
 
 export const EditorAction = UiSchema.TaggedEnum({
+  Custom: { id: Schema.String },
   Format: {
     kind: Schema.Literals([
       ...richTextMarks,
@@ -171,6 +173,7 @@ export const EditorAction = UiSchema.TaggedEnum({
 }).annotate({ identifier: "RichTextEditorAction" });
 
 export const EditorStatus = Schema.Struct({
+  disabledActions: Schema.optional(Schema.Array(Schema.String)),
   ready: Schema.Boolean,
   undo: Schema.Boolean,
   redo: Schema.Boolean,
@@ -413,8 +416,14 @@ export const RichTextEditorSurface = Schema.Struct({
 type Surface = typeof RichTextEditorSurface.Type;
 type Send = (message: Message) => void;
 export type RichTextEditorExtensions = (
+  defaults: Extensions,
   variables: () => readonly RichTextVariable[],
 ) => Extensions;
+
+export type CustomEditorAction = {
+  id: string;
+  command: Command;
+};
 
 const replacementMeta = "krakstackExternalReplacement";
 const emptyVariables: readonly RichTextVariable[] = [];
@@ -452,7 +461,11 @@ const refreshMentionLabels = (
 const listItemType = (editor: Editor) =>
   editor.isActive("taskItem") ? "taskItem" : "listItem";
 
-export const sendRichTextEditorStatus = (editor: Editor, send: Send) => {
+export const sendRichTextEditorStatus = (
+  editor: Editor,
+  send: Send,
+  actions: readonly CustomEditorAction[] = [],
+) => {
   const can = editor.can();
   const listItem = listItemType(editor);
   const hasListItem = editor.schema.nodes[listItem] !== undefined;
@@ -478,6 +491,9 @@ export const sendRichTextEditorStatus = (editor: Editor, send: Send) => {
     RichTextEditorMessage.Status({
       status: {
         ready: true,
+        disabledActions: actions
+          .filter((item) => !can.command(item.command))
+          .map((item) => item.id),
         undo: can.undo?.() ?? false,
         redo: can.redo?.() ?? false,
         marks: richTextMarks.filter((mark) => editor.isActive(mark)),
@@ -500,7 +516,7 @@ export const sendRichTextEditorStatus = (editor: Editor, send: Send) => {
 
 const runEditorAction = (
   editor: Editor,
-  action: Action,
+  action: Exclude<Action, { _tag: "Custom" }>,
   variables: readonly RichTextVariable[],
 ) => {
   if (!editor.isEditable) return;
@@ -766,6 +782,7 @@ export const richTextEngineOptions = (
   readSurface: () => Surface,
   send: Send,
   extensions?: RichTextEditorExtensions,
+  actions: readonly CustomEditorAction[] = [],
 ): Pick<
   EditorOptions,
   | "content"
@@ -776,18 +793,19 @@ export const richTextEngineOptions = (
   | "onTransaction"
 > => {
   const variables = () => variablesFor(readSurface().props);
+  const defaults = [
+    ...richTextExtensions({
+      variables,
+      taskLabel: () => readSurface().taskLabel,
+    }),
+    richTextMarkdownClipboard,
+  ];
   return {
     content: decodeDocument(initial.props.value),
     editable: !initial.props.disabled,
     editorProps: { attributes: editorAttributes(initial) },
     extensions: [
-      ...(extensions?.(variables) ?? [
-        ...richTextExtensions({
-          variables,
-          taskLabel: () => readSurface().taskLabel,
-        }),
-        richTextMarkdownClipboard,
-      ]),
+      ...(extensions?.(defaults, variables) ?? defaults),
       richTextFormattingExtension(readSurface, send),
       richTextValidation({
         maxLength: () => readSurface().props.maxLength,
@@ -800,7 +818,7 @@ export const richTextEngineOptions = (
     onTransaction: ({ editor, transaction }) => {
       if (transaction.getMeta(replacementMeta) === true)
         send(RichTextEditorMessage.Replaced());
-      sendRichTextEditorStatus(editor, send);
+      sendRichTextEditorStatus(editor, send, actions);
     },
   };
 };
@@ -809,6 +827,7 @@ export const syncRichTextEditor = (
   editor: Editor,
   previous: Surface | undefined,
   next: Surface,
+  actions: readonly CustomEditorAction[] = [],
 ) => {
   if (previous?.props.value !== next.props.value)
     replaceRichText(editor, next.props.value);
@@ -831,8 +850,14 @@ export const syncRichTextEditor = (
     previous &&
     next.request &&
     next.request.serial !== previous.request?.serial
-  )
-    runEditorAction(editor, next.request.action, variablesFor(next.props));
+  ) {
+    const { action } = next.request;
+    if (action._tag === "Custom") {
+      const item = actions.find((item) => item.id === action.id);
+      if (item && editor.isEditable && editor.can().command(item.command))
+        editor.commands.command(item.command);
+    } else runEditorAction(editor, action, variablesFor(next.props));
+  }
 };
 
 export const mountRichTextEditor = (
@@ -840,6 +865,7 @@ export const mountRichTextEditor = (
   initial: Surface,
   changes: Stream.Stream<Surface>,
   extensions?: RichTextEditorExtensions,
+  actions: readonly CustomEditorAction[] = [],
 ) =>
   Stream.callback<Message>((queue) =>
     Effect.gen(function* () {
@@ -857,17 +883,18 @@ export const mountRichTextEditor = (
                 () => current,
                 send,
                 extensions,
+                actions,
               ),
             }),
         ),
         (editor) => Effect.sync(() => editor.destroy()),
       );
-      sendRichTextEditorStatus(editor, send);
+      sendRichTextEditorStatus(editor, send, actions);
       yield* Stream.runForEach(changes, (next) =>
         Effect.sync(() => {
           const previous = current;
           current = next;
-          syncRichTextEditor(editor, previous, next);
+          syncRichTextEditor(editor, previous, next, actions);
         }),
       );
     }),

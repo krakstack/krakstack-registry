@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.53
+
+### Patch Changes
+
+- Replace makeRichTextEditor with extensions and toolbar callbacks on the Effect UI HTML RichTextEditor. Custom buttons accept native Tiptap commands.
+
 ## 0.11.52
 
 ### Patch Changes
