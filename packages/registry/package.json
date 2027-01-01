@@ -1,6 +1,6 @@
 {
   "name": "@krak-stack/registry",
-  "version": "0.11.54",
+  "version": "0.11.55",
   "description": "Tree-shakable KrakStack components and Effect services.",
   "license": "MIT",
   "repository": {
@@ -523,12 +523,6 @@
     "prepack": "bun run check:release"
   },
   "dependencies": {
-    "@tiptap/core": "^3.35.1",
-    "@tiptap/extension-list": "^3.35.1",
-    "@tiptap/extension-mention": "^3.35.1",
-    "@tiptap/markdown": "3.35.1",
-    "@tiptap/pm": "^3.35.1",
-    "@tiptap/starter-kit": "^3.35.1",
     "bowser": "^2.14.1",
     "lucide": "1.84.0",
     "tailwind-merge": "^3.7.3",
@@ -556,7 +550,13 @@
     "@tanstack/react-form": "^1.33.0",
     "@tanstack/react-router": "^1.170.15",
     "@tanstack/react-virtual": "^3.14.5",
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/extension-list": "^3.35.1",
+    "@tiptap/extension-mention": "^3.35.1",
+    "@tiptap/markdown": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
     "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "@tiptap/static-renderer": "^3.35.1",
     "@xberg-io/xberg": "1.0.14",
     "alchemy": "2.0.0-beta.84 || 2.0.0-beta.88",
@@ -597,6 +597,24 @@
       "optional": true
     },
     "@react-email/editor": {
+      "optional": true
+    },
+    "@tiptap/core": {
+      "optional": true
+    },
+    "@tiptap/extension-list": {
+      "optional": true
+    },
+    "@tiptap/extension-mention": {
+      "optional": true
+    },
+    "@tiptap/markdown": {
+      "optional": true
+    },
+    "@tiptap/pm": {
+      "optional": true
+    },
+    "@tiptap/starter-kit": {
       "optional": true
     },
     "@tiptap/react": {

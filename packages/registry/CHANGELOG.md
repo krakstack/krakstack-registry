@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.55
+
+### Patch Changes
+
+- Make Tiptap optional for consumers that don't use rich text. Rich text consumers must install `@tiptap/core`, `@tiptap/extension-list`, `@tiptap/extension-mention`, `@tiptap/markdown`, `@tiptap/pm` and `@tiptap/starter-kit` directly.
+
 ## 0.11.54
 
 ### Patch Changes

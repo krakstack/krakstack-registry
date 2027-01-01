@@ -102,6 +102,14 @@ En français : importez `@krak-stack/registry/tailwind-html.css` pour Effect UI
 HTML ou `@krak-stack/registry/tailwind-react.css` pour React. Utilisez
 `tailwind.css` si votre application utilise les deux moteurs de rendu.
 
+For Rich Text Editor in either renderer, install matching versions of
+`@tiptap/core`, `@tiptap/extension-list`, `@tiptap/extension-mention`,
+`@tiptap/markdown`, `@tiptap/pm` and `@tiptap/starter-kit`.
+
+Pour l’éditeur de texte enrichi, quel que soit le moteur de rendu, installez
+des versions identiques de `@tiptap/core`, `@tiptap/extension-list`,
+`@tiptap/extension-mention`, `@tiptap/markdown`, `@tiptap/pm` et `@tiptap/starter-kit`.
+
 Effect UI HTML consumers do not need React or React DOM. React consumers
 install the React peers required by their components, including
 `react-day-picker` for Date Input, `@tiptap/react` and
