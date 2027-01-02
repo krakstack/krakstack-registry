@@ -15,7 +15,7 @@
     "@krak-stack/file-input-html",
     "@krak-stack/krakstack-provider-html"
   ],
-  "dependencies": ["effect@^4.2.0"],
+  "dependencies": ["effect@^4.2.1"],
   "files": [
     {
       "path": "src/services/assets/client/url.ts",

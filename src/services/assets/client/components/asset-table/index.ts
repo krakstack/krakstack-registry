@@ -13,8 +13,15 @@ import {
   type AssetTableItem,
   type AssetTableSharedProps,
 } from "./schema";
-import { AssetLibraryActions, assetLibraryQuery } from "../../library";
-import { AssetNameSchema, AssetPackagePaths } from "../../../schema";
+import {
+  RenameAsset,
+  DeleteAssets,
+  PackageContents,
+  assetLibraryQuery,
+  AssetLibraryAccessSchema,
+} from "../../library";
+import { HttpApiError } from "effect/http-api";
+import { AssetNameSchema } from "../../../schema";
 
 const Manage = UiSchema.TaggedEnum({
   Replace: { id: Schema.NullOr(Schema.String) },
@@ -29,56 +36,11 @@ const Manage = UiSchema.TaggedEnum({
   DeleteSelected: { assetIds: Schema.Array(Schema.String) },
 });
 
-export class RenameAssetRow extends Command.Service<RenameAssetRow>()(
-  "asset-table/RenameAsset",
-  {
-    args: { id: Schema.String, name: Schema.String },
-    success: Manage,
-  },
-) {
-  static readonly layer = this.toLayer(
-    Effect.map(
-      AssetLibraryActions,
-      (transport) =>
-        ({ id, name }) =>
-          transport.rename(id, name).pipe(
-            Effect.match({
-              onSuccess: () => Manage.NameSaved({ failed: false }),
-              onFailure: () => Manage.NameSaved({ failed: true }),
-            }),
-          ),
-    ),
-  );
-}
-
-export class RemoveAssetRows extends Command.Service<RemoveAssetRows>()(
-  "asset-table/DeleteAssets",
-  {
-    args: { ids: Schema.Array(Schema.String) },
-    success: Manage,
-  },
-) {
-  static readonly layer = this.toLayer(
-    Effect.map(
-      AssetLibraryActions,
-      (transport) =>
-        ({ ids }) =>
-          transport.remove(ids).pipe(
-            Effect.match({
-              onSuccess: (result) =>
-                Manage.Deleted({ failed: result.failures.length > 0 }),
-              onFailure: () => Manage.Deleted({ failed: true }),
-            }),
-          ),
-    ),
-  );
-}
-export const assetTableManagementLayer = Layer.merge(
-  RemoveAssetRows.layer,
-  RenameAssetRow.layer,
-);
 export const assetTableManagementOptions = {
   name: "AssetTableManagement",
+  props: Schema.Struct({
+    access: Schema.optionalKey(AssetLibraryAccessSchema),
+  }),
   model: Schema.Struct({
     replaceId: Schema.NullOr(Schema.String),
     edit: Schema.NullOr(
@@ -120,17 +82,6 @@ export const assetTableLibraryBehaviours = {
 
 const management = Component.define(assetTableManagementOptions);
 type ManagementModel = typeof assetTableManagementOptions.model.Type;
-// Keep the pending name local to the connected table. Failed saves restore
-// the server rows and reopen the original draft for retry.
-export const pendingAssetRows = <T extends AssetTableItem>(
-  rows: readonly T[],
-  edit: ManagementModel["edit"],
-) =>
-  edit?.status === "saving"
-    ? rows.map((row) =>
-        row.id === edit.id ? { ...row, name: edit.name.trim() } : row,
-      )
-    : rows;
 type ManagementMessage = typeof Manage.Type;
 type ManagementEvent = typeof assetTableManagementOptions.events.Type;
 const managementUpdate: (
@@ -138,7 +89,7 @@ const managementUpdate: (
     ManagementModel,
     ManagementMessage,
     ManagementEvent,
-    {}
+    typeof assetTableManagementOptions.props.Type
   >,
   message: ManagementMessage,
 ) =>
@@ -147,7 +98,7 @@ const managementUpdate: (
       ManagementModel,
       ManagementMessage,
       ManagementEvent,
-      RemoveAssetRows | RenameAssetRow
+      DeleteAssets | RenameAsset
     > = management.update({
   Replace: ($, { id }) => $.evolve({ replaceId: id }),
   Edit: ($, { id, name }) =>
@@ -164,14 +115,23 @@ const managementUpdate: (
     $.model.edit?.status === "saving" ? $.model : $.evolve({ edit: null }),
   SaveName: ($) => {
     const edit = $.model.edit;
-    if (!edit || edit.status === "saving") return $.model;
+    if (!$.props.access || !edit || edit.status === "saving") return $.model;
     if (edit.name === edit.original) return $.evolve({ edit: null });
     const result = Schema.decodeResult(AssetNameSchema)(edit.name);
     if (result._tag === "Failure")
       return $.evolve({ edit: { ...edit, status: "invalid" } });
     if (result.success === edit.original) return $.evolve({ edit: null });
     return $.evolve({ edit: { ...edit, status: "saving" } }).run(
-      RenameAssetRow.make({ id: edit.id, name: result.success }),
+      RenameAsset.make({
+        scopeKey: $.props.access.scopeKey,
+        assetId: edit.id,
+        payload: { name: result.success },
+      }).pipe(
+        Command.match({
+          onSuccess: () => Manage.NameSaved({ failed: false }),
+          onFailure: () => Manage.NameSaved({ failed: true }),
+        }),
+      ),
     );
   },
   NameSaved: ($, { failed }) => {
@@ -181,10 +141,19 @@ const managementUpdate: (
       : $.model;
   },
   Delete: ($, { ids }) =>
-    $.model.deleting
+    !$.props.access || !ids.length || $.model.deleting
       ? $.model
       : $.evolve({ deleting: true, failed: false }).run(
-          RemoveAssetRows.make({ ids }),
+          DeleteAssets.make({
+            scopeKey: $.props.access.scopeKey,
+            payload: { ids },
+          }).pipe(
+            Command.match({
+              onSuccess: ({ failures }) =>
+                Manage.Deleted({ failed: failures.length > 0 }),
+              onFailure: () => Manage.Deleted({ failed: true }),
+            }),
+          ),
         ),
   Deleted: ($, { failed }) => $.evolve({ deleting: false, failed }),
   ActionRequested: ($, event) => $.emit(event),
@@ -372,31 +341,9 @@ const downloadAsset = Command.make(
     }).pipe(Effect.as(Component.noop)),
 );
 
-class PackageContents extends Query.Service<PackageContents>()(
-  "@krak-stack/assets/PackageContents",
-  {
-    args: {
-      scopeKey: Schema.String,
-      assetId: Schema.String,
-      version: Schema.Int,
-      attempt: Schema.Int,
-    },
-    success: AssetPackagePaths,
-    error: Schema.Literal("unavailable"),
-    staleTime: 0,
-    idleTimeToLive: 0,
-  },
-) {}
-export const packageLayer = PackageContents.toLayer(
-  Effect.gen(function* () {
-    const library = yield* AssetLibraryActions;
-    return ({ assetId }) =>
-      library.packageContents?.(assetId) ?? Effect.fail("unavailable" as const);
-  }),
-);
 export const staticPackageLayer = Layer.merge(
   Query.layer(),
-  PackageContents.toLayer(() => Effect.fail("unavailable")),
+  PackageContents.toLayer(() => Effect.fail(new HttpApiError.Forbidden())),
 );
 
 export const assetTableOptions = {

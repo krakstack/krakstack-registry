@@ -1,7 +1,7 @@
 import { Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { AssetInput } from "../../asset-input/html";
-import type { AssetLibraryAccess } from "../../../library";
+import { visibleAssetPage, type AssetLibraryAccess } from "../../../library";
 import { hasAssetPermission } from "../../../../schema";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -40,14 +40,11 @@ import {
   AssetTableManagementMessage as Manage,
   assetTableManagementOptions,
   assetTableManagementBehaviours,
-  pendingAssetRows,
   assetTableLibraryOptions,
-  assetTableManagementLayer,
   assetCopyUrl,
   assetNameReference,
   assetTypeLabel,
   packageEntries,
-  packageLayer,
   staticPackageLayer,
   assetTableBuiltinActions,
   assetTableBehaviours,
@@ -81,183 +78,183 @@ const ConnectedAssetTable = Html.component({
   props,
   reads: { localeConfig: krakstackLocaleRead },
   queries: assetTableLibraryOptions.queries,
-})
-  .make({
-    ...assetTableManagementBehaviours,
-    view: (h, model) => {
-      const result = h.queries.library;
-      const { access, actions = [] } = h.props;
-      const can = (permission: AssetLibraryAccess["permissions"][number]) =>
-        hasAssetPermission(access?.permissions, permission);
-      const locale = h.props.locale ?? h.reads.localeConfig?.locale ?? "en";
-      const labels = assetTableMessages(locale, h.props.messages);
-      const assets =
-        can("list") && AsyncResult.isSuccess(result) ? result.value.items : [];
-      const canRename = can("rename");
-      const canReplace = can("replace");
-      const replacement = canReplace
-        ? assets.find(({ id }) => id === model.replaceId)
-        : undefined;
-      const canDelete = can("delete") && !model.deleting;
-      const edit = canRename ? model.edit : null;
-      const saving = edit?.status === "saving";
-      const table = LibraryTableView(h, {
-        props: {
-          ...h.props,
-          assets: pendingAssetRows(assets, edit),
-          actions: [
-            ...actions,
-            ...(canRename ? (["edit"] as const) : []),
-            ...(canReplace ? (["replace"] as const) : []),
-            ...(canDelete ? ["delete" as const] : []),
-          ],
-          bulkDelete: h.props.bulkDelete ?? can("delete"),
-          status: {
-            ...(can("list") && AsyncResult.isInitial(result)
-              ? { loading: true }
-              : {}),
-            ...(can("list") && AsyncResult.isFailure(result)
-              ? { error: labels.loadFailed }
-              : {}),
-            ...h.props.status,
-          },
+}).make({
+  ...assetTableManagementBehaviours,
+  view: (h, model) => {
+    const result = h.queries.library;
+    const { access, actions = [] } = h.props;
+    const can = (permission: AssetLibraryAccess["permissions"][number]) =>
+      hasAssetPermission(access?.permissions, permission);
+    const locale = h.props.locale ?? h.reads.localeConfig?.locale ?? "en";
+    const labels = assetTableMessages(locale, h.props.messages);
+    const assets =
+      can("list") && AsyncResult.isSuccess(result)
+        ? visibleAssetPage(result.value, can("read")).items
+        : [];
+    const canRename = can("rename");
+    const canReplace = can("replace");
+    const replacement = canReplace
+      ? assets.find(({ id }) => id === model.replaceId)
+      : undefined;
+    const canDelete = can("delete") && !model.deleting;
+    const edit = canRename ? model.edit : null;
+    const saving = edit?.status === "saving";
+    const table = AssetTableView(h, {
+      props: {
+        ...h.props,
+        assets,
+        actions: [
+          ...actions,
+          ...(canRename ? (["edit"] as const) : []),
+          ...(canReplace ? (["replace"] as const) : []),
+          ...(canDelete ? ["delete" as const] : []),
+        ],
+        bulkDelete: h.props.bulkDelete ?? can("delete"),
+        status: {
+          ...(can("list") && AsyncResult.isInitial(result)
+            ? { loading: true }
+            : {}),
+          ...(can("list") && AsyncResult.isFailure(result)
+            ? { error: labels.loadFailed }
+            : {}),
+          ...h.props.status,
         },
-        onEmit: (event) => {
-          if (event._tag === "DeleteSelected")
-            return h.props.bulkDelete === undefined
-              ? canDelete
-                ? Manage.Delete({ ids: event.assetIds })
-                : undefined
-              : event;
-          if (actions.includes(event.action)) return event;
-          if (event.action === "edit" && canRename) {
-            const asset = assets.find(({ id }) => id === event.assetId);
-            return asset && Manage.Edit({ id: asset.id, name: asset.name });
-          }
-          if (event.action === "replace" && canReplace)
-            return Manage.Replace({ id: event.assetId });
-          if (event.action === "delete" && canDelete)
-            return Manage.Delete({ ids: [event.assetId] });
-          return event;
-        },
-      });
-      return h.div.class("grid gap-4").children(
-        replacement &&
-          h.div.children(
-            AssetInput(h, {
-              key: replacement.id,
-              props: {
-                label: `${labels.replace}: ${replacement.name}`,
-                access,
-                locale,
-                replaceId: replacement.id,
-              },
-              onEmit: (event) =>
-                event._tag === "Published"
-                  ? Manage.Replace({ id: null })
-                  : undefined,
-            }),
-            h.button
-              .attr("type", "button")
-              .on("click", Manage.Replace({ id: null }))
-              .children(labels.close),
-          ),
-        model.failed &&
-          h.p
-            .attr("role", "alert")
-            .class("text-destructive text-sm")
-            .children(labels.deleteFailed),
-        edit &&
-          Dialog(h, {
-            props: { open: !saving },
+      },
+      onEmit: (event) => {
+        if (event._tag === "DeleteSelected")
+          return h.props.bulkDelete === undefined
+            ? canDelete
+              ? Manage.Delete({ ids: event.assetIds })
+              : undefined
+            : event;
+        if (actions.includes(event.action)) return event;
+        if (event.action === "edit" && canRename) {
+          const asset = assets.find(({ id }) => id === event.assetId);
+          return asset && Manage.Edit({ id: asset.id, name: asset.name });
+        }
+        if (event.action === "replace" && canReplace)
+          return Manage.Replace({ id: event.assetId });
+        if (event.action === "delete" && canDelete)
+          return Manage.Delete({ ids: [event.assetId] });
+        return event;
+      },
+    });
+    return h.div.class("grid gap-4").children(
+      replacement &&
+        h.div.children(
+          AssetInput(h, {
+            key: replacement.id,
+            props: {
+              label: `${labels.replace}: ${replacement.name}`,
+              access,
+              locale,
+              replaceId: replacement.id,
+            },
             onEmit: (event) =>
-              event._tag === "RequestedClose" ? Manage.CloseEdit() : undefined,
-            view: (dialog) =>
-              h.div.children(
-                dialog.portal(h.div.class("relative z-50"))?.children(
-                  DialogBackdrop(h, dialog),
-                  DialogViewport(h, dialog).children(
-                    DialogPopup(h, dialog).children(
-                      DialogHeader(h).children(
-                        DialogTitle(h, dialog).children(labels.edit),
-                        DialogDescription(h, dialog).children(
-                          labels.renameDescription,
-                        ),
+              event._tag === "Published"
+                ? Manage.Replace({ id: null })
+                : undefined,
+          }),
+          h.button
+            .attr("type", "button")
+            .on("click", Manage.Replace({ id: null }))
+            .children(labels.close),
+        ),
+      model.failed &&
+        h.p
+          .attr("role", "alert")
+          .class("text-destructive text-sm")
+          .children(labels.deleteFailed),
+      edit &&
+        Dialog(h, {
+          props: { open: !saving },
+          onEmit: (event) =>
+            event._tag === "RequestedClose" ? Manage.CloseEdit() : undefined,
+          view: (dialog) =>
+            h.div.children(
+              dialog.portal(h.div.class("relative z-50"))?.children(
+                DialogBackdrop(h, dialog),
+                DialogViewport(h, dialog).children(
+                  DialogPopup(h, dialog).children(
+                    DialogHeader(h).children(
+                      DialogTitle(h, dialog).children(labels.edit),
+                      DialogDescription(h, dialog).children(
+                        labels.renameDescription,
                       ),
-                      h.form
-                        .class("grid gap-4")
-                        .attr("aria-busy", saving ? "true" : "false")
-                        .on("submit", () => Manage.SaveName())
-                        .children(
-                          h.input
-                            .class(inputVariants())
-                            .attrs({
-                              "aria-label": labels.name,
-                              "aria-invalid":
-                                edit.status === "invalid" ? "true" : undefined,
-                              disabled: saving ? "" : undefined,
-                            })
-                            .value(edit.name)
-                            .on("input", ({ value }) =>
-                              Manage.ChangeName({ name: value }),
+                    ),
+                    h.form
+                      .class("grid gap-4")
+                      .attr("aria-busy", saving ? "true" : "false")
+                      .on("submit", () => Manage.SaveName())
+                      .children(
+                        h.input
+                          .class(inputVariants())
+                          .attrs({
+                            "aria-label": labels.name,
+                            "aria-invalid":
+                              edit.status === "invalid" ? "true" : undefined,
+                            disabled: saving ? "" : undefined,
+                          })
+                          .value(edit.name)
+                          .on("input", ({ value }) =>
+                            Manage.ChangeName({ name: value }),
+                          ),
+                        (edit.status === "invalid" ||
+                          edit.status === "failed") &&
+                          h.p
+                            .attr("role", "alert")
+                            .class("text-destructive text-sm")
+                            .children(
+                              edit.status === "invalid"
+                                ? labels.renameInvalid
+                                : labels.renameFailed,
                             ),
-                          (edit.status === "invalid" ||
-                            edit.status === "failed") &&
-                            h.p
-                              .attr("role", "alert")
-                              .class("text-destructive text-sm")
-                              .children(
-                                edit.status === "invalid"
-                                  ? labels.renameInvalid
-                                  : labels.renameFailed,
-                              ),
-                          h.div.class("flex justify-end gap-2").children(
-                            !h.props.dialogCloseIcon &&
-                              h.button
-                                .class(buttonVariants({ variant: "outline" }))
-                                .attrs({
-                                  type: "button",
-                                  disabled: saving ? "" : undefined,
-                                })
-                                .on("click", Manage.CloseEdit())
-                                .children(labels.close),
+                        h.div.class("flex justify-end gap-2").children(
+                          !h.props.dialogCloseIcon &&
                             h.button
-                              .class(buttonVariants())
+                              .class(buttonVariants({ variant: "outline" }))
                               .attrs({
-                                type: "submit",
+                                type: "button",
                                 disabled: saving ? "" : undefined,
                               })
-                              .children(labels.save),
-                          ),
+                              .on("click", Manage.CloseEdit())
+                              .children(labels.close),
+                          h.button
+                            .class(buttonVariants())
+                            .attrs({
+                              type: "submit",
+                              disabled: saving ? "" : undefined,
+                            })
+                            .children(labels.save),
                         ),
-                      h.props.dialogCloseIcon &&
-                        !saving &&
-                        DialogCloseIcon(h, dialog, { label: labels.close }),
-                    ),
+                      ),
+                    h.props.dialogCloseIcon &&
+                      !saving &&
+                      DialogCloseIcon(h, dialog, { label: labels.close }),
                   ),
                 ),
               ),
-          }),
-        can("create")
-          ? AssetInput(h, {
-              props: {
-                label: labels.title,
-                access,
-                locale,
-                multiple: true,
-                disabled: Boolean(replacement),
-                dropZone: true,
-                uploadTrigger: "button",
-                showUploadTrigger: h.props.showUploadTrigger,
-                dialogCloseIcon: h.props.dialogCloseIcon,
-              },
-              slots: { dropContent: table },
-            })
-          : table,
-      );
-    },
-  })
-  .pipe(Component.provide(assetTableManagementLayer));
+            ),
+        }),
+      can("create")
+        ? AssetInput(h, {
+            props: {
+              label: labels.title,
+              access,
+              locale,
+              multiple: true,
+              disabled: Boolean(replacement),
+              dropZone: true,
+              uploadTrigger: "button",
+              showUploadTrigger: h.props.showUploadTrigger,
+              dialogCloseIcon: h.props.dialogCloseIcon,
+            },
+            slots: { dropContent: table },
+          })
+        : table,
+    );
+  },
+});
 
 export const AssetTable = Html.component({
   name: "AssetTableConnection",
@@ -595,7 +592,6 @@ const AssetTableView = Html.component({
   })
   .pipe(Component.provide(WriteClipboard.browser));
 
-const LibraryTableView = AssetTableView.pipe(Component.provide(packageLayer));
 const StaticTableView = AssetTableView.pipe(
   Component.provide(staticPackageLayer),
 );

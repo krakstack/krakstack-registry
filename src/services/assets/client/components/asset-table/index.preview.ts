@@ -1,9 +1,15 @@
 import { Effect, Layer } from "effect";
+import { HttpApiError } from "effect/http-api";
+import { Reactivity } from "effect/reactivity";
 import { Query } from "effect/ui";
 import { assetFileMimeType } from "../../../schema";
 import {
   AssetLibraryActions,
   AssetList,
+  refreshPublishedAssets,
+  RenameAsset,
+  DeleteAssets,
+  PackageContents,
   type AssetLibraryAccess,
   type AssetListItemSchema,
 } from "../../library";
@@ -50,7 +56,7 @@ const previewLibraryLayer = (initial: readonly Row[]) =>
       );
       const staged = new WeakMap<object, Row>();
       return Layer.mergeAll(
-        Query.layer(),
+        Query.layer().pipe(Layer.provideMerge(Reactivity.layer)),
         AssetList.toLayer(() =>
           Effect.sync(() => ({
             items: [...rows.values()],
@@ -63,23 +69,24 @@ const previewLibraryLayer = (initial: readonly Row[]) =>
             },
           })),
         ),
+        PackageContents.toLayer(({ assetId: id }) =>
+          rows.get(id)?.isPackage
+            ? Effect.succeed([
+                "imsmanifest.xml",
+                "index.html",
+                "lessons/introduction.html",
+                "lessons/quiz.html",
+                "media/images/cover.png",
+                "media/intro.mp4",
+                "scripts/scorm.js",
+              ])
+            : Effect.fail(new HttpApiError.Forbidden()),
+        ),
         Layer.succeed(AssetLibraryActions, {
-          packageContents: (id) =>
-            rows.get(id)?.isPackage
-              ? Effect.succeed([
-                  "imsmanifest.xml",
-                  "index.html",
-                  "lessons/introduction.html",
-                  "lessons/quiz.html",
-                  "media/images/cover.png",
-                  "media/intro.mp4",
-                  "scripts/scorm.js",
-                ])
-              : Effect.fail("unavailable" as const),
-          upload: (file, progress, replaceId, zipMode) =>
+          upload: ({ file, progress, scopeKey, replaceId, zipMode }) =>
             Effect.sync(() => {
               const id = replaceId ?? demoId(nextId++);
-              const attempt = { assetId: id };
+              const attempt = { assetId: id, scopeKey };
               const now = new Date();
               staged.set(attempt, {
                 id,
@@ -100,20 +107,22 @@ const previewLibraryLayer = (initial: readonly Row[]) =>
                 return { status: "rejected", reason: "failed" } as const;
               rows.set(row.id, row);
               staged.delete(attempt);
-              yield* AssetList.invalidate();
+              yield* refreshPublishedAssets(attempt.scopeKey);
               return { status: "published", assetId: row.id } as const;
             }),
-          rename: (id, name) =>
-            Effect.sync(() => {
-              const row = rows.get(id);
-              if (row) rows.set(id, { ...row, name, updatedAt: new Date() });
-            }).pipe(Effect.andThen(AssetList.invalidate())),
-          remove: (ids) =>
-            Effect.sync(() => ({
-              deletedIds: ids.filter((id) => rows.delete(id)),
-              failures: [],
-            })).pipe(Effect.tap(() => AssetList.invalidate())),
         }),
+        RenameAsset.toLayer(({ assetId: id, payload: { name } }) =>
+          Effect.sync(() => {
+            const row = rows.get(id);
+            if (row) rows.set(id, { ...row, name, updatedAt: new Date() });
+          }),
+        ),
+        DeleteAssets.toLayer(({ payload: { ids } }) =>
+          Effect.sync(() => ({
+            deletedIds: ids.filter((id) => rows.delete(id)),
+            failures: [],
+          })),
+        ),
       );
     }),
   );

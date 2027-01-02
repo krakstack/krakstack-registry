@@ -329,7 +329,10 @@ export const assetUploadLayer = <Context>(
 export const libraryUpload = (
   run: AssetLibraryRuntime["runPromise"],
   locale: string,
-  replaceId?: string,
+  {
+    scopeKey,
+    replaceId,
+  }: { readonly scopeKey: string; readonly replaceId?: string | undefined },
 ): Pick<
   AssetUploadOptions<AssetStagedUpload>,
   "upload" | "publish" | "scanBeforeProcessing" | "supportedTypesOnly"
@@ -342,7 +345,13 @@ export const libraryUpload = (
     upload: (file, { signal, onProgress, zipMode }) =>
       run(
         AssetLibraryActions.use((transport) =>
-          transport.upload(file, onProgress, replaceId, zipMode),
+          transport.upload({
+            file,
+            progress: onProgress,
+            scopeKey,
+            replaceId,
+            zipMode,
+          }),
         ),
         { signal },
       ),

@@ -17,7 +17,6 @@ export const sessionDetailsOptions = {
       query: SessionDetail,
       args: ({ props }: { props: SessionDetailsQueryProps }) => ({
         scopeKey: props.scopeKey,
-        ...(props.locale === undefined ? {} : { locale: props.locale }),
         params: { sessionId: props.sessionId },
       }),
       dropPrevious: true,
@@ -41,7 +40,10 @@ export const sessionDetailsResult = (
     onInitial: () => ({ status: "loading" as const, text: copy.loading }),
     onFailure: ({ cause }) => ({
       status: "error" as const,
-      text: Option.contains(Cause.findErrorOption(cause), "not-found")
+      text: Option.exists(
+        Cause.findErrorOption(cause),
+        (error) => error._tag === "NotFound",
+      )
         ? copy.notFound
         : copy.error,
     }),

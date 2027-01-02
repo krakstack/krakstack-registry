@@ -1,4 +1,3 @@
-import { useAtomSet } from "@effect/atom-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,11 @@ import {
 } from "@/components/ui/dialog";
 import { useAppForm } from "@/components/ui/form";
 import * as m from "@/paraglide/messages";
-import { createExampleAtom, examplesKey, updateExampleAtom } from "../atom";
+import {
+  createExampleAtom,
+  updateExampleAtom,
+  useExampleMutation,
+} from "../atom";
 import {
   CreateExampleStandard,
   type CreateExamplePayload,
@@ -34,8 +37,8 @@ export function ExampleDialog({
   onOpenChange,
   trigger,
 }: Props) {
-  const createExample = useAtomSet(createExampleAtom, { mode: "promise" });
-  const updateExample = useAtomSet(updateExampleAtom, { mode: "promise" });
+  const createExample = useExampleMutation(createExampleAtom, scopeKey);
+  const updateExample = useExampleMutation(updateExampleAtom, scopeKey);
   const [error, setError] = useState("");
   const isEditing = Boolean(example);
   const defaultValues: CreateExamplePayload = example?.description
@@ -58,17 +61,15 @@ export function ExampleDialog({
           description: value.description?.trim() || undefined,
         };
 
-        if (example) {
-          await updateExample({
-            params: { id: example.id },
-            payload: { ...payload, description: payload.description ?? null },
-            reactivityKeys: examplesKey(scopeKey),
-          });
-        } else {
-          await createExample({
-            payload,
-            reactivityKeys: examplesKey(scopeKey),
-          });
+        const exit = example
+          ? await updateExample({
+              params: { id: example.id },
+              payload: { ...payload, description: payload.description ?? null },
+            })
+          : await createExample({ payload });
+        if (exit._tag === "Failure") {
+          setError(m.agent_example_save_failed());
+          return;
         }
 
         form.reset();

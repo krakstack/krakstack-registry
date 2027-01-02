@@ -32,7 +32,6 @@ export const listResultProps = <A, E>(
     {
       readonly data: readonly A[];
       readonly meta: { readonly total: number };
-      readonly dataById?: NonNullable<typeof EventsList.success.Type.dataById>;
     },
     E
   >,
@@ -42,7 +41,6 @@ export const listResultProps = <A, E>(
   const page = AsyncResult.getOrElse(result, () => null);
   return {
     rows: page?.data ?? [],
-    ...(page?.dataById === undefined ? {} : { dataById: page.dataById }),
     rowCount: page?.meta.total ?? (state.page + 1) * state.pageSize,
     status: {
       loading: AsyncResult.isInitial(result) || AsyncResult.isWaiting(result),

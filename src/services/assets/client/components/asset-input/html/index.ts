@@ -1,7 +1,7 @@
 import { Effect, Layer, Redacted, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
-import { AssetLibraryActions } from "../../../library";
-import { Component, Query } from "effect/ui";
+import { AsyncResult, type Reactivity } from "effect/reactivity";
+import { visibleAssetPage, AssetLibraryActions } from "../../../library";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { hasAssetPermission } from "../../../../schema";
 import { Dialog, Field, FileDrop } from "effect/ui/kit";
@@ -489,17 +489,19 @@ const AssetInputView = Html.component({
 
 const connectedUpload = (props: AssetInputSharedProps) =>
   Layer.unwrap(
-    Effect.context<AssetLibraryActions | Query.Cache>().pipe(
-      Effect.map((context) =>
-        assetUploadLayer(
-          libraryUpload(
-            Effect.runPromiseWith(context),
-            props.locale ?? "en",
-            props.replaceId,
-          ),
-        ),
-      ),
-    ),
+    Effect.gen(function* () {
+      if (!props.access)
+        return yield* Effect.die("Connected uploads require asset access");
+      const context = yield* Effect.context<
+        AssetLibraryActions | Reactivity.Reactivity
+      >();
+      return assetUploadLayer(
+        libraryUpload(Effect.runPromiseWith(context), props.locale ?? "en", {
+          scopeKey: props.access.scopeKey,
+          replaceId: props.replaceId,
+        }),
+      );
+    }),
   );
 const ConnectedAssetInput = AssetInputView.pipe(
   Component.provide(connectedUpload),
@@ -523,7 +525,8 @@ export const AssetInput = Html.component({
       h.props.assets ??
       (value !== undefined && access?.permissions.includes("list")
         ? AsyncResult.isSuccess(result)
-          ? result.value.items
+          ? visibleAssetPage(result.value, access.permissions.includes("read"))
+              .items
           : []
         : undefined);
     const connected =

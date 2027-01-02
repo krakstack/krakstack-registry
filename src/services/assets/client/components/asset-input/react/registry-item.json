@@ -14,7 +14,12 @@
     "@krak-stack/virtualized-combobox",
     "@krak-stack/krakstack-provider"
   ],
-  "dependencies": ["react", "lucide-react", "effect@^4.2.0"],
+  "dependencies": [
+    "react",
+    "lucide-react",
+    "@krak-stack/registry",
+    "effect@^4.2.1"
+  ],
   "files": [
     {
       "path": "src/services/assets/archive.ts",
@@ -22,7 +27,7 @@
       "target": "services/assets/archive.ts"
     },
     {
-      "path": "src/services/assets/client/library.ts",
+      "path": "registry/items/assets/library.ts",
       "type": "registry:lib",
       "target": "services/assets/library.ts"
     },

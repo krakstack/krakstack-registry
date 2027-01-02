@@ -6,7 +6,7 @@
   "type": "registry:component",
   "meta": {
     "createdAt": "2026-12-12",
-    "updatedAt": "2026-12-20"
+    "updatedAt": "2027-01-02"
   },
   "registryDependencies": [
     "@krak-stack/events-table-html",

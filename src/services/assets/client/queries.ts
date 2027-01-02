@@ -1,8 +1,11 @@
-import { Effect, Struct } from "effect";
-import { AssetsClient } from "./index.js";
+import { Layer } from "effect";
+import { Reactivity } from "effect/reactivity";
+import { Query } from "effect/ui";
 import { AssetList } from "./library.js";
 export {
   AssetList,
+  PackageContents,
+  visibleAssetPage,
   AssetListArgsSchema,
   AssetLibraryModel,
   assetListArgs,
@@ -13,26 +16,6 @@ export type {
   AssetLibraryRuntime,
 } from "./library.js";
 
-export const assetListLayer = AssetList.toLayer(
-  Effect.gen(function* () {
-    const client = yield* AssetsClient;
-    return (args) =>
-      client.assets.list({ query: Struct.omit(args, ["scopeKey", "showFiles"]) }).pipe(
-        Effect.mapError((error) =>
-          error._tag === "Unauthorized"
-            ? "unauthorized"
-            : error._tag === "Forbidden"
-              ? "forbidden"
-              : "unavailable",
-        ),
-        Effect.map((page) =>
-          args.showFiles
-            ? page
-            : {
-                ...page,
-                items: page.items.map((item) => Struct.omit(item, ["url"])),
-              },
-        ),
-      );
-  }),
+export const assetListLayer = Layer.merge(AssetList.layer, Query.layer()).pipe(
+  Layer.provideMerge(Reactivity.layer),
 );

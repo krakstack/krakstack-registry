@@ -62,6 +62,7 @@ describe("AssetTable", () => {
     const reads = vi.fn();
     const deleteRow = vi.fn();
     const renameRow = vi.fn();
+    const pendingRename = Promise.withResolvers<void>();
     let name = "First organization.pdf";
     let names = [name];
     const publishedId = "8b926c4e-5137-4ad4-8406-bf855fed5eea";
@@ -85,6 +86,7 @@ describe("AssetTable", () => {
               Effect.gen(function* () {
                 if (request.method === "PATCH") {
                   renameRow(request.url);
+                  yield* Effect.promise(() => pendingRename.promise);
                   names[0] = "Renamed.pdf";
                   return HttpClientResponse.fromWeb(
                     request,
@@ -181,6 +183,21 @@ describe("AssetTable", () => {
       );
       expect(screen.queryByText("First organization.pdf")).toBeNull();
       expect(await screen.findByText(name)).toBeTruthy();
+      const observers = renderHook(() => ({
+        previous: useAssetLibrary(runtime, {
+          scopeKey: "a",
+          permissions: ["list"],
+        }),
+        current: useAssetLibrary(runtime, {
+          scopeKey: "b",
+          permissions: ["list"],
+        }),
+      }));
+      await waitFor(() =>
+        expect(observers.result.current.previous.data?.items[0]?.name).toBe(
+          "First organization.pdf",
+        ),
+      );
       const actions = (filename: string) =>
         within(
           screen.getByRole("row", { name: new RegExp(filename) }),
@@ -204,9 +221,20 @@ describe("AssetTable", () => {
         ),
       );
       expect(await screen.findByText(name)).toBeTruthy();
+      await waitFor(() =>
+        expect(observers.result.current.current.data?.items[0]?.name).toBe(
+          name,
+        ),
+      );
+      expect(observers.result.current.previous.data?.items[0]?.name).toBe(
+        "First organization.pdf",
+      );
+      observers.unmount();
+      pendingRename.resolve();
+      await waitFor(() => expect(names[0]).toBe(name));
       await runtime.runPromise(
         AssetLibraryActions.use((actions) =>
-          actions.publish({ assetId: publishedId }),
+          actions.publish({ assetId: publishedId, scopeKey: "b" }),
         ),
       );
       expect(await screen.findByText("Published.pdf")).toBeTruthy();
@@ -218,6 +246,8 @@ describe("AssetTable", () => {
       );
       fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
       await vi.waitFor(() => expect(deleteRow).toHaveBeenCalledOnce());
+      await waitFor(() => expect(screen.queryByText(name)).toBeNull());
+      expect(screen.getByText("Published.pdf")).toBeTruthy();
       const selectAll = () =>
         screen.getByRole("checkbox", { name: "Select all rows on this page" });
       expect(selectAll()).toBeTruthy();
@@ -259,6 +289,7 @@ describe("AssetTable", () => {
       expect(hook.result.current).toEqual({ status: "idle", data: null });
       expect(reads).toHaveBeenCalledTimes(readCount);
     } finally {
+      pendingRename.resolve();
       finishDelete();
       cleanup();
       await runtime.dispose();

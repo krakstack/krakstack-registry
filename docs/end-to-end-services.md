@@ -46,14 +46,14 @@ shared build script and file conventions.
 
 ## Organize by boundary
 
-| Where                                          | Owns                                                                                                                                                 | Examples                                                                                                             |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `schema.ts`                                    | Effect schemas and inferred types for inputs and results                                                                                             | [Docs](../src/services/docs/schema.ts), [Assets API](../src/services/assets/api.schema.ts) |
-| `index.ts`                                     | `Context.Service`, domain operations, and dependency layers. No browser or HTTP request objects.                                                     | [Docs](../src/services/docs/index.ts), [Assets](../src/services/assets/index.ts) |
-| `api.group.ts`                                 | Endpoint paths, schemas, errors, and OpenAPI annotations. Safe for typed clients to import.                                                          | [Docs](../src/services/docs/api.group.ts), [Assets](../src/services/assets/api.group.ts) |
-| HTTP handlers                                  | Bind the group to service operations, map errors, and enforce request policy. Use `api.builder.ts` when the implementation warrants a separate file. | [Site API builder](../src/lib/api-builder/index.ts), [Assets handlers](../src/services/assets/api.builder.ts) |
-| `client/`                                      | Typed HTTP client, query keys, mutations, and invalidation. No filesystem, database, or storage implementation imports.                              | [Docs client](../src/services/docs/client/index.ts), [Assets client](../src/services/assets/client/index.ts) |
-| `client/components/`                           | Shared behavior and renderer-specific views. Host routes own page layout, redirects, and app-specific content.                                       | [Docs React and HTML](../src/services/docs/components), [Asset Table](../src/services/assets/client/components/asset-table) |
+| Where                | Owns                                                                                                                                                 | Examples                                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `schema.ts`          | Effect schemas and inferred types for inputs and results                                                                                             | [Docs](../src/services/docs/schema.ts), [Assets API](../src/services/assets/api.schema.ts)                                  |
+| `index.ts`           | `Context.Service`, domain operations, and dependency layers. No browser or HTTP request objects.                                                     | [Docs](../src/services/docs/index.ts), [Assets](../src/services/assets/index.ts)                                            |
+| `api.group.ts`       | Endpoint paths, schemas, errors, and OpenAPI annotations. Safe for typed clients to import.                                                          | [Docs](../src/services/docs/api.group.ts), [Assets](../src/services/assets/api.group.ts)                                    |
+| HTTP handlers        | Bind the group to service operations, map errors, and enforce request policy. Use `api.builder.ts` when the implementation warrants a separate file. | [Site API builder](../src/lib/api-builder/index.ts), [Assets handlers](../src/services/assets/api.builder.ts)               |
+| `client/`            | Typed HTTP client, query keys, mutations, and invalidation. No filesystem, database, or storage implementation imports.                              | [Docs client](../src/services/docs/client/index.ts), [Assets client](../src/services/assets/client/index.ts)                |
+| `client/components/` | Shared behavior and renderer-specific views. Host routes own page layout, redirects, and app-specific content.                                       | [Docs React and HTML](../src/services/docs/components), [Asset Table](../src/services/assets/client/components/asset-table) |
 
 Add only the files you need. For shared React and HTML components, follow the
 [multi-platform component guide](multi-platform-component-style.md).
@@ -146,6 +146,26 @@ workflow payloads rather than depending on a live request context.
 
 ## Follow the data to the UI
 
+Define one `UiHttpApi.QueryService` or `UiHttpApi.CommandService` per endpoint.
+The [example bindings](../src/agent-examples/services/example/client/effect-ui/index.ts)
+show how to keep `scopeKey` in the cache key and send only endpoint fields.
+`EditExample` patches the scoped list and detail, then writes the returned
+record to the detail cache. The list refetches when pending patches settle.
+Creation waits for the server-assigned ID. Views translate errors and render
+formatted values without changing the API result schema.
+
+For registry components, share the Effect UI bindings across HTML and React
+through the adapter, as in the [asset table](assets.md). Standalone
+[React examples](../src/agent-examples/services/example/client/react/atom.ts)
+wrap the scoped list with `Atom.optimistic` and use `Atom.optimisticFn` for
+edits and deletes. Create a fresh mutation atom for each submission so
+overlapping requests receive independent results. Creates wait for the
+server-assigned ID and refresh only the submitting scope’s list on success.
+The list observes each mutation’s status and skips rejected edits immediately,
+even while another
+request is pending. It refreshes after the edits settle if any succeeded.
+Both renderers use the same edit rules.
+
 - **Docs:** Publish Markdown under `public/content/<locale>/`. On a page
   request, call `docs.document(locale, slug)` directly on the server. The host
   sends page-level `404` or `301` responses based on `page` and `redirectTo`;
@@ -202,6 +222,14 @@ and `SessionDetails` own their Effect UI queries. Lists open on the first page
 with 20 rows by default; pass `initialState` only to restore a deep link. The
 host handles navigation or URL updates on emitted events. No fetched rows or
 query results are passed through the route.
+
+For custom event cells, pass `dataById` to `EventsTable` or `SessionDetails`
+in either renderer, for example
+`{ "server:2": [{ value: "results", label: "3 matches" }] }`.
+Use the event or activity ID as the key. Other rows retain their default
+formatting. When migrating custom layers, move `locale` and `dataById` to
+the view props and handle typed errors such as `NotFound` in the view.
+Changing labels leaves the query cache key unchanged.
 
 `scopeKey` is an opaque, redacted client cache key for the active identity and
 organization. It is not sent to the API and does not grant access. Change it

@@ -13,12 +13,11 @@ import {
   Trash2,
 } from "lucide-react";
 import { Component } from "effect/ui";
-import { Layer } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useMemo, type JSX } from "react";
 import { libraryUpload } from "../../asset-input/index";
 import { AssetDialogCloseIcon, UploadSession } from "../../asset-input/upload";
-import type { AssetLibraryRuntime } from "../../../library";
+import { visibleAssetPage, type AssetLibraryRuntime } from "../../../library";
 import { FileTypeIcon } from "@/components/file-input/react";
 import { formatBytes } from "@/components/data-table/index";
 import {
@@ -47,7 +46,6 @@ import {
   assetNameReference,
   assetTypeLabel,
   packageEntries,
-  packageLayer,
   staticPackageLayer,
   AssetTableMessage,
   assetTableBehaviours,
@@ -55,11 +53,9 @@ import {
   assetTableOptions,
   assetTableManagementOptions,
   assetTableManagementBehaviours,
-  pendingAssetRows,
   assetTableLibraryOptions,
   assetTableLibraryBehaviours,
   AssetTableManagementMessage,
-  assetTableManagementLayer,
   assetUrl,
 } from "../index";
 import type { AssetTableItem, AssetTableSharedProps } from "../schema";
@@ -107,12 +103,7 @@ const ConnectedAssetTable = ({
     [runtime],
   );
   const component = useMemo(
-    () =>
-      managementModel.pipe(
-        Component.provide(
-          assetTableManagementLayer.pipe(Layer.provideMerge(runtime.layer)),
-        ),
-      ),
+    () => managementModel.pipe(Component.provide(runtime.layer)),
     [runtime],
   );
   const { queries } = React.useView(
@@ -122,12 +113,14 @@ const ConnectedAssetTable = ({
       instanceKey: JSON.stringify([access.scopeKey, canList, showFiles]),
     },
   );
-  const { model, send } = React.useView(component, {});
+  const { model, send } = React.useView(component, { access });
   const result = queries?.library ?? AsyncResult.initial();
   const locale = useKrakstackLocale(props.locale);
   const labels = assetTableMessages(locale, props.messages);
   const rows =
-    canList && AsyncResult.isSuccess(result) ? result.value.items : [];
+    canList && AsyncResult.isSuccess(result)
+      ? visibleAssetPage(result.value, showFiles).items
+      : [];
   const replacement = rows.find(({ id }) => id === model.replaceId);
   const replace = (id: string | null) =>
     send(AssetTableManagementMessage.Replace({ id }));
@@ -145,7 +138,7 @@ const ConnectedAssetTable = ({
       {...props}
       runtime={runtime}
       access={access}
-      assets={pendingAssetRows(rows, edit)}
+      assets={rows}
       status={{
         loading: canList && AsyncResult.isInitial(result),
         error:
@@ -180,7 +173,10 @@ const ConnectedAssetTable = ({
       {replacement && canReplace && (
         <UploadSession
           key={replacement.id}
-          {...libraryUpload(runtime.runPromise, locale, replacement.id)}
+          {...libraryUpload(runtime.runPromise, locale, {
+            scopeKey: access.scopeKey,
+            replaceId: replacement.id,
+          })}
           title={`${labels.replace}: ${replacement.name}`}
           locale={locale}
           selectsAsset={false}
@@ -256,7 +252,9 @@ const ConnectedAssetTable = ({
       )}
       {access.permissions.includes("create") ? (
         <UploadSession
-          {...libraryUpload(runtime.runPromise, locale)}
+          {...libraryUpload(runtime.runPromise, locale, {
+            scopeKey: access.scopeKey,
+          })}
           title={labels.title}
           locale={locale}
           multiple
@@ -312,11 +310,7 @@ const AssetTableView = <T extends AssetTableItem>({
   const table = useMemo(
     () =>
       tableModel.pipe(
-        Component.provide(
-          runtime
-            ? packageLayer.pipe(Layer.provideMerge(runtime.layer))
-            : staticPackageLayer,
-        ),
+        Component.provide(runtime ? runtime.layer : staticPackageLayer),
       ),
     [runtime],
   );

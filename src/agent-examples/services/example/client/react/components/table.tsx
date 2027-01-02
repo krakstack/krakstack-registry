@@ -1,4 +1,4 @@
-import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { Pencil, Power, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -15,8 +15,8 @@ import * as m from "@/paraglide/messages";
 import {
   allExamplesAtom,
   deleteExampleAtom,
-  examplesKey,
   updateExampleAtom,
+  useExampleMutation,
 } from "../atom";
 import type { Example } from "../../../schema";
 import { ExampleDialog } from "./form";
@@ -29,8 +29,8 @@ const ScopedExampleTable = ({ scopeKey }: { readonly scopeKey: string }) => {
   const query = allExamplesAtom(scopeKey);
   const result = useAtomValue(query);
   const retry = useAtomRefresh(query);
-  const updateExample = useAtomSet(updateExampleAtom, { mode: "promiseExit" });
-  const deleteExample = useAtomSet(deleteExampleAtom, { mode: "promiseExit" });
+  const updateExample = useExampleMutation(updateExampleAtom, scopeKey);
+  const deleteExample = useExampleMutation(deleteExampleAtom, scopeKey);
   const [editing, setEditing] = useState<Example | null>(null);
   const [creating, setCreating] = useState(false);
   const [actionFailed, setActionFailed] = useState(false);
@@ -60,7 +60,6 @@ const ScopedExampleTable = ({ scopeKey }: { readonly scopeKey: string }) => {
         const exit = await updateExample({
           params: { id: example.id },
           payload: { active: !example.active },
-          reactivityKeys: examplesKey(scopeKey),
         });
         setActionFailed(exit._tag === "Failure");
       },
@@ -72,7 +71,6 @@ const ScopedExampleTable = ({ scopeKey }: { readonly scopeKey: string }) => {
       onClick: async (example) => {
         const exit = await deleteExample({
           params: { id: example.id },
-          reactivityKeys: examplesKey(scopeKey),
         });
         setActionFailed(exit._tag === "Failure");
       },
@@ -94,9 +92,9 @@ const ScopedExampleTable = ({ scopeKey }: { readonly scopeKey: string }) => {
       {AsyncResult.isSuccess(result) && (
         <DataTable
           columnDefs={columns}
-          features={{ rowActions: { items: rowActions } }}
+          features={{ rowActions: { items: result.waiting ? [] : rowActions } }}
           getRowId={(example) => example.id}
-          onRowClicked={setEditing}
+          onRowClicked={result.waiting ? undefined : setEditing}
           rowData={Array.from(result.value)}
         />
       )}

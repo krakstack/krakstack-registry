@@ -34,5 +34,6 @@ export const EventsTableQueryProps = Schema.Struct({
   messages: EventsTableProps.fields.messages,
   locale: EventsTableProps.fields.locale,
   names: EventsTableProps.fields.names,
+  dataById: EventsTableProps.fields.dataById,
 }).annotate({ identifier: "EventsTableQueryProps" });
 export type EventsTableQueryProps = typeof EventsTableQueryProps.Type;

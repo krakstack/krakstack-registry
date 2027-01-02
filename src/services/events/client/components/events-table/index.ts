@@ -22,7 +22,6 @@ export const eventsTableOptions = {
         model: ListState;
       }) => ({
         scopeKey: props.scopeKey,
-        ...(props.locale === undefined ? {} : { locale: props.locale }),
         query: {
           page: model.page,
           pageSize: model.pageSize,

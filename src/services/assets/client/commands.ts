@@ -7,27 +7,24 @@ import {
   Stream,
 } from "effect";
 import { Digest } from "effect/crypto";
-import { Command, Query } from "effect/ui";
 import { AssetsClient } from "./index.js";
 import {
   AssetLibraryActions,
-  AssetList,
+  type AssetStagedUpload,
+  refreshPublishedAssets,
+  PackageContents,
+  RenameAsset,
+  DeleteAssets,
   type AssetLibraryRuntime,
 } from "./library.js";
+export { RenameAsset, DeleteAssets } from "./library.js";
 import { assetListLayer } from "./queries.js";
 import {
   assetFileMimeType,
   assetUploadMimeTypes,
   type ZipMode,
 } from "../schema.js";
-import {
-  AssetDeleteResultSchema,
-  AssetUploadInvalid,
-  AssetIdsPayloadSchema,
-  AssetUploadTargetSchema,
-  AssetUploadStateSchema,
-  AssetUploadSizeSchema,
-} from "../api.schema.js";
+import { AssetUploadInvalid, AssetUploadSizeSchema } from "../api.schema.js";
 
 export const fileMimeType = assetFileMimeType;
 
@@ -154,8 +151,10 @@ export const uploadAsset = Effect.fn("Assets.uploadAsset")(function* (
 
 export type StagedAssetUpload = Effect.Success<ReturnType<typeof uploadAsset>>;
 
-const publication = Effect.fn("Assets.publishAsset")(function* (
-  { assetId, attemptId }: typeof AssetUploadTargetSchema.Type,
+// UiHttpApi does not support SSE responses. Consume progress until a terminal
+// verdict arrives, then refresh only the originating scope on publication.
+export const publishAsset = Effect.fn("Assets.publishAsset")(function* (
+  { assetId, attemptId, scopeKey }: AssetStagedUpload,
   onMalwareCheck?: () => void,
 ) {
   const client = yield* AssetsClient;
@@ -163,98 +162,38 @@ const publication = Effect.fn("Assets.publishAsset")(function* (
     params: { assetId },
     query: attemptId ? { attemptId } : {},
   };
-  const report = (result: typeof AssetUploadStateSchema.Type) =>
-    Effect.sync(() => {
-      if (result.phase === "scanning-malware") onMalwareCheck?.();
-    });
   const events = yield* client.assets.completeAssetUpload(request);
   const terminal = yield* events.pipe(
-    Stream.tap(report),
+    Stream.tap(({ phase }) =>
+      Effect.sync(() => {
+        if (phase === "scanning-malware") onMalwareCheck?.();
+      }),
+    ),
     Stream.filter(({ uploadStatus }) => uploadStatus !== "pending"),
     Stream.runHead,
   );
-  return yield* Effect.fromOption(terminal).pipe(
+  const result = yield* Effect.fromOption(terminal).pipe(
     Effect.mapError(() => new AssetTransferFailed()),
   );
+  if (result.uploadStatus === "published")
+    yield* refreshPublishedAssets(scopeKey);
+  return result;
 }, Effect.timeout("40 minutes"));
 
-export const publishAsset = (
-  payload: typeof AssetUploadTargetSchema.Type,
-  onMalwareCheck?: () => void,
-) =>
-  publication(payload, onMalwareCheck).pipe(
-    Effect.tap(({ uploadStatus }) =>
-      uploadStatus === "published" ? AssetList.invalidate() : Effect.void,
-    ),
-  );
-
-export const deleteAssets = (ids: readonly string[]) =>
-  AssetsClient.use((client) =>
-    client.assets.deleteAssets({ payload: { ids } }),
-  ).pipe(
-    Effect.tap(({ deletedIds }) =>
-      deletedIds.length > 0 ? AssetList.invalidate() : Effect.void,
-    ),
-    // A failed response may follow one or more committed deletes.
-    Effect.tapError(() => AssetList.invalidate()),
-  );
-
-const CommandError = Schema.Literal("unavailable");
-
-export class PublishAsset extends Command.Service<PublishAsset>()(
-  "@krak-stack/assets/PublishAsset",
-  {
-    args: AssetUploadTargetSchema,
-    success: AssetUploadStateSchema,
-    error: CommandError,
-  },
-) {
-  static readonly layer = this.toLayer(
-    Effect.gen(function* () {
-      const client = yield* AssetsClient;
-      return (payload: typeof AssetUploadTargetSchema.Type) =>
-        publishAsset(payload).pipe(
-          Effect.provideService(AssetsClient, client),
-          Effect.mapError(() => "unavailable"),
-        );
-    }),
-  );
-}
-
-export class DeleteAssets extends Command.Service<DeleteAssets>()(
-  "@krak-stack/assets/DeleteAssets",
-  {
-    args: AssetIdsPayloadSchema,
-    success: AssetDeleteResultSchema,
-    error: CommandError,
-  },
-) {
-  static readonly layer = this.toLayer(
-    Effect.gen(function* () {
-      const client = yield* AssetsClient;
-      return ({ ids }: typeof AssetIdsPayloadSchema.Type) =>
-        deleteAssets(ids).pipe(
-          Effect.provideService(AssetsClient, client),
-          Effect.mapError(() => "unavailable"),
-        );
-    }),
-  );
-}
-
-export const assetLibraryLayer = Layer.merge(
+export const assetLibraryLayer = Layer.mergeAll(
   assetListLayer,
+  PackageContents.layer,
+  RenameAsset.layer,
+  DeleteAssets.layer,
   Layer.effect(
     AssetLibraryActions,
     Effect.gen(function* () {
       const client = yield* AssetsClient;
       return AssetLibraryActions.of({
-        packageContents: (assetId) =>
-          client.assets
-            .packageContents({ params: { assetId } })
-            .pipe(Effect.mapError(() => "unavailable" as const)),
-        upload: (file, progress, replaceId, zipMode) =>
+        upload: ({ file, progress, scopeKey, replaceId, zipMode }) =>
           uploadAsset(file, progress, replaceId, zipMode).pipe(
             Effect.provideService(AssetsClient, client),
+            Effect.map((target) => ({ ...target, scopeKey })),
           ),
         publish: (upload, onMalwareCheck) =>
           publishAsset(upload, onMalwareCheck).pipe(
@@ -268,12 +207,6 @@ export const assetLibraryLayer = Layer.merge(
                   },
             ),
           ),
-        remove: (ids) =>
-          deleteAssets(ids).pipe(Effect.provideService(AssetsClient, client)),
-        rename: (assetId, name) =>
-          client.assets
-            .renameAsset({ params: { assetId }, payload: { name } })
-            .pipe(Effect.tap(() => AssetList.invalidate())),
       });
     }),
   ),
@@ -283,10 +216,7 @@ export const makeAssetLibraryRuntime = (
   clientLayer: Layer.Layer<AssetsClient>,
 ): AssetLibraryRuntime & { readonly dispose: () => Promise<void> } => {
   const runtime = ManagedRuntime.make(
-    assetLibraryLayer.pipe(
-      Layer.provide(clientLayer),
-      Layer.merge(Query.layer()),
-    ),
+    assetLibraryLayer.pipe(Layer.provide(clientLayer)),
   );
   return {
     layer: Layer.effectContext(Effect.promise(() => runtime.context())),

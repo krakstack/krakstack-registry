@@ -13,10 +13,10 @@ Install `@xberg-io/xberg@1.0.14` only if you use Xberg processing.
 
 ## Storage options
 
-| Provider | Install | Provide to `Assets.layer()` | Upload mode |
-| --- | --- | --- | --- |
-| [Native R2 binding](#cloudflare-r2) | `bun add -d @cloudflare/workers-types` | `R2FileStorage.layer(env.FILES)` | Direct only |
-| [S3 with static keys](#static-s3-credentials) | `bun add @distilled.cloud/s3@1.0.0-rc.24` | `S3FileStorage.layer(config)` | Presigned or direct |
+| Provider                                                           | Install                                   | Provide to `Assets.layer()`                      | Upload mode         |
+| ------------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------ | ------------------- |
+| [Native R2 binding](#cloudflare-r2)                                | `bun add -d @cloudflare/workers-types`    | `R2FileStorage.layer(env.FILES)`                 | Direct only         |
+| [S3 with static keys](#static-s3-credentials)                      | `bun add @distilled.cloud/s3@1.0.0-rc.24` | `S3FileStorage.layer(config)`                    | Presigned or direct |
 | [S3 with a credential provider](#aws-or-an-s3-compatible-endpoint) | `bun add @distilled.cloud/s3@1.0.0-rc.24` | `S3FileStorage.layerWithCredentials({ bucket })` | Presigned or direct |
 
 For Cloudflare R2, choose the native binding when the Worker handles file
@@ -25,12 +25,12 @@ Provide the same storage configuration to the API and workflow workers.
 
 ### Migrating existing applications
 
-| Previous setup | Replacement |
-| --- | --- |
-| `Assets.layerS3(config, options)` | `Assets.layer(options).pipe(Layer.provide(S3FileStorage.layer(config)))` |
+| Previous setup                             | Replacement                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `Assets.layerS3(config, options)`          | `Assets.layer(options).pipe(Layer.provide(S3FileStorage.layer(config)))`                    |
 | `Assets.layerWith({ bucket, ...options })` | `Assets.layer(options).pipe(Layer.provide(S3FileStorage.layerWithCredentials({ bucket })))` |
-| `Assets.layerWithoutMigrations(options)` | `Assets.layer({ ...options, migrate: false }).pipe(Layer.provide(storage))` |
-| `Assets.layer` as a layer value | `Assets.layer().pipe(Layer.provide(storage))` |
+| `Assets.layerWithoutMigrations(options)`   | `Assets.layer({ ...options, migrate: false }).pipe(Layer.provide(storage))`                 |
+| `Assets.layer` as a layer value            | `Assets.layer().pipe(Layer.provide(storage))`                                               |
 
 Here `storage` is one of the layers above. Import `S3Config`, `S3Credentials`
 and `S3Endpoint` from `@krak-stack/registry/file-storage/s3`. Keep the same
@@ -273,7 +273,11 @@ The following example reads Infrastructure's `S3_*` variables for static keys:
 
 ```ts
 import { Assets } from "@krak-stack/registry/assets";
-import { S3FileStorage, S3Credentials, S3Endpoint } from "@krak-stack/registry/file-storage/s3";
+import {
+  S3FileStorage,
+  S3Credentials,
+  S3Endpoint,
+} from "@krak-stack/registry/file-storage/s3";
 import { Config, Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 
@@ -294,12 +298,13 @@ const s3Layer = Layer.mergeAll(
     Config.NonEmptyString("S3_ENDPOINT").pipe(Effect.map(Effect.succeed)),
   ),
 );
-const storage = S3FileStorage.layerWithCredentials().pipe(Layer.provide(s3Layer));
+const storage = S3FileStorage.layerWithCredentials().pipe(
+  Layer.provide(s3Layer),
+);
 const assetsLayer = Assets.layer().pipe(
   Layer.provide(storage),
   Layer.provide(databaseLayer),
 );
-
 ```
 
 ### Cloudflare R2
@@ -336,13 +341,15 @@ import { S3FileStorage } from "@krak-stack/registry/file-storage/s3";
 import { Layer } from "effect";
 
 // During Worker setup, using the bucket declared in your stack:
-const credentials = yield* Cloudflare.R2.S3Credentials(Uploads, {
-  access: "read-write",
-});
+const credentials =
+  yield *
+  Cloudflare.R2.S3Credentials(Uploads, {
+    access: "read-write",
+  });
 
 // Inside the runtime handler, before providing the database layer:
 const assets = Assets.layer({ sqliteTransactions: "atomic-batch" }).pipe(
-  Layer.provide(S3FileStorage.layer(yield* credentials)),
+  Layer.provide(S3FileStorage.layer(yield * credentials)),
 );
 ```
 
@@ -475,7 +482,10 @@ render a host-provided list without HTTP.
 
 ```ts
 import { AssetsClient } from "@krak-stack/registry/assets/client";
-import { assetLibraryLayer, makeAssetLibraryRuntime } from "@krak-stack/registry/assets/commands";
+import {
+  assetLibraryLayer,
+  makeAssetLibraryRuntime,
+} from "@krak-stack/registry/assets/commands";
 import { Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 
@@ -494,8 +504,9 @@ const libraryLayer = assetLibraryLayer.pipe(Layer.provide(assetsClientLayer)); /
   `useAssetLibrary` from `@krak-stack/registry/assets/asset-table/react`.
 - **Effect UI HTML:** Provide `libraryLayer` to the parent with
   `Component.provide(libraryLayer)` and pass `access` as a prop to either
-  component. The renderer provides the query cache; keep connected consumers
-  under the same root to share it. Handle `Changed` and `Published` events
+  component. The layer provides a query cache with scoped reactivity. Keep
+  connected consumers under the same provider and avoid adding a second
+  `Query.layer()` over it. Handle `Changed` and `Published` events
   in the picker’s parent. For reads only, `assetListLayer` from
   `@krak-stack/registry/assets/queries` implements the portable `AssetList` query.
 
@@ -512,9 +523,52 @@ mount the next one only after the new auth context is active. Don't persist or
 share this cache across sessions. The browser's permissions only guide
 presentation; the server still authorizes each request.
 
-`@krak-stack/registry/assets/commands` exposes browser upload transport, publication,
-and deletion effects, plus `PublishAsset` and `DeleteAssets` command layers.
-Publication invalidates `AssetList` only after the scan publishes the asset.
+`assetLibraryLayer` provides `AssetList`, `PackageContents`, `RenameAsset` and
+`DeleteAssets` to both renderers. The table issues `RenameAsset` with
+`{ scopeKey, assetId, payload: { name } }` and `DeleteAssets` with
+`{ scopeKey, payload: { ids } }`. Both patch the unfiltered list for the active
+scope. When a request settles, the server recalculates `search` and `kind`
+results for that scope, including matches added by a rename. Other scopes
+keep their cached results. A failed rename restores the previous name and
+keeps the draft for retry.
+After a bulk delete the server list restores any rows that could not be removed.
+The API checks `rename` and `replace` separately; `update` grants both.
+When migrating from `deleteAssets(ids)`, issue `DeleteAssets.make({ scopeKey,
+payload: { ids } })` in the component. Outside Effect UI, use the typed
+`client.assets.deleteAssets({ payload: { ids } })` directly.
+
+The upload workflow coordinates byte transfers and listens for server-sent
+scan events. Connected uploads retain the originating `scopeKey` through
+publication retries. A successful scan refreshes filtered and unfiltered
+lists for that scope only. A rejected scan leaves all lists cached.
+Both renderers use `AssetLibraryActions.publish` for staged uploads. It calls
+`publishAsset` to consume the scan stream and report malware checks. To migrate
+from `PublishAsset.make`, use the connected upload workflow or run
+`publishAsset({ ...target, scopeKey }, onMalwareCheck)` in Effect with
+`AssetsClient` and the `Reactivity` service from `assetListLayer`. Capture
+the scope when the upload starts.
+
+### Migrating custom asset clients
+
+If you use the connected table or picker, keep passing `access` and the
+authenticated runtime or layer. If you supply your own actions or call the
+bindings directly, update these integrations:
+
+- Replace `AssetLibraryActions.rename` and `.remove` with `RenameAsset.make`
+  and `DeleteAssets.make` using the arguments above. Existing `DeleteAssets`
+  callers must move `ids` into `payload` and add `scopeKey`.
+- Replace `.packageContents(assetId)` with
+  `PackageContents.get({ scopeKey, assetId, version, attempt })` from
+  `@krak-stack/registry/assets/queries`. The version and retry count are
+  local cache keys. Only the asset ID goes to the endpoint.
+- Call `actions.upload({ file, progress, scopeKey, replaceId, zipMode })`.
+  Omit `replaceId` for a new file. Pass the returned staged upload, including
+  its scope, unchanged to `actions.publish(staged, onMalwareCheck)`.
+  The low-level `uploadAsset` transfer helper retains its positional signature.
+- Handle typed endpoint errors such as `Forbidden` and `Unauthorized` in
+  place of string errors. `AssetList.get` returns the server page. Custom
+  views should call `visibleAssetPage(page, showFiles)` before displaying it
+  when the host restricts file links. The server enforces read authorization.
 
 ## Migrations
 
@@ -592,10 +646,10 @@ import { Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 const assetsLayer = Assets.layer({
-  processor: DoclingProcessing.layerWith({ baseUrl: new URL("http://docling:5001") }),
-}).pipe(
-  Layer.provide(FetchHttpClient.layer),
-);
+  processor: DoclingProcessing.layerWith({
+    baseUrl: new URL("http://docling:5001"),
+  }),
+}).pipe(Layer.provide(FetchHttpClient.layer));
 ```
 
 Use `XbergProcessing.layer` from `@krak-stack/registry/assets/processing/xberg`
@@ -660,7 +714,7 @@ Use metadata and targeted evidence, not sequential full-file loading:
 1. `getOverview({ organizationId, assetId, outlineOffset? })` reports readiness,
    current `processingId`, full byte size, chunk count, and up to 50 heading ranges.
    Follow `nextOutlineOffset` to inspect more of the outline. A missing asset fails
-    with `AssetNotFound`; disabled, unsupported, pending, running and failed documents have
+   with `AssetNotFound`; disabled, unsupported, pending, running and failed documents have
    explicit statuses. Attaching files to a conversation should include metadata only.
 2. `searchChunks({ organizationId, assetId, processingId, query, language, offset?,
 headingPath? })` returns up to eight snippets with ordinals and provenance.

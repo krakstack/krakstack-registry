@@ -39,6 +39,7 @@ export const SessionDetailsQueryProps = Schema.Struct({
   sessionId: SessionDetail.args.fields.params.fields.sessionId,
   locale: SessionDetailsProps.fields.locale,
   names: SessionDetailsProps.fields.names,
+  dataById: SessionDetailsProps.fields.dataById,
   messages,
 }).annotate({ identifier: "SessionDetailsQueryProps" });
 export type SessionDetailsQueryProps = typeof SessionDetailsQueryProps.Type;

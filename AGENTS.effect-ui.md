@@ -10,9 +10,10 @@ Read alongside [AGENTS.md](AGENTS.md). These rules apply to `effect/ui` and `eff
 
 ## Components and state
 
-- Keep local UI state in the component model. Use `Query` for server reads and `Command` for mutations. Invalidate affected queries after successful mutations rather than keeping a second copy of server data in the component model.
-- Use `UiHttpApi.QueryService` and `UiHttpApi.CommandService` when the binding can use one HttpApi endpoint's result and error schemas directly. Use custom `args` and `request` to keep client-only arguments such as cache scope keys out of the request.
-- Use `Query.Service` or `Command.Service` when the UI needs a different result or error schema, or when an operation coordinates multiple calls.
+- Every endpoint-backed Effect UI read must use `UiHttpApi.QueryService` and every mutation must use `UiHttpApi.CommandService`. Define one binding per endpoint and reuse it across views, including React views using the Effect UI adapter. Derive inputs, results and errors from the endpoint. Use `args` and `request` to add client-only fields such as cache scope keys without sending them.
+- Keep drafts and interaction state in the model. Format results and localize typed errors in the view. Map outcomes to component messages with `Command.match`. Reserve custom commands for local operations and workflows that cannot be one endpoint binding, such as coordinating browser file transfers and consuming streaming progress.
+- For predictable changes, declare immutable `optimistic` patches on the command. Target exact scoped entries and let the cache roll back failures. Queue conflicting writes by scope and entity. Use `writes` for complete authoritative results and `invalidates` for other affected entries. A patch already invalidates its target. Reconcile partial failures by refetching. Never invent server IDs, permissions, or scan verdicts.
+- Verify pending, failed and overlapping mutations with a mounted cache. Check that unrelated sessions and filtered results remain isolated. Follow [React client guidance](AGENTS.react.md#client-atoms-and-mutations) for standalone Atom clients.
 - Follow the [shared service layout](AGENTS.md#services). Put queries, commands, and layers in `client/index.ts` when shared, or `client/effect-ui/index.ts` for separate integrations. Provide the browser layer at the app root, using the project’s configured dependencies.
 
 ## Routes and hydration

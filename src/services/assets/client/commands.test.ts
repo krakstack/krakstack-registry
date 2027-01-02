@@ -3,12 +3,12 @@ import { vi } from "vitest";
 import { Effect, Fiber, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { HttpClient, HttpClientResponse } from "effect/http";
-import { Query } from "effect/ui";
+import { Reactivity } from "effect/reactivity";
+import { AssetLibraryActions } from "./library.js";
 
 import { AssetsClient } from "./index.js";
 import {
   assetLibraryLayer,
-  deleteAssets,
   fileMimeType,
   publishAsset,
   uploadAsset,
@@ -145,9 +145,12 @@ it.effect(
       const pending = { assetId, uploadStatus: "pending", phase: "verifying" };
       const paths: string[] = [];
       let malwareChecks = 0;
-      const result = yield* publishAsset({ assetId }, () => {
-        malwareChecks++;
-      }).pipe(
+      const result = yield* publishAsset(
+        { assetId, scopeKey: "actor:org" },
+        () => {
+          malwareChecks++;
+        },
+      ).pipe(
         Effect.provide(
           AssetsClient.layer({ baseUrl: "https://app.example.test" }).pipe(
             Layer.provide(
@@ -155,7 +158,9 @@ it.effect(
                 HttpClient.HttpClient,
                 HttpClient.make((request) =>
                   Effect.sync(() => {
-                    const path = new URL(request.url).pathname;
+                    const url = new URL(request.url);
+                    expect(url.search).toBe("");
+                    const path = url.pathname;
                     paths.push(`${request.method} ${path}`);
                     const response = sse(
                       pending,
@@ -167,7 +172,7 @@ it.effect(
                 ),
               ),
             ),
-            Layer.merge(Query.layer()),
+            Layer.merge(Reactivity.layer),
           ),
         ),
       );
@@ -178,7 +183,7 @@ it.effect(
 );
 
 it.effect(
-  "refreshes after publication and after an ambiguous delete failure",
+  "publication refreshes only the originating scope's filtered and unfiltered lists after a successful scan",
   () =>
     Effect.gen(function* () {
       const assetId = "6f0dac0c-af27-4830-ba7a-24110ef16a0a";
@@ -195,34 +200,63 @@ it.effect(
               Effect.sync(() =>
                 HttpClientResponse.fromWeb(
                   request,
-                  request.method === "DELETE"
-                    ? new Response(null, { status: 500 })
-                    : request.method === "POST"
-                      ? sse({ assetId, uploadStatus })
-                      : Response.json({
-                          items: [],
-                          stats: {
-                            assetCount: ++reads,
-                            storageUsedBytes: 0,
-                          },
-                        }),
+                  request.method === "POST"
+                    ? sse(
+                        {
+                          assetId,
+                          uploadStatus: "pending",
+                          phase: "scanning-malware",
+                        },
+                        { assetId, uploadStatus },
+                      )
+                    : Response.json({
+                        items: [],
+                        stats: {
+                          assetCount: ++reads,
+                          storageUsedBytes: 0,
+                        },
+                      }),
                 ),
               ),
             ),
           ),
         ),
-        Layer.merge(Query.layer()),
       );
       yield* Effect.gen(function* () {
-        const args = { scopeKey: "actor:org", showFiles: true };
-        const original = yield* AssetList.get(args);
-        yield* publishAsset({ assetId });
-        expect(yield* AssetList.get(args)).toEqual(original);
+        const actions = yield* AssetLibraryActions;
+        const scopeKey = "actor:org";
+        const lists = (scopeKey: string) =>
+          Effect.forEach(
+            [
+              { scopeKey, showFiles: true },
+              { scopeKey, showFiles: false },
+              { scopeKey, showFiles: true, search: "report" },
+              { scopeKey, showFiles: false, kind: "document" as const },
+            ],
+            (args) => AssetList.get(args),
+          );
+        const original = yield* lists(scopeKey);
+        const other = yield* lists("actor:other");
+        expect(reads).toBe(8);
+        const upload = { assetId, scopeKey };
+        const onMalwareCheck = vi.fn();
+        expect((yield* actions.publish(upload, onMalwareCheck)).status).toBe(
+          "rejected",
+        );
+        expect(onMalwareCheck).toHaveBeenCalledTimes(1);
+        expect(yield* lists(scopeKey)).toEqual(original);
+        expect(yield* lists("actor:other")).toEqual(other);
+        expect(reads).toBe(8);
         uploadStatus = "published";
-        yield* publishAsset({ assetId });
-        expect((yield* AssetList.get(args)).stats.assetCount).toBe(2);
-        yield* Effect.flip(deleteAssets([assetId]));
-        expect((yield* AssetList.get(args)).stats.assetCount).toBe(3);
+        expect((yield* actions.publish(upload, onMalwareCheck)).status).toBe(
+          "published",
+        );
+        expect(onMalwareCheck).toHaveBeenCalledTimes(2);
+        expect(
+          (yield* lists(scopeKey)).map((page) => page.stats.assetCount),
+        ).toEqual([9, 10, 11, 12]);
+        expect(yield* lists("actor:other")).toEqual(other);
+        expect(reads).toBe(12);
       }).pipe(Effect.provide(layer));
     }),
 );

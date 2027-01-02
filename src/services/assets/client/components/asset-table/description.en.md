@@ -10,6 +10,8 @@ Pass `status` to show loading, errors, or a custom empty message.
 
 ## Row actions
 
+In React and Effect UI HTML, connected tables show renames and deletions immediately. If a rename fails, the previous name returns and the draft stays available for retry. After a bulk delete, files the server could not delete reappear.
+
 On a connected table, users with `read` permission can choose **View contents** on a ZIP package. The table requests relative paths from `GET /api/assets/:assetId/contents` when the dialog opens. The server verifies the archive and returns filenames only. Ordinary ZIPs have no contents action.
 
 Set `url` on a row to enable Download and Copy link. The Name column shows a thumbnail beside the filename for image files with a valid URL. For other files, or if the image fails to load, it shows the File Picker’s file-type icon beside the filename. A row without a URL has no built-in actions.

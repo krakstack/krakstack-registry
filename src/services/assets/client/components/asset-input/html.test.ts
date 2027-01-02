@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, Layer, Redacted, Stream } from "effect";
 import { Zip } from "effect/encoding";
+import { Reactivity } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
@@ -9,12 +10,11 @@ import { AssetLibraryActions, disabledAssetListLayer } from "../../library";
 
 const testLayer = Layer.mergeAll(
   TestHost.layer(),
+  Reactivity.layer,
   disabledAssetListLayer,
   Layer.succeed(AssetLibraryActions, {
     upload: () => Effect.die("Unexpected library upload"),
     publish: () => Effect.die("Unexpected library publication"),
-    remove: () => Effect.die("Unexpected library deletion"),
-    rename: () => Effect.die("Unexpected library rename"),
   }),
   assetUploadLayer({
     upload: () => Promise.reject(new Error("Unexpected upload")),
@@ -209,18 +209,21 @@ it.effect(
       const input = AssetInput.pipe(
         Component.provide(
           Layer.succeed(AssetLibraryActions, {
-            upload: (file, _, replaceId) =>
+            upload: ({ file, scopeKey, replaceId }) =>
               Effect.sync(() => {
                 requests.push(`${file.name}:${replaceId}`);
-                return { assetId: "existing", attemptId: "replacement" };
+                return {
+                  assetId: "existing",
+                  attemptId: "replacement",
+                  scopeKey,
+                };
               }),
-            publish: ({ assetId, attemptId }) =>
+            publish: ({ assetId, attemptId, scopeKey }) =>
               Effect.sync(() => {
+                expect(scopeKey).toBe("actor:org");
                 requests.push(`${assetId}:${attemptId}`);
                 return { status: "published" as const, assetId };
               }),
-            remove: () => Effect.die("Unexpected deletion"),
-            rename: () => Effect.die("Unexpected rename"),
           }),
         ),
       );

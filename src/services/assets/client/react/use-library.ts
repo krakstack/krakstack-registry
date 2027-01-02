@@ -7,6 +7,7 @@ import { React } from "@/lib/effect-ui-adapter/react";
 import {
   assetLibraryBehaviours,
   assetLibraryOptions,
+  visibleAssetPage,
   assetLibrarySnapshot,
   disabledAssetListLayer,
   emptyAssetLibrary,
@@ -40,15 +41,23 @@ export const useAssetLibrary = (
     [runtime, scopeKey],
   );
   const enabled = runtime !== undefined && scopeKey !== undefined;
-  const { queries } = React.useView(model, enabled && access ? { access } : {}, {
-    instanceKey: JSON.stringify([scopeKey, showFiles]),
-  });
+  const { queries } = React.useView(
+    model,
+    enabled && access ? { access } : {},
+    {
+      instanceKey: JSON.stringify([scopeKey, showFiles]),
+    },
+  );
   const result = queries?.library;
   return useMemo(
     () =>
       enabled
-        ? assetLibrarySnapshot(result ?? AsyncResult.initial())
+        ? assetLibrarySnapshot(
+            AsyncResult.map(result ?? AsyncResult.initial(), (page) =>
+              visibleAssetPage(page, showFiles),
+            ),
+          )
         : emptyAssetLibrary,
-    [enabled, result],
+    [enabled, result, showFiles],
   );
 };

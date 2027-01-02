@@ -6972,7 +6972,12 @@
         "@krak-stack/virtualized-combobox-react",
         "@krak-stack/krakstack-provider-react"
       ],
-      "dependencies": ["react", "lucide-react", "effect@^4.2.0"],
+      "dependencies": [
+        "react",
+        "lucide-react",
+        "@krak-stack/registry",
+        "effect@^4.2.1"
+      ],
       "files": [
         {
           "path": "src/services/assets/archive.ts",
@@ -6980,7 +6985,7 @@
           "target": "services/assets/archive.ts"
         },
         {
-          "path": "src/services/assets/client/library.ts",
+          "path": "registry/items/assets/library.ts",
           "type": "registry:lib",
           "target": "services/assets/library.ts"
         },
@@ -7059,7 +7064,12 @@
         "@krak-stack/virtualized-combobox-react",
         "@krak-stack/krakstack-provider-react"
       ],
-      "dependencies": ["react", "lucide-react", "effect@^4.2.0"],
+      "dependencies": [
+        "react",
+        "lucide-react",
+        "@krak-stack/registry",
+        "effect@^4.2.1"
+      ],
       "files": [
         {
           "path": "src/services/assets/archive.ts",
@@ -7067,7 +7077,7 @@
           "target": "services/assets/archive.ts"
         },
         {
-          "path": "src/services/assets/client/library.ts",
+          "path": "registry/items/assets/library.ts",
           "type": "registry:lib",
           "target": "services/assets/library.ts"
         },
@@ -7158,7 +7168,7 @@
         "@krak-stack/file-input-react",
         "@krak-stack/krakstack-provider-react"
       ],
-      "dependencies": ["react", "lucide-react", "effect@^4.2.0"],
+      "dependencies": ["react", "lucide-react", "effect@^4.2.1"],
       "files": [
         {
           "path": "src/services/assets/client/url.ts",
@@ -7237,7 +7247,7 @@
         "@krak-stack/file-input-react",
         "@krak-stack/krakstack-provider-react"
       ],
-      "dependencies": ["react", "lucide-react", "effect@^4.2.0"],
+      "dependencies": ["react", "lucide-react", "effect@^4.2.1"],
       "files": [
         {
           "path": "src/services/assets/client/url.ts",
@@ -7303,7 +7313,11 @@
         "@krak-stack/virtualized-combobox-html",
         "@krak-stack/krakstack-provider-html"
       ],
-      "dependencies": ["effect@^4.2.0", "lucide@^1.83.0"],
+      "dependencies": [
+        "@krak-stack/registry",
+        "effect@^4.2.1",
+        "lucide@^1.83.0"
+      ],
       "files": [
         {
           "path": "src/services/assets/archive.ts",
@@ -7311,7 +7325,7 @@
           "target": "services/assets/archive.ts"
         },
         {
-          "path": "src/services/assets/client/library.ts",
+          "path": "registry/items/assets/library.ts",
           "type": "registry:lib",
           "target": "services/assets/library.ts"
         },
@@ -7381,7 +7395,7 @@
         "@krak-stack/file-input-html",
         "@krak-stack/krakstack-provider-html"
       ],
-      "dependencies": ["effect@^4.2.0"],
+      "dependencies": ["effect@^4.2.1"],
       "files": [
         {
           "path": "src/services/assets/client/url.ts",
@@ -9984,7 +9998,7 @@
       "type": "registry:lib",
       "meta": {
         "createdAt": "2026-10-18",
-        "updatedAt": "2027-01-01",
+        "updatedAt": "2027-01-02",
         "layerDependencies": ["otlp"],
         "conditionalLayerDependencies": [
           {
@@ -10627,7 +10641,7 @@
       "type": "registry:component",
       "meta": {
         "createdAt": "2026-12-12",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2027-01-02",
         "title": {
           "en": "Events Table",
           "fr": "Tableau des événements"
@@ -10694,7 +10708,7 @@
       "type": "registry:component",
       "meta": {
         "createdAt": "2026-12-12",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2027-01-02",
         "title": {
           "en": "Events Table",
           "fr": "Tableau des événements"
@@ -10761,7 +10775,7 @@
       "type": "registry:component",
       "meta": {
         "createdAt": "2026-12-12",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2027-01-02",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/button-group",
@@ -10811,7 +10825,7 @@
       "type": "registry:component",
       "meta": {
         "createdAt": "2026-12-12",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2027-01-02",
         "title": {
           "en": "Sessions Table",
           "fr": "Tableau des sessions"
@@ -10879,7 +10893,7 @@
       "type": "registry:component",
       "meta": {
         "createdAt": "2026-12-12",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2027-01-02",
         "title": {
           "en": "Sessions Table",
           "fr": "Tableau des sessions"
@@ -11023,7 +11037,7 @@
       "type": "registry:component",
       "meta": {
         "createdAt": "2026-12-12",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2027-01-02",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/button-group",
@@ -11074,7 +11088,7 @@
       "type": "registry:component",
       "meta": {
         "createdAt": "2026-12-12",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2027-01-02",
         "title": {
           "en": "Session Details",
           "fr": "Détails de la session"
@@ -11138,7 +11152,7 @@
       "type": "registry:component",
       "meta": {
         "createdAt": "2026-12-12",
-        "updatedAt": "2026-12-14",
+        "updatedAt": "2027-01-02",
         "title": {
           "en": "Session Details",
           "fr": "Détails de la session"
@@ -11202,7 +11216,7 @@
       "type": "registry:component",
       "meta": {
         "createdAt": "2026-12-12",
-        "updatedAt": "2026-12-20",
+        "updatedAt": "2027-01-02",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/button-group",
@@ -11281,7 +11295,7 @@
       "title": "AGENTS.md",
       "description": "Reusable coding guidelines for AI agents covering localization, Effect services, schemas, APIs, React, Effect UI HTML, and testing.",
       "meta": {
-        "updatedAt": "2027-01-01",
+        "updatedAt": "2027-01-02",
         "title": {
           "en": "AGENTS.md",
           "fr": "AGENTS.md"

@@ -2,12 +2,22 @@ import {
   Context,
   Effect,
   Schema,
+  Struct,
   type ManagedRuntime,
-  type Layer,
+  Layer,
 } from "effect";
 import type { Sse } from "effect/encoding";
-import { AsyncResult } from "effect/reactivity";
-import { Component, Query, UiSchema, View } from "effect/ui";
+import { AsyncResult, Reactivity } from "effect/reactivity";
+import { HttpApiError } from "effect/http-api";
+import { AssetsApi } from "../api.group.js";
+import {
+  AssetIdsPayloadSchema,
+  AssetParamsSchema,
+  AssetRenamePayloadSchema,
+  type AssetUploadTargetSchema,
+} from "../api.schema.js";
+import { AssetsClient } from "./index.js";
+import { Component, Query, UiHttpApi, UiSchema, View } from "effect/ui";
 import {
   AssetListQuerySchema,
   AssetListSchema,
@@ -35,25 +45,151 @@ export const AssetListArgsSchema = Schema.Struct({
 }).annotate({ identifier: "AssetListArgs" });
 export type AssetListArgs = typeof AssetListArgsSchema.Type;
 
-const AssetListError = Schema.Literals([
-  "unauthorized",
-  "forbidden",
-  "unavailable",
-]).annotate({ identifier: "AssetListError" });
+const target = {
+  api: AssetsApi,
+  client: AssetsClient,
+  group: "assets",
+} as const;
+const scopeKey = AssetListArgsSchema.fields.scopeKey;
 
-export class AssetList extends Query.Service<AssetList>()(
+const filteredLists = (scope: string) => [
+  `@krak-stack/assets/filtered:${scope}`,
+];
+const unfilteredLists = (scope: string) => [`@krak-stack/assets/list:${scope}`];
+
+export const refreshPublishedAssets = (scope: string) =>
+  Reactivity.invalidate([...unfilteredLists(scope), ...filteredLists(scope)]);
+
+export class AssetList extends UiHttpApi.QueryService<AssetList>()(
   "@krak-stack/assets/AssetList",
   {
+    ...target,
+    endpoint: "list",
     args: AssetListArgsSchema,
-    success: AssetListSchema,
-    error: AssetListError,
+    request: (args) => ({
+      query: Struct.omit(args, ["scopeKey", "showFiles"]),
+    }),
+    reactivityKeys: ({ scopeKey, search, kind }) =>
+      search === undefined && kind === undefined
+        ? unfilteredLists(scopeKey)
+        : filteredLists(scopeKey),
     staleTime: "30 seconds",
   },
 ) {}
 
+// Search membership, ordering and aggregate totals come from the server.
+// Refresh on every exit: a lost response can follow a committed mutation.
+const refreshFilteredLists = <
+  Args extends { readonly scopeKey: string },
+  A,
+  E,
+  R,
+>(
+  run: (args: Args) => Effect.Effect<A, E, R>,
+) =>
+  Effect.map(
+    Reactivity.Reactivity,
+    (reactivity) => (args: Args) =>
+      run(args).pipe(
+        Effect.ensuring(reactivity.invalidate(filteredLists(args.scopeKey))),
+      ),
+  );
+
 export const disabledAssetListLayer = AssetList.toLayer(() =>
-  Effect.fail("unavailable"),
+  Effect.fail(new HttpApiError.Forbidden()),
 );
+
+export class PackageContents extends UiHttpApi.QueryService<PackageContents>()(
+  "@krak-stack/assets/PackageContents",
+  {
+    ...target,
+    endpoint: "packageContents",
+    args: {
+      ...AssetParamsSchema.fields,
+      scopeKey,
+      version: Schema.Int,
+      attempt: Schema.Int,
+    },
+    request: ({ assetId }) => ({ params: { assetId } }),
+    staleTime: 0,
+    idleTimeToLive: 0,
+  },
+) {}
+
+// A grant change can switch between these entries during a run. Patches also
+// invalidate the exact entries on settlement, including partial failures.
+type Page = typeof AssetList.success.Type;
+const patchLibrary = (
+  scopeKey: string,
+  update: (items: Page["items"]) => Page["items"],
+) =>
+  [false, true].map((showFiles) =>
+    AssetList.patch({ scopeKey, showFiles }, (page) => ({
+      ...page,
+      items: update(page.items),
+    })),
+  );
+
+export class RenameAsset extends UiHttpApi.CommandService<RenameAsset>()(
+  "@krak-stack/assets/RenameAsset",
+  {
+    ...target,
+    endpoint: "renameAsset",
+    args: {
+      scopeKey,
+      ...AssetParamsSchema.fields,
+      payload: AssetRenamePayloadSchema,
+    },
+    request: ({ assetId, payload }) => ({ params: { assetId }, payload }),
+    mode: "queue",
+    runGroup: ["scopeKey", "assetId"],
+    optimistic: ({ scopeKey, assetId, payload }) =>
+      patchLibrary(scopeKey, (items) =>
+        items.map((item) =>
+          item.id === assetId ? { ...item, name: payload.name } : item,
+        ),
+      ),
+  },
+) {
+  static override readonly layer: Layer.Layer<
+    RenameAsset,
+    never,
+    AssetsClient
+  > = this.toLayer(Effect.flatMap(this, refreshFilteredLists)).pipe(
+    Layer.provide([super.layer, Reactivity.layer]),
+  );
+}
+
+export class DeleteAssets extends UiHttpApi.CommandService<DeleteAssets>()(
+  "@krak-stack/assets/DeleteAssets",
+  {
+    ...target,
+    endpoint: "deleteAssets",
+    args: { scopeKey, payload: AssetIdsPayloadSchema },
+    request: ({ payload }) => ({ payload }),
+    mode: "queue",
+    runGroup: ["scopeKey"],
+    optimistic: ({ scopeKey, payload }) => {
+      const deleted = new Set(payload.ids);
+      return patchLibrary(scopeKey, (items) =>
+        items.filter(({ id }) => !deleted.has(id)),
+      );
+    },
+  },
+) {
+  static override readonly layer: Layer.Layer<
+    DeleteAssets,
+    never,
+    AssetsClient
+  > = this.toLayer(Effect.flatMap(this, refreshFilteredLists)).pipe(
+    Layer.provide([super.layer, Reactivity.layer]),
+  );
+}
+
+export const visibleAssetPage = (page: Page, showFiles: boolean): Page =>
+  showFiles
+    ? page
+    : { ...page, items: page.items.map((item) => Struct.omit(item, ["url"])) };
 
 export const assetListArgs = (
   scopeKey: string,
@@ -140,7 +276,18 @@ const options = {
 const definition = Component.define(options);
 export const AssetLibraryModel = definition.make({
   init: () => emptyAssetLibrary,
-  update: definition.update({ LibraryChanged: (_, { library }) => library }),
+  update: definition.update({
+    LibraryChanged: ($, { library }) =>
+      library.data
+        ? {
+            ...library,
+            data: visibleAssetPage(
+              library.data,
+              $.props.access.permissions.includes("read"),
+            ),
+          }
+        : library,
+  }),
   view: () => View.text(""),
 });
 
@@ -155,57 +302,48 @@ export const AssetUploadTransportMessages = {
   },
 };
 
-export type AssetStagedUpload = {
-  readonly assetId: string;
-  readonly attemptId?: string | undefined;
-};
+export type AssetStagedUpload = typeof AssetUploadTargetSchema.Type &
+  Pick<AssetListArgs, "scopeKey">;
 export type AssetPublicationResult =
   | { readonly status: "published"; readonly assetId: string }
   | { readonly status: "rejected"; readonly reason: "rejected" | "failed" };
-export type AssetDeleteReport = {
-  readonly deletedIds: readonly string[];
-  readonly failures: readonly {
-    readonly id: string;
-    readonly reason: "in_use" | "not_found";
-  }[];
-};
+export type AssetDeleteReport = typeof DeleteAssets.success.Type;
 type AssetActionError = Error | "unavailable";
 
 /** The host supplies an authenticated transport. The UI owns query and mutation state. */
 export class AssetLibraryActions extends Context.Service<
   AssetLibraryActions,
   {
-    readonly packageContents?: (
-      assetId: string,
-    ) => Effect.Effect<readonly string[], "unavailable">;
-    readonly upload: (
-      file: File,
-      progress: (percent: number) => void,
-      replaceId?: string,
-      zipMode?: ZipMode,
-    ) => Effect.Effect<AssetStagedUpload, AssetActionError>;
+    readonly upload: (input: {
+      readonly file: File;
+      readonly progress: (percent: number) => void;
+      readonly scopeKey: string;
+      readonly replaceId?: string | undefined;
+      readonly zipMode?: ZipMode | undefined;
+    }) => Effect.Effect<AssetStagedUpload, AssetActionError>;
     readonly publish: (
       upload: AssetStagedUpload,
       onMalwareCheck?: () => void,
     ) => Effect.Effect<
       AssetPublicationResult,
       AssetActionError | Sse.Retry,
-      Query.Cache
+      Reactivity.Reactivity
     >;
-    readonly remove: (
-      ids: readonly string[],
-    ) => Effect.Effect<AssetDeleteReport, AssetActionError, Query.Cache>;
-    readonly rename: (
-      assetId: string,
-      name: string,
-    ) => Effect.Effect<void, AssetActionError, Query.Cache>;
   }
 >()("@krak-stack/assets/AssetLibraryActions") {}
 
 export type AssetLibraryRuntime = {
-  readonly layer: Layer.Layer<AssetList | AssetLibraryActions | Query.Cache>;
+  readonly layer: Layer.Layer<
+    | AssetList
+    | PackageContents
+    | RenameAsset
+    | DeleteAssets
+    | AssetLibraryActions
+    | Reactivity.Reactivity
+    | Query.Cache
+  >;
   readonly runPromise: ManagedRuntime.ManagedRuntime<
-    AssetLibraryActions | Query.Cache,
+    AssetLibraryActions | Reactivity.Reactivity,
     never
   >["runPromise"];
 };

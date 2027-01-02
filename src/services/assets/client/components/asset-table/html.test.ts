@@ -1,5 +1,7 @@
 import { expect, it } from "@effect/vitest";
-import { Effect, Layer } from "effect";
+import { Deferred, Effect, Layer } from "effect";
+import { HttpApiError } from "effect/http-api";
+import { Reactivity } from "effect/reactivity";
 import { Query } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
@@ -9,15 +11,25 @@ import { assets, previewExamples } from "./index.preview";
 import {
   AssetLibraryActions,
   AssetList,
+  PackageContents,
+  RenameAsset,
+  DeleteAssets,
   disabledAssetListLayer,
 } from "../../library";
 
-const host = Layer.merge(TestHost.layer(), Layer.mock(RunAssetUpload, {}));
+const host = Layer.mergeAll(
+  TestHost.layer(),
+  Reactivity.layer,
+  Layer.mock(RunAssetUpload, {}),
+);
 const staticRows = Layer.mergeAll(
   host,
-  Query.layer(),
+  Query.layer().pipe(Layer.provide(Reactivity.layer)),
   disabledAssetListLayer,
   Layer.mock(AssetLibraryActions, {}),
+  Layer.mock(PackageContents, {}),
+  Layer.mock(RenameAsset, {}),
+  Layer.mock(DeleteAssets, {}),
 );
 
 it.effect("renders filenames and localized file sizes in Effect HTML", () =>
@@ -51,6 +63,75 @@ it.effect(
       yield* play.expect(Locator.text("cover.png")).toBeAbsent();
       expect(play.root.emitted).toHaveLength(0);
     }).pipe(Effect.provide(Layer.merge(host, previewExamples[0]!.layer))),
+);
+
+it.effect.each(["partial", "lost response"])(
+  "reconciles optimistic bulk delete after %s",
+  (outcome) =>
+    Effect.gen(function* () {
+      const removed = {
+        ...assets[0]!,
+        id: "6f0dac0c-af27-4830-ba7a-24110ef16a0a",
+      };
+      const kept = {
+        ...assets[1]!,
+        id: "8b926c4e-5137-4ad4-8406-bf855fed5eea",
+      };
+      let items = [removed, kept];
+      const release = yield* Deferred.make<void>();
+      const layer = Layer.mergeAll(
+        Layer.mock(AssetLibraryActions, {}),
+        Layer.mock(PackageContents, {}),
+        Layer.mock(RenameAsset, {}),
+        AssetList.toLayer(() =>
+          Effect.sync(() => ({
+            items,
+            stats: { assetCount: items.length, storageUsedBytes: 0 },
+          })),
+        ),
+        DeleteAssets.toLayer(({ payload, scopeKey }) =>
+          Effect.gen(function* () {
+            expect(scopeKey).toBe("org");
+            expect(new Set(payload.ids)).toEqual(
+              new Set([removed.id, kept.id]),
+            );
+            yield* Deferred.await(release);
+            items = [kept];
+            if (outcome === "lost response")
+              return yield* new HttpApiError.InternalServerError();
+            return {
+              deletedIds: [removed.id],
+              failures: [{ id: kept.id, reason: "in_use" as const }],
+            };
+          }),
+        ),
+      );
+      yield* Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(AssetTable, {
+          access: { scopeKey: "org", permissions: ["list", "delete"] },
+        });
+        const cell = (name: string) => HtmlLocator.role("cell", { name });
+        yield* play.click(
+          HtmlLocator.role("checkbox", {
+            name: "Select all rows on this page",
+          }),
+        );
+        yield* play.click(HtmlLocator.role("menuitem", { name: "Selected 2" }));
+        yield* play.click(
+          HtmlLocator.role("menuitem", { name: "Delete selected" }),
+        );
+        yield* play.expect(cell(removed.name)).toBeAbsent();
+        yield* play.expect(cell(kept.name)).toBeAbsent();
+        yield* Deferred.succeed(release, undefined);
+        yield* play.expect(HtmlLocator.role("alert")).toExist();
+        expect(
+          play.root.entry(AssetList, { scopeKey: "org", showFiles: false })
+            ?.view,
+        ).toMatchObject({ value: { items: [kept] } });
+        yield* play.expect(cell(removed.name)).toBeAbsent();
+        yield* play.expect(cell(kept.name)).toExist();
+      }).pipe(Effect.provide(layer));
+    }).pipe(Effect.provide(host)),
 );
 
 it.effect("routes row actions to the host with the asset ID", () =>
@@ -153,23 +234,26 @@ it.effect(
       Effect.provide(
         Layer.mergeAll(
           host,
-          Query.layer(),
+          Query.layer().pipe(Layer.provide(Reactivity.layer)),
           AssetList.toLayer(() =>
             Effect.sync(() => ({
               items: [{ ...asset, name }],
               stats: { assetCount: 1, storageUsedBytes: asset.byteSize },
             })),
           ),
-          Layer.mock(AssetLibraryActions, {
-            rename: (id, nextName) =>
-              Effect.suspend(() => {
-                expect(id).toBe(asset.id);
-                attempts.push(nextName);
-                if (attempts.length === 1) return Effect.fail("unavailable");
-                name = nextName;
-                return AssetList.invalidate();
-              }),
-          }),
+          Layer.mock(AssetLibraryActions, {}),
+          Layer.mock(PackageContents, {}),
+          Layer.mock(DeleteAssets, {}),
+          RenameAsset.toLayer(({ assetId: id, payload: { name: nextName } }) =>
+            Effect.suspend(() => {
+              expect(id).toBe(asset.id);
+              attempts.push(nextName);
+              if (attempts.length === 1)
+                return Effect.fail(new HttpApiError.Forbidden());
+              name = nextName;
+              return Effect.void;
+            }),
+          ),
         ),
       ),
     );

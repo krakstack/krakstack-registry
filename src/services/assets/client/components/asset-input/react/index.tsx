@@ -30,6 +30,7 @@ import { UploadSession, type AssetUploadOptions } from "../upload";
 import { FileTypeIcon } from "@/components/file-input/react";
 import { assetImage } from "../../../url";
 import {
+  visibleAssetPage,
   disabledAssetListLayer,
   type AssetLibraryRuntime,
 } from "../../../library";
@@ -131,7 +132,7 @@ const AssetInputView = <Context,>(props: AssetInputProps<Context>) => {
       ? access
       : undefined;
   const listRuntime = listAccess ? runtime : undefined;
-  const showFiles = listAccess?.permissions.includes("read");
+  const showFiles = listAccess?.permissions.includes("read") ?? false;
   // Discard the old snapshot before rendering with a different file grant.
   const component = useMemo(
     () =>
@@ -152,7 +153,7 @@ const AssetInputView = <Context,>(props: AssetInputProps<Context>) => {
     suppliedAssets ??
     (listAccess
       ? AsyncResult.isSuccess(result)
-        ? result.value.items
+        ? visibleAssetPage(result.value, showFiles).items
         : []
       : undefined);
   const id = useId();
@@ -171,8 +172,12 @@ const AssetInputView = <Context,>(props: AssetInputProps<Context>) => {
   const locale = useKrakstackLocale(localeOverride);
   const connectedUploader =
     runtime &&
-    hasAssetPermission(access?.permissions, replaceId ? "replace" : "create")
-      ? libraryUpload(runtime.runPromise, locale, replaceId)
+    access &&
+    hasAssetPermission(access.permissions, replaceId ? "replace" : "create")
+      ? libraryUpload(runtime.runPromise, locale, {
+          scopeKey: access.scopeKey,
+          replaceId,
+        })
       : undefined;
   const labels = assetInputMessages(locale, messages);
   const library = new Map(assets?.map((asset) => [asset.id, asset]));
