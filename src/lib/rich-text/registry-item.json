@@ -29,7 +29,11 @@
         "@tiptap/starter-kit@^3.35.1"
       ],
       "imports": {
-        "@/lib/rich-text/model": "@krak-stack/registry/rich-text/model"
+        "@/lib/rich-text/model": "@krak-stack/registry/rich-text/model",
+        "@/lib/rich-text/extensions/lists": "@krak-stack/registry/rich-text/extensions/lists",
+        "@/lib/rich-text/extensions/markdown-clipboard": "@krak-stack/registry/rich-text/extensions/markdown-clipboard",
+        "@/lib/rich-text/extensions/validation": "@krak-stack/registry/rich-text/extensions/validation",
+        "@/lib/rich-text/extensions/variables": "@krak-stack/registry/rich-text/extensions/variables"
       }
     }
   },
@@ -45,14 +49,29 @@
       "target": "lib/rich-text/model.ts"
     },
     {
+      "path": "src/lib/rich-text/extensions/variables.ts",
+      "type": "registry:lib",
+      "target": "lib/rich-text/extensions/variables.ts"
+    },
+    {
       "path": "src/lib/rich-text/tiptap.ts",
       "type": "registry:lib",
       "target": "lib/rich-text/tiptap.ts"
     },
     {
-      "path": "src/lib/rich-text/markdown.ts",
+      "path": "src/lib/rich-text/extensions/lists.ts",
       "type": "registry:lib",
-      "target": "lib/rich-text/markdown.ts"
+      "target": "lib/rich-text/extensions/lists.ts"
+    },
+    {
+      "path": "src/lib/rich-text/extensions/markdown-clipboard.ts",
+      "type": "registry:lib",
+      "target": "lib/rich-text/extensions/markdown-clipboard.ts"
+    },
+    {
+      "path": "src/lib/rich-text/extensions/validation.ts",
+      "type": "registry:lib",
+      "target": "lib/rich-text/extensions/validation.ts"
     }
   ],
   "dependencies": [

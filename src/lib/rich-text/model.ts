@@ -15,14 +15,17 @@ export const richTextFromString = (text: string): JSONContent => ({
   })),
 });
 
+let plainTextSchema: ReturnType<typeof getSchema> | undefined;
+const decodeDocument = Schema.decodeSync(RichTextDocument);
+
 /** Uses Tiptap's serializer, including native mention tokens for variables. */
 export const richTextPlainText = (
   value: JSONContent,
   values?: Readonly<Record<string, string>>,
 ) => {
-  const decoded = Schema.decodeSync(RichTextDocument)(value);
-  const schema = getSchema(richTextExtensions());
-  return getText(schema.nodeFromJSON(decoded), {
+  const decoded = decodeDocument(value);
+  plainTextSchema ??= getSchema(richTextExtensions());
+  return getText(plainTextSchema.nodeFromJSON(decoded), {
     blockSeparator: "\n",
     textSerializers: {
       mention: ({ node }) => {

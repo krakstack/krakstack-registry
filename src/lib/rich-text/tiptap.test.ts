@@ -2,9 +2,12 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Editor, type JSONContent } from "@tiptap/core";
 import { Schema } from "effect";
-import { richTextExtensions, richTextValidation } from "./tiptap";
+import { richTextExtensions } from "./tiptap";
+import { ValidationExtension } from "./extensions/validation";
 import { RichTextDocument } from "./schema";
 import { richTextFromString, richTextPlainText } from "./model";
+import { VariableExtension } from "./extensions/variables";
+import StarterKit from "@tiptap/starter-kit";
 
 const typeText = ({ view }: Editor, text: string) => {
   for (const character of text) {
@@ -18,6 +21,27 @@ const typeText = ({ view }: Editor, text: string) => {
 };
 
 describe("native Tiptap documents", () => {
+  it("configures variables directly alongside StarterKit", () => {
+    const editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [
+        StarterKit,
+        VariableExtension.configure({
+          variables: [
+            { key: "city", label: "City", type: "text", sample: "Paris" },
+          ],
+        }),
+      ],
+    });
+    try {
+      editor.commands.insertContent({ type: "mention", attrs: { id: "city" } });
+      expect(editor.getText()).toBe("{{city}}");
+      expect(editor.view.dom.textContent).toBe("{{City}}");
+    } finally {
+      editor.destroy();
+    }
+  });
+
   it.each([
     ...["[] ", "[ ] "].map((marker) => ({
       first: "1. ",
@@ -212,7 +236,7 @@ describe("native Tiptap documents", () => {
       element: document.createElement("div"),
       extensions: [
         ...richTextExtensions(),
-        richTextValidation({
+        ValidationExtension.configure({
           maxLength: () => 20,
           onInvalid: (value) => {
             invalid = value;

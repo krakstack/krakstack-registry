@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import type { JSONContent } from "@tiptap/core";
 import { compileMarkdown } from "@/components/markdown/server";
-import { serializeRichTextMarkdown } from "@/lib/rich-text/markdown";
+import { serializeRichTextMarkdown } from "@/lib/rich-text/extensions/markdown-clipboard";
 import { RichTextVariable } from "@/lib/rich-text/schema";
 import { m } from "@/paraglide/messages";
 import type {

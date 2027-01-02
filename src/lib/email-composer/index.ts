@@ -2,7 +2,7 @@ import { composeReactEmail, EmailNode } from "@react-email/editor/core";
 import { StarterKit } from "@react-email/editor/extensions";
 import type { Editor, Extensions } from "@tiptap/core";
 import { Effect, Schema } from "effect";
-import { richTextMention } from "@/lib/rich-text/tiptap";
+import { VariableExtension } from "@/lib/rich-text/extensions/variables";
 import { RichTextLink, RichTextVariable } from "@/lib/rich-text/schema";
 import { EmailComposerExportError, EmailExport } from "./schema";
 
@@ -22,7 +22,7 @@ export const createEmailComposerExtensions = (
     FourColumns: false,
     ColumnsColumn: false,
   }),
-  EmailNode.from(richTextMention(), ({ node }) =>
+  EmailNode.from(VariableExtension, ({ node }) =>
     resolveVariable(
       Schema.decodeUnknownSync(RichTextVariable.fields.key)(node.attrs?.id),
     ),

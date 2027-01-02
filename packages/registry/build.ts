@@ -260,7 +260,6 @@ const buildRegistry = Effect.gen(function* () {
       "lib/providers/cnpg/connect-postgres",
       "lib/providers/kubectl/command",
       "lib/rich-text/tiptap",
-      "lib/rich-text/markdown",
       "services/assets/client/components/asset-input/index",
       "services/assets/client/components/asset-input/schema",
       "services/assets/client/components/asset-table/index",

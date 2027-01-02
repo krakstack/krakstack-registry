@@ -233,6 +233,22 @@
       "types": "./dist/lib/rich-text/model.d.ts",
       "import": "./dist/lib/rich-text/model.js"
     },
+    "./rich-text/extensions/lists": {
+      "types": "./dist/lib/rich-text/extensions/lists.d.ts",
+      "import": "./dist/lib/rich-text/extensions/lists.js"
+    },
+    "./rich-text/extensions/markdown-clipboard": {
+      "types": "./dist/lib/rich-text/extensions/markdown-clipboard.d.ts",
+      "import": "./dist/lib/rich-text/extensions/markdown-clipboard.js"
+    },
+    "./rich-text/extensions/validation": {
+      "types": "./dist/lib/rich-text/extensions/validation.d.ts",
+      "import": "./dist/lib/rich-text/extensions/validation.js"
+    },
+    "./rich-text/extensions/variables": {
+      "types": "./dist/lib/rich-text/extensions/variables.d.ts",
+      "import": "./dist/lib/rich-text/extensions/variables.js"
+    },
     "./email-composer/core": {
       "types": "./dist/lib/email-composer/index.d.ts",
       "import": "./dist/lib/email-composer/index.js"

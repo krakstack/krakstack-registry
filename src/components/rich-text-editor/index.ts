@@ -13,13 +13,14 @@ import {
 import { closeHistory } from "@tiptap/pm/history";
 import { EditorState, Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { richTextMarkdownClipboard } from "@/lib/rich-text/markdown";
+import { MarkdownClipboardExtension } from "@/lib/rich-text/extensions/markdown-clipboard";
+import { ValidationExtension } from "@/lib/rich-text/extensions/validation";
 import {
   RichTextDocument,
   RichTextLink,
   type RichTextVariable,
 } from "@/lib/rich-text/schema";
-import { richTextExtensions, richTextValidation } from "@/lib/rich-text/tiptap";
+import { richTextExtensions } from "@/lib/rich-text/tiptap";
 import {
   RichTextEditorFields,
   RichTextEditorPropsSchema,
@@ -917,7 +918,7 @@ export const richTextEngineOptions = (
       variables,
       taskLabel: () => readSurface().taskLabel,
     }),
-    richTextMarkdownClipboard,
+    MarkdownClipboardExtension,
   ];
   return {
     content: decodeDocument(initial.props.value),
@@ -928,7 +929,7 @@ export const richTextEngineOptions = (
         ? extensions
         : (extensions?.(defaults, variables) ?? defaults)),
       richTextFormattingExtension(readSurface, send),
-      richTextValidation({
+      ValidationExtension.configure({
         maxLength: () => readSurface().props.maxLength,
         onInvalid: (invalid) =>
           send(RichTextEditorMessage.Invalid({ invalid })),

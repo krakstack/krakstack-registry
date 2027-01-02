@@ -4,8 +4,8 @@ import { closeHistory } from "@tiptap/pm/history";
 import { Slice } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { Schema } from "effect";
-import { RichTextDocument, RichTextLink } from "./schema";
-import { richTextExtensions } from "./tiptap";
+import { RichTextDocument, RichTextLink } from "../schema";
+import { richTextExtensions } from "../tiptap";
 
 const bareTaskLine = String.raw` {0,3}\[[ xX]\](?:[ \t]+[^\n]*)?(?:\n|$)`;
 const bareTaskBlock = new RegExp(
@@ -191,7 +191,7 @@ const isSourceText = ({ content }: Slice) => {
   );
 };
 
-export const richTextMarkdownClipboard = Extension.create({
+export const MarkdownClipboardExtension = Extension.create({
   name: "richTextMarkdownClipboard",
   addProseMirrorPlugins: () => {
     let pasteAsPlainText = false;
