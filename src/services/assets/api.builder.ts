@@ -7,6 +7,7 @@ import {
   type HttpApiEndpoint,
 } from "effect/http-api";
 import type { AssetsAuthorization } from "./access.js";
+import { hasAssetPermission } from "./schema.js";
 import { AssetsApi } from "./api.group.js";
 import type { Assets } from "./index.js";
 import { packageKey } from "./catalog.js";
@@ -24,7 +25,7 @@ const requirePermission = Effect.fn("Assets.requirePermission")(function* (
   permission: AssetPermission,
 ) {
   const context = yield* access.resolve;
-  if (!context.permissions.includes(permission))
+  if (!hasAssetPermission(context.permissions, permission))
     return yield* new HttpApiError.Forbidden();
   return context;
 });
@@ -65,7 +66,10 @@ const authorizedUpload = Effect.fnUntraced(function* (
   { assetId, attemptId }: { assetId: string; attemptId?: string | undefined },
 ) {
   const { organizationId, actorId, permissions } = yield* access.resolve;
-  if (!permissions.includes("create") && !permissions.includes("update"))
+  if (
+    !permissions.includes("create") &&
+    !hasAssetPermission(permissions, "replace")
+  )
     return yield* new HttpApiError.Forbidden();
   const key: typeof AssetUploadScanKey.Type = {
     organizationId,
@@ -86,7 +90,7 @@ const authorizedUpload = Effect.fnUntraced(function* (
       : intent.assetId?.toLowerCase() !== assetId.toLowerCase()
   )
     return yield* notFound();
-  if (!permissions.includes(intent.assetId ? "update" : "create"))
+  if (!hasAssetPermission(permissions, intent.assetId ? "replace" : "create"))
     return yield* new HttpApiError.Forbidden();
   return { key, intent };
 });
@@ -368,7 +372,10 @@ export const makeAssetsHandlers = (
     () =>
       Effect.gen(function* () {
         const { permissions } = yield* access.resolve;
-        if (!permissions.includes("create") && !permissions.includes("update"))
+        if (
+          !permissions.includes("create") &&
+          !hasAssetPermission(permissions, "replace")
+        )
           return yield* new HttpApiError.Forbidden();
         return (yield* Effect.service(service)).uploadOptions;
       }),
@@ -381,7 +388,7 @@ export const makeAssetsHandlers = (
       Effect.gen(function* () {
         const { organizationId, actorId } = yield* requirePermission(
           access,
-          payload.assetId ? "update" : "create",
+          payload.assetId ? "replace" : "create",
         );
         const assets = yield* Effect.service(service);
         const { uploadToken, ...upload } = yield* assets
@@ -424,7 +431,7 @@ export const makeAssetsHandlers = (
         const assets = yield* Effect.service(service);
         const { organizationId, actorId } = yield* requirePermission(
           access,
-          query.attemptId ? "update" : "create",
+          query.attemptId ? "replace" : "create",
         );
         yield* assets.putUpload({
           key: {
@@ -511,7 +518,7 @@ export const makeAssetsHandlers = (
     "renameAsset",
     ({ params, payload }) =>
       Effect.gen(function* () {
-        const { organizationId } = yield* requirePermission(access, "update");
+        const { organizationId } = yield* requirePermission(access, "rename");
         const assets = yield* Effect.service(service);
         yield* assets
           .rename({ ...params, ...payload, organizationId })

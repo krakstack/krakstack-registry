@@ -5,8 +5,21 @@ export const AssetPermissionSchema = Schema.Literals([
   "create",
   "read",
   "update",
+  "rename",
+  "replace",
   "delete",
 ]).annotate({ identifier: "AssetPermission" });
+
+/** The original update grant authorizes both operations. */
+export const hasAssetPermission = (
+  permissions: readonly (typeof AssetPermissionSchema.Type)[] | undefined,
+  operation: typeof AssetPermissionSchema.Type,
+) =>
+  Boolean(
+    permissions?.includes(operation) ||
+    ((operation === "rename" || operation === "replace") &&
+      permissions?.includes("update")),
+  );
 
 export const AssetListQuerySchema = Schema.Struct({
   search: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(200))),

@@ -92,7 +92,11 @@ it.effect("stages files dropped on the table for review", () =>
   Effect.gen(function* () {
     const play = yield* HtmlPlay.make(AssetTable, {
       access: { scopeKey: "test", permissions: ["create"] },
+      showUploadTrigger: false,
     });
+    yield* play
+      .expect(HtmlLocator.role("button", { name: "Upload" }))
+      .toBeAbsent();
     yield* play.drop(Locator.text("No assets found."), {
       files: [
         new File(["one"], "One.pdf", { type: "application/pdf" }),
@@ -115,7 +119,7 @@ it.effect(
     const attempts: string[] = [];
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(AssetTable, {
-        access: { scopeKey: "test", permissions: ["list", "update", "create"] },
+        access: { scopeKey: "test", permissions: ["list", "rename", "create"] },
       });
       const field = HtmlLocator.role("textbox", { name: "Name" });
       const dialog = HtmlLocator.role("dialog", { name: "Edit" });
@@ -123,6 +127,9 @@ it.effect(
         yield* play.click(
           HtmlLocator.role("button", { name: `Actions: ${name}` }),
         );
+        yield* play
+          .expect(HtmlLocator.role("menuitem", { name: "Replace" }))
+          .toBeAbsent();
         yield* play.click(HtmlLocator.role("menuitem", { name: "Edit" }));
       });
 

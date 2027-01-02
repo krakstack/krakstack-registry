@@ -1,6 +1,7 @@
 "use client";
 
 import { FolderOpen, X } from "lucide-react";
+import { hasAssetPermission } from "../../../../schema";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import {
@@ -169,7 +170,8 @@ const AssetInputView = <Context,>(props: AssetInputProps<Context>) => {
   };
   const locale = useKrakstackLocale(localeOverride);
   const connectedUploader =
-    runtime && access?.permissions.includes(replaceId ? "update" : "create")
+    runtime &&
+    hasAssetPermission(access?.permissions, replaceId ? "replace" : "create")
       ? libraryUpload(runtime.runPromise, locale, replaceId)
       : undefined;
   const labels = assetInputMessages(locale, messages);

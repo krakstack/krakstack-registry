@@ -3,6 +3,7 @@ import { AsyncResult } from "effect/reactivity";
 import { AssetLibraryActions } from "../../../library";
 import { Component, Query } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { hasAssetPermission } from "../../../../schema";
 import { Dialog, Field, FileDrop } from "effect/ui/kit";
 import { FileDropZone } from "@/components/effectcn/file-drop";
 import { Button, buttonVariants } from "@/components/effectcn/button";
@@ -74,6 +75,7 @@ const props = assetInputOptions.props
   .mapFields((fields) => ({
     ...fields,
     dropZone: Schema.optionalKey(Schema.Boolean),
+    showUploadTrigger: Schema.optionalKey(Schema.Boolean),
   }))
   .annotate({ identifier: "AssetInputHtmlProps" });
 
@@ -398,6 +400,7 @@ const AssetInputView = Html.component({
                 h.div.children(
                   showPicker &&
                     buttonTrigger &&
+                    p.showUploadTrigger !== false &&
                     dialog
                       .trigger(
                         h.button.class(buttonVariants()).attr("type", "button"),
@@ -458,27 +461,29 @@ const AssetInputView = Html.component({
         ),
     });
     if (!p.dropZone) return field;
-    return h.div.class("grid min-w-0 gap-4").children(
-      !p.disabled && field,
-      upload && !p.disabled
-        ? FileDrop(h, {
-            props: { multiple: p.multiple, disabled: model.open },
-            onEmit: {
-              Picked: ({ files }) =>
-                !model.open
-                  ? Message.Stage({
-                      files: files.map((file) => Redacted.make(file)),
-                    })
-                  : undefined,
-              Rejected: () => undefined,
-            },
-            view: (drop) =>
-              FileDropZone(h, drop, {
-                class: `${assetDropZoneClass} items-stretch justify-normal rounded-none border-0 bg-transparent p-0 text-left`,
-              }).children(h.slots.dropContent),
-          })
-        : h.slots.dropContent,
-    );
+    return h.div
+      .class("grid min-w-0", p.showUploadTrigger !== false && "gap-4")
+      .children(
+        !p.disabled && field,
+        upload && !p.disabled
+          ? FileDrop(h, {
+              props: { multiple: p.multiple, disabled: model.open },
+              onEmit: {
+                Picked: ({ files }) =>
+                  !model.open
+                    ? Message.Stage({
+                        files: files.map((file) => Redacted.make(file)),
+                      })
+                    : undefined,
+                Rejected: () => undefined,
+              },
+              view: (drop) =>
+                FileDropZone(h, drop, {
+                  class: `${assetDropZoneClass} items-stretch justify-normal rounded-none border-0 bg-transparent p-0 text-left`,
+                }).children(h.slots.dropContent),
+            })
+          : h.slots.dropContent,
+      );
   },
 });
 
@@ -523,7 +528,7 @@ export const AssetInput = Html.component({
         : undefined);
     const connected =
       !uploader &&
-      access?.permissions.includes(replaceId ? "update" : "create");
+      hasAssetPermission(access?.permissions, replaceId ? "replace" : "create");
     const Input = connected ? ConnectedAssetInput : AssetInputView;
     const locale = h.props.locale ?? h.reads.localeConfig?.locale ?? "en";
     return Input(h, {

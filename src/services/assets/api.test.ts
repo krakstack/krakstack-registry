@@ -58,7 +58,15 @@ it.effect(
             AssetsAccess,
             AssetsAccess.permissionsForRoles([role]),
           )).permissions,
-        ).toEqual(["list", "create", "read", "update", "delete"]);
+        ).toEqual([
+          "list",
+          "create",
+          "read",
+          "update",
+          "rename",
+          "replace",
+          "delete",
+        ]);
       }
       expect((yield* resolve(AssetsAccess)).permissions).toEqual([]);
       expect(
@@ -84,6 +92,22 @@ it.effect(
           permissions: AssetPermission[];
         }
       >([
+        [
+          "renamer",
+          {
+            actorId: "member",
+            organizationId: "org-a",
+            permissions: ["create", "rename"],
+          },
+        ],
+        [
+          "replacer",
+          {
+            actorId: "member",
+            organizationId: "org-a",
+            permissions: ["replace"],
+          },
+        ],
         [
           "member",
           {
@@ -354,6 +378,14 @@ it.effect(
       const rename = (session: string, name: string) =>
         request(`/api/assets/${id}`, session, { name }, "PATCH");
       expect((yield* rename("member", "  New logo.png  ")).status).toBe(204);
+      expect((yield* rename("renamer", "New logo.png")).status).toBe(204);
+      expect((yield* rename("replacer", "New logo.png")).status).toBe(403);
+      expect((yield* request("/api/assets", "renamer", intent)).status).toBe(
+        403,
+      );
+      expect((yield* request("/api/assets", "replacer", intent)).status).toBe(
+        200,
+      );
       expect((yield* rename("member", "   ")).status).toBe(400);
       expect((yield* rename("lister", "New logo.png")).status).toBe(403);
       expect((yield* rename("other-org", "New logo.png")).status).toBe(404);
@@ -442,6 +474,8 @@ it.effect(
       const path = `/api/assets/${id}`;
       const complete = `${path}/complete?attemptId=${uploadToken}`;
       const scan = `${path}?attemptId=${uploadToken}`;
+      expect((yield* request(complete, "renamer", "POST")).status).toBe(403);
+      expect((yield* request(scan, "replacer")).status).toBe(200);
       expect(
         (yield* request(complete, "member-create-only", "POST")).status,
       ).toBe(403);

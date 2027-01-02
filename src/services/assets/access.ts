@@ -40,6 +40,8 @@ const actions = [
   "asset:read",
   "asset:create",
   "asset:update",
+  "asset:rename",
+  "asset:replace",
   "asset:delete",
 ] as const;
 const roles = {
@@ -63,6 +65,8 @@ export const AssetsAccess = {
     read: access.qualify("asset:read"),
     create: access.qualify("asset:create"),
     update: access.qualify("asset:update"),
+    rename: access.qualify("asset:rename"),
+    replace: access.qualify("asset:replace"),
     delete: access.qualify("asset:delete"),
   }),
   /** Use the exact permission identifiers supplied by a custom actor provider. */

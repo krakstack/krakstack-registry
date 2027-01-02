@@ -2,6 +2,7 @@ import { Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { AssetInput } from "../../asset-input/html";
 import type { AssetLibraryAccess } from "../../../library";
+import { hasAssetPermission } from "../../../../schema";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Dialog } from "effect/ui/kit";
@@ -39,6 +40,7 @@ import {
   AssetTableManagementMessage as Manage,
   assetTableManagementOptions,
   assetTableManagementBehaviours,
+  pendingAssetRows,
   assetTableLibraryOptions,
   assetTableManagementLayer,
   assetCopyUrl,
@@ -86,25 +88,27 @@ const ConnectedAssetTable = Html.component({
       const result = h.queries.library;
       const { access, actions = [] } = h.props;
       const can = (permission: AssetLibraryAccess["permissions"][number]) =>
-        access?.permissions.includes(permission);
+        hasAssetPermission(access?.permissions, permission);
       const locale = h.props.locale ?? h.reads.localeConfig?.locale ?? "en";
       const labels = assetTableMessages(locale, h.props.messages);
       const assets =
         can("list") && AsyncResult.isSuccess(result) ? result.value.items : [];
-      const canUpdate = can("update");
-      const replacement = canUpdate
+      const canRename = can("rename");
+      const canReplace = can("replace");
+      const replacement = canReplace
         ? assets.find(({ id }) => id === model.replaceId)
         : undefined;
       const canDelete = can("delete") && !model.deleting;
-      const edit = canUpdate ? model.edit : null;
+      const edit = canRename ? model.edit : null;
       const saving = edit?.status === "saving";
       const table = LibraryTableView(h, {
         props: {
           ...h.props,
-          assets,
+          assets: pendingAssetRows(assets, edit),
           actions: [
             ...actions,
-            ...(canUpdate ? (["edit", "replace"] as const) : []),
+            ...(canRename ? (["edit"] as const) : []),
+            ...(canReplace ? (["replace"] as const) : []),
             ...(canDelete ? ["delete" as const] : []),
           ],
           bulkDelete: h.props.bulkDelete ?? can("delete"),
@@ -126,11 +130,11 @@ const ConnectedAssetTable = Html.component({
                 : undefined
               : event;
           if (actions.includes(event.action)) return event;
-          if (event.action === "edit" && canUpdate) {
+          if (event.action === "edit" && canRename) {
             const asset = assets.find(({ id }) => id === event.assetId);
             return asset && Manage.Edit({ id: asset.id, name: asset.name });
           }
-          if (event.action === "replace" && canUpdate)
+          if (event.action === "replace" && canReplace)
             return Manage.Replace({ id: event.assetId });
           if (event.action === "delete" && canDelete)
             return Manage.Delete({ ids: [event.assetId] });
@@ -165,7 +169,7 @@ const ConnectedAssetTable = Html.component({
             .children(labels.deleteFailed),
         edit &&
           Dialog(h, {
-            props: { open: true },
+            props: { open: !saving },
             onEmit: (event) =>
               event._tag === "RequestedClose" ? Manage.CloseEdit() : undefined,
             view: (dialog) =>
@@ -244,6 +248,7 @@ const ConnectedAssetTable = Html.component({
                 disabled: Boolean(replacement),
                 dropZone: true,
                 uploadTrigger: "button",
+                showUploadTrigger: h.props.showUploadTrigger,
                 dialogCloseIcon: h.props.dialogCloseIcon,
               },
               slots: { dropContent: table },
@@ -484,19 +489,17 @@ const AssetTableView = Html.component({
                         ),
                       ),
                       AsyncResult.isFailure(contents)
-                        ? h.div
-                            .class("grid gap-2")
-                            .children(
-                              h.p
-                                .attr("role", "alert")
-                                .children(labels.contentsFailed),
-                              Button(h, {
-                                props: { type: "button" },
-                                onPress: Message.Contents({
-                                  assetId: selected.id,
-                                }),
-                              }).children(labels.retry),
-                            )
+                        ? h.div.class("grid gap-2").children(
+                            h.p
+                              .attr("role", "alert")
+                              .children(labels.contentsFailed),
+                            Button(h, {
+                              props: { type: "button" },
+                              onPress: Message.Contents({
+                                assetId: selected.id,
+                              }),
+                            }).children(labels.retry),
+                          )
                         : AsyncResult.isInitial(contents)
                           ? h.p
                               .attr("role", "status")

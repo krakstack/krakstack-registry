@@ -1,5 +1,7 @@
 "use client";
 
+import { hasAssetPermission } from "../../../../schema";
+
 import {
   Download,
   FileText,
@@ -53,6 +55,7 @@ import {
   assetTableOptions,
   assetTableManagementOptions,
   assetTableManagementBehaviours,
+  pendingAssetRows,
   assetTableLibraryOptions,
   assetTableLibraryBehaviours,
   AssetTableManagementMessage,
@@ -132,8 +135,9 @@ const ConnectedAssetTable = ({
     send(AssetTableManagementMessage.Delete({ ids }));
   const hasDeleteAccess = access.permissions.includes("delete");
   const canDelete = hasDeleteAccess && !model.deleting;
-  const canUpdate = access.permissions.includes("update");
-  const edit = canUpdate ? model.edit : null;
+  const canRename = hasAssetPermission(access.permissions, "rename");
+  const canReplace = hasAssetPermission(access.permissions, "replace");
+  const edit = canRename ? model.edit : null;
   const saving = edit?.status === "saving";
   const closeEdit = () => send(AssetTableManagementMessage.CloseEdit());
   const table = (
@@ -141,7 +145,7 @@ const ConnectedAssetTable = ({
       {...props}
       runtime={runtime}
       access={access}
-      assets={rows}
+      assets={pendingAssetRows(rows, edit)}
       status={{
         loading: canList && AsyncResult.isInitial(result),
         error:
@@ -152,13 +156,13 @@ const ConnectedAssetTable = ({
       }}
       onEdit={
         props.onEdit ??
-        (canUpdate
+        (canRename
           ? ({ id, name }) =>
               send(AssetTableManagementMessage.Edit({ id, name }))
           : undefined)
       }
       onReplace={
-        props.onReplace ?? (canUpdate ? ({ id }) => replace(id) : undefined)
+        props.onReplace ?? (canReplace ? ({ id }) => replace(id) : undefined)
       }
       onDelete={
         props.onDelete ?? (canDelete ? ({ id }) => remove([id]) : undefined)
@@ -173,7 +177,7 @@ const ConnectedAssetTable = ({
   );
   return (
     <div className="grid gap-4">
-      {replacement && canUpdate && (
+      {replacement && canReplace && (
         <UploadSession
           key={replacement.id}
           {...libraryUpload(runtime.runPromise, locale, replacement.id)}
@@ -186,7 +190,7 @@ const ConnectedAssetTable = ({
         />
       )}
       <Dialog
-        open={Boolean(edit)}
+        open={Boolean(edit) && !saving}
         onOpenChange={(open) => !open && closeEdit()}
       >
         {edit && (
@@ -257,7 +261,7 @@ const ConnectedAssetTable = ({
           locale={locale}
           multiple
           selectsAsset={false}
-          showPicker
+          showPicker={props.showUploadTrigger !== false}
           uploadTrigger="button"
           dialogCloseIcon={props.dialogCloseIcon}
           dropContent={table}

@@ -6956,7 +6956,7 @@
       "description": "Drop or choose a local file, or select an existing asset. Display the selection as an attachment.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-30",
+        "updatedAt": "2027-01-02",
         "externalRegistryDependencies": [
           "attachment",
           "button",
@@ -7043,7 +7043,7 @@
       "description": "Drop or choose a local file, or select an existing asset. Display the selection as an attachment.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-30",
+        "updatedAt": "2027-01-02",
         "externalRegistryDependencies": [
           "attachment",
           "button",
@@ -7130,7 +7130,7 @@
       "description": "Browse assets with thumbnails and actions to download, copy links, and rename files.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-28",
+        "updatedAt": "2027-01-02",
         "externalRegistryDependencies": [
           "attachment",
           "badge",
@@ -7209,7 +7209,7 @@
       "description": "Browse assets with thumbnails and actions to download, copy links, and rename files.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-28",
+        "updatedAt": "2027-01-02",
         "externalRegistryDependencies": [
           "attachment",
           "badge",
@@ -7288,7 +7288,7 @@
       "description": "Choose existing assets or review and upload files in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-30",
+        "updatedAt": "2027-01-02",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/combobox",
@@ -7359,7 +7359,7 @@
       "description": "Browse assets with thumbnails and actions to download, copy links, and rename files in Effect UI HTML.",
       "meta": {
         "createdAt": "2026-12-05",
-        "updatedAt": "2026-12-28",
+        "updatedAt": "2027-01-02",
         "externalRegistryDependencies": [
           "@effectcn/button",
           "@effectcn/button-group",

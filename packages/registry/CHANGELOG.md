@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.58
+
+### Patch Changes
+
+- Allow separate `rename` and `replace` grants in the Assets API and connected controls. Existing `update` grants still authorize both. AssetTable now previews pending renames and supports `showUploadTrigger={false}` while retaining file drops.
+
 ## 0.11.57
 
 ### Patch Changes

@@ -18,6 +18,8 @@ Utilisez une URL HTTP(S) absolue ou un chemin relatif à la racine du site. La c
 
 En React, `onDownload` et `onCopyLink` remplacent les actions intégrées. Dans Effect UI HTML, listez une action dans `actions` pour la traiter via `ActionRequested`. Ces options permettent aussi d’activer une action sans URL ou de choisir un point d’accès distinct pour le téléchargement.
 
-Dans un tableau connecté, l’action **Modifier** permet aux personnes disposant de l’autorisation `update` de renommer un fichier sans changer son contenu ni son URL. Les actions de téléversement, de remplacement et de suppression dépendent aussi des autorisations. Pour remplacer ces actions ou les gérer avec vos propres lignes, utilisez `onEdit`, `onReplace`, `onDelete` et `onDeleteSelected` en React, ou `actions`, `bulkDelete` et les événements correspondants dans Effect UI HTML.
+Dans un tableau connecté, accordez `rename` pour **Modifier** et `replace` pour remplacer un fichier. `update` autorise les deux opérations. Renommer un fichier préserve son contenu et son URL. Avec l’autorisation `create`, définissez `showUploadTrigger` à `false` pour conserver le glisser-déposer quand votre application fournit son propre bouton de téléversement.
+
+Pour remplacer les actions ou les gérer avec vos propres lignes, utilisez `onEdit`, `onReplace`, `onDelete` et `onDeleteSelected` en React, ou `actions`, `bulkDelete` et les événements correspondants dans Effect UI HTML.
 
 L’application gère les autorisations. Lorsque vous fournissez les lignes, ne transmettez que les métadonnées que l’utilisateur est autorisé à voir. `url` doit pointer vers un point d’accès stable qui vérifie les autorisations à chaque requête, et non vers un lien signé temporaire.

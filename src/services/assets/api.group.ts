@@ -159,7 +159,7 @@ export const AssetsApiGroup = HttpApiGroup.make("assets")
       OpenApi.annotations({
         summary: "Start an asset upload",
         description:
-          "Requires create access, or update access for replacements. When partSize is present, send numbered parts starting at 1. For presignedParts, request a signed URL per part. Otherwise PUT to uploadUrl with partNumber in the query. Complete after all PUTs succeed.",
+          "Requires create access, or replace or update access for replacements. When partSize is present, send numbered parts starting at 1. For presignedParts, request a signed URL per part. Otherwise PUT to uploadUrl with partNumber in the query. Complete after all PUTs succeed.",
       }),
     ),
     HttpApiEndpoint.post("signAssetPart", "/assets/:assetId/upload/part", {
@@ -210,7 +210,7 @@ export const AssetsApiGroup = HttpApiGroup.make("assets")
       OpenApi.annotations({
         summary: "Finalize an upload and stream its progress",
         description:
-          "Call after the PUT succeeds. Requires the initiating actor and the original create or update permission. Pass attemptId for replacements. Streams the current status and subsequent changes, then closes after a terminal status.",
+          "Call after the PUT succeeds. Requires the initiating actor and permission to create or replace the asset. Pass attemptId for replacements. Streams the current status and subsequent changes, then closes after a terminal status.",
       }),
     ),
     HttpApiEndpoint.patch("renameAsset", "/assets/:assetId", {
@@ -222,7 +222,7 @@ export const AssetsApiGroup = HttpApiGroup.make("assets")
       OpenApi.annotations({
         summary: "Rename an asset",
         description:
-          "Requires update access. Changes the name without replacing the file.",
+          "Requires rename or update access. Changes the name without replacing the file.",
       }),
     ),
     HttpApiEndpoint.delete("deleteAssets", "/assets", {

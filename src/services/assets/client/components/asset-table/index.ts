@@ -120,6 +120,17 @@ export const assetTableLibraryBehaviours = {
 
 const management = Component.define(assetTableManagementOptions);
 type ManagementModel = typeof assetTableManagementOptions.model.Type;
+// Keep the pending name local to the connected table. Failed saves restore
+// the server rows and reopen the original draft for retry.
+export const pendingAssetRows = <T extends AssetTableItem>(
+  rows: readonly T[],
+  edit: ManagementModel["edit"],
+) =>
+  edit?.status === "saving"
+    ? rows.map((row) =>
+        row.id === edit.id ? { ...row, name: edit.name.trim() } : row,
+      )
+    : rows;
 type ManagementMessage = typeof Manage.Type;
 type ManagementEvent = typeof assetTableManagementOptions.events.Type;
 const managementUpdate: (
