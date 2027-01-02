@@ -1,5 +1,11 @@
 # @krak-stack/registry
 
+## 0.11.57
+
+### Patch Changes
+
+- ec4a4a4: Export Tiptap extensions for variables, lists, Markdown clipboard handling and validation under `@krak-stack/registry/rich-text/extensions/`. Reuse the plain-text schema and skip counting characters when the editor has no length limit.
+
 ## 0.11.56
 
 ### Patch Changes
