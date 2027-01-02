@@ -10,12 +10,8 @@ import { McpProtocol, McpServer } from "effect/ai";
 import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { HttpClient, HttpClientResponse, HttpRouter } from "effect/http";
 
-import {
-  HttpApiAdapter,
-  encodeHttpApiOperationResult,
-} from "../httpapi-adapter";
-import { httpApiAdapterTestLayer } from "../httpapi-adapter/test-utils";
-import { makeHttpApiToolkit } from "./index";
+import { HttpApiAdapter, encodeHttpApiOperationResult, Mcp } from "./index";
+import { httpApiAdapterTestLayer } from "./test-utils";
 
 describe("HTTP API MCP toolkit registration", () => {
   it.effect("exposes only explicitly selected read operations", () => {
@@ -42,14 +38,7 @@ describe("HTTP API MCP toolkit registration", () => {
       expect(server.tools[0]?.tool.annotations?.readOnlyHint).toBe(true);
     }).pipe(
       Effect.provide(
-        Layer.effectDiscard(
-          Effect.gen(function* () {
-            const { toolkit, handlers } = yield* makeHttpApiToolkit({});
-            yield* McpServer.registerToolkit(toolkit).pipe(
-              Effect.provide(handlers),
-            );
-          }),
-        ).pipe(
+        Mcp.fromHttpApi().pipe(
           Layer.provideMerge(
             McpServer.layerHttp({
               name: "test",
@@ -90,13 +79,7 @@ describe("HTTP API MCP toolkit registration", () => {
         ),
       );
       return Effect.gen(function* () {
-        const { toolkit, handlers } = yield* makeHttpApiToolkit({
-          toolMetaKey: "test/operation",
-        });
         const server = yield* McpServer.McpServer;
-        yield* McpServer.registerToolkit(toolkit).pipe(
-          Effect.provide(handlers),
-        );
         const tool = server.tools[0]?.tool;
         expect(tool?.name).toBe("workouts_summary");
         expect(tool?.annotations?.readOnlyHint).toBe(true);
@@ -115,17 +98,22 @@ describe("HTTP API MCP toolkit registration", () => {
         ).toBe(false);
       }).pipe(
         Effect.provide(
-          Layer.mergeAll(
-            httpApiAdapterTestLayer(api, {
-              execute: () => Effect.succeed({ count: 1 }),
-              encodeResult: (result) => encodeHttpApiOperationResult(result),
-            }),
-            McpServer.layerHttp({
-              name: "test",
-              version: "1.0.0",
-              path: "/mcp",
-              protocols: [McpProtocol.v2025_11_25],
-            }).pipe(Layer.provide(HttpRouter.layer)),
+          Mcp.fromHttpApi({ toolMetaKey: "test/operation" }).pipe(
+            Layer.provideMerge(
+              Layer.mergeAll(
+                httpApiAdapterTestLayer(api, {
+                  execute: () => Effect.succeed({ count: 1 }),
+                  encodeResult: (result) =>
+                    encodeHttpApiOperationResult(result),
+                }),
+                McpServer.layerHttp({
+                  name: "test",
+                  version: "1.0.0",
+                  path: "/mcp",
+                  protocols: [McpProtocol.v2025_11_25],
+                }).pipe(Layer.provide(HttpRouter.layer)),
+              ),
+            ),
           ),
         ),
       );

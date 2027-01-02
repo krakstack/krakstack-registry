@@ -284,7 +284,6 @@ const buildRegistry = Effect.gen(function* () {
     "./events/api",
     "./events/queries",
     "./events/reporting",
-    "./httpapi/adapter",
     "./qr-code",
     "./query",
   ]);

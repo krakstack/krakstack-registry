@@ -161,7 +161,7 @@ export const encodeHttpApiOperationResult = Effect.fn(
       (cause) =>
         new HttpApiAdapterError({
           message: "HTTP API result is not serializable",
-          cause: { cause }.cause,
+          cause,
         }),
     ),
   ),
@@ -176,9 +176,7 @@ const encodeOperationResult = Effect.fn("HttpApiAdapter.encodeResult")(
             (cause) =>
               new HttpApiAdapterError({
                 message: "HTTP API result does not match its success schema",
-                cause: {
-                  cause,
-                }.cause,
+                cause,
               }),
           ),
         )
@@ -290,9 +288,8 @@ const makeCatalogue = (
           if (Option.isNone(decoded)) continue;
           const entry = { method, path, operation: decoded.value };
           if (include && !include(entry)) continue;
-          const metadata = entry.operation.operationId
-            ? reflected.get(entry.operation.operationId)
-            : undefined;
+          const id = entry.operation.operationId;
+          const metadata = id ? reflected.get(id) : undefined;
           if (!metadata)
             throw new HttpApiAdapterError({
               message: `Missing endpoint schema for ${entry.operation.operationId}`,
@@ -326,7 +323,7 @@ const makeCatalogue = (
     catch: (cause) =>
       new HttpApiAdapterError({
         message: "Failed to build HTTP API adapter catalogue",
-        cause: { cause }.cause,
+        cause,
       }),
   });
 
@@ -339,43 +336,6 @@ type GeneratedOperation = (input: {
 const GeneratedOperation = Schema.declare(
   (value): value is GeneratedOperation => value instanceof Function,
 ).annotate({ identifier: "GeneratedOperation" });
-const GeneratedOperationEffect = Schema.declare(
-  (value): value is Effect.Effect<unknown, Error> => Effect.isEffect(value),
-).annotate({ identifier: "GeneratedOperationEffect" });
-
-const executeGeneratedOperation = Effect.fn(
-  "HttpApiAdapter.executeGeneratedOperation",
-)(function* <Client>(
-  client: Client,
-  { operation, input }: HttpApiAdapterExecuteOptions,
-) {
-  const group = operation.topLevel
-    ? client
-    : Object.entries(Object(client)).find(
-        ([name]) => name === operation.groupIdentifier,
-      )?.[1];
-  const candidate = Object.entries(Object(group)).find(
-    ([name]) => name === operation.endpointIdentifier,
-  )?.[1];
-  const endpoint = Schema.decodeUnknownOption(GeneratedOperation)(candidate);
-  if (Option.isNone(endpoint))
-    return yield* new HttpApiAdapterError({
-      message: `No generated API client operation for ${operation.operation.operationId}`,
-    });
-  const result = Schema.decodeOption(GeneratedOperationEffect)(
-    endpoint.value({
-      headers: input.headers ?? {},
-      params: input.params ?? {},
-      query: input.query ?? {},
-      payload: input.body,
-    }),
-  );
-  if (Option.isNone(result))
-    return yield* new HttpApiAdapterError({
-      message: `Generated API client operation ${operation.operation.operationId} is invalid`,
-    });
-  return yield* result.value;
-});
 
 export class HttpApiAdapter extends Context.Service<
   HttpApiAdapter,
@@ -385,37 +345,66 @@ export class HttpApiAdapter extends Context.Service<
     Id extends string,
     Groups extends HttpApiGroup.Constraint,
   >(config: HttpApiAdapterConfig<Id, Groups>) {
-    const catalogue = yield* makeCatalogue(
+    const { info, operations } = yield* makeCatalogue(
       config.api,
       config.methods ?? HttpApiMethods,
       config.include,
     );
-    const httpClient = yield* HttpClient.HttpClient;
     const client = yield* HttpApiClient.makeWith(config.api, {
       baseUrl: config.baseUrl,
-      httpClient,
+      httpClient: yield* HttpClient.HttpClient,
     });
+    const dispatch = new Map<
+      string,
+      {
+        method: HttpApiMethod;
+        path: string;
+        invoke: GeneratedOperation;
+      }
+    >();
+    for (const entry of operations) {
+      const id = entry.operation.operationId;
+      const group = entry.topLevel
+        ? client
+        : Object.getOwnPropertyDescriptor(client, entry.groupIdentifier)?.value;
+      const candidate =
+        group &&
+        Object.getOwnPropertyDescriptor(group, entry.endpointIdentifier)?.value;
+      const invoke = Schema.decodeUnknownOption(GeneratedOperation)(candidate);
+      if (!id || Option.isNone(invoke))
+        return yield* new HttpApiAdapterError({
+          message: `No generated API client operation for ${id}`,
+        });
+      dispatch.set(id, {
+        method: entry.method,
+        path: entry.path,
+        invoke: invoke.value,
+      });
+    }
     return HttpApiAdapter.of({
-      ...catalogue,
+      info,
+      operations,
       encodeResult: config.encodeResult ?? encodeOperationResult,
-      execute: Effect.fn("HttpApiAdapter.execute")(function* (
-        options: HttpApiAdapterExecuteOptions,
-      ) {
-        const operation = catalogue.operations.find(
-          (entry) =>
-            entry.method === options.operation.method &&
-            entry.path === options.operation.path &&
-            entry.operation.operationId ===
-              options.operation.operation.operationId,
-        );
-        if (!operation) {
+      execute: Effect.fn("HttpApiAdapter.execute")(function* ({
+        operation,
+        input,
+      }: HttpApiAdapterExecuteOptions) {
+        const id = operation.operation.operationId;
+        const target = id && dispatch.get(id);
+        if (
+          !target ||
+          target.method !== operation.method ||
+          target.path !== operation.path
+        ) {
           return yield* new HttpApiAdapterError({
             message: "Operation is not in this HTTP API adapter catalogue",
           });
         }
-        return yield* executeGeneratedOperation(client, {
-          operation,
-          input: options.input,
+        return yield* target.invoke({
+          headers: input.headers ?? {},
+          params: input.params ?? {},
+          query: input.query ?? {},
+          payload: input.body,
         });
       }),
     });

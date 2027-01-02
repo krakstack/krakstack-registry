@@ -8,10 +8,7 @@ import {
   OpenApi,
 } from "effect/http-api";
 
-import {
-  encodeHttpApiOperationResult,
-  HttpApiAdapter,
-} from "./index";
+import { encodeHttpApiOperationResult, HttpApiAdapter } from "./index";
 
 const UrlFromString = Schema.String.pipe(
   Schema.decodeTo(

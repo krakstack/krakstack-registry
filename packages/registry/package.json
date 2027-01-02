@@ -369,17 +369,9 @@
       "types": "./dist/services/agent/schema.d.ts",
       "import": "./dist/services/agent/schema.js"
     },
-    "./httpapi/toolkit": {
-      "types": "./dist/lib/httpapi-toolkit/index.d.ts",
-      "import": "./dist/lib/httpapi-toolkit/index.js"
-    },
-    "./httpapi/cli": {
-      "types": "./dist/lib/httpapi-cli/index.d.ts",
-      "import": "./dist/lib/httpapi-cli/index.js"
-    },
-    "./httpapi/adapter": {
-      "types": "./dist/lib/httpapi-adapter/index.d.ts",
-      "import": "./dist/lib/httpapi-adapter/index.js"
+    "./httpapi-adapters": {
+      "types": "./dist/lib/httpapi-adapters/index.d.ts",
+      "import": "./dist/lib/httpapi-adapters/index.js"
     },
     "./opentelemetry/api": {
       "types": "./dist/services/opentelemetry/api.d.ts",

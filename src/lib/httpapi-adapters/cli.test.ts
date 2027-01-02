@@ -12,10 +12,10 @@ import {
 import {
   encodeHttpApiOperationResult,
   type HttpApiAdapterService,
-} from "../httpapi-adapter";
-import { httpApiAdapterTestLayer } from "../httpapi-adapter/test-utils";
-import { makeHttpApiCli } from "./index";
-import { httpApiCliEnvironmentLayer } from "./test-utils";
+  Cli,
+} from "./index";
+import { httpApiAdapterTestLayer } from "./test-utils";
+import { httpApiCliEnvironmentLayer } from "./cli-test-utils";
 
 const OutputApi = HttpApi.make("output").add(
   HttpApiGroup.make("events").add(
@@ -61,7 +61,7 @@ const TestApi = HttpApi.make("TestApi")
 describe("CLI result output", () => {
   it.effect("retains the cause when a result stream fails", () =>
     Effect.gen(function* () {
-      const { run } = yield* makeHttpApiCli();
+      const { run } = yield* Cli.fromHttpApi();
       const args = ["events", "stream"];
       const error = yield* run(args).pipe(
         Effect.provide(httpApiCliEnvironmentLayer(args)),
@@ -84,7 +84,7 @@ describe("CLI result output", () => {
 
   it.effect("pretty prints ordinary responses", () =>
     Effect.gen(function* () {
-      const { run } = yield* makeHttpApiCli();
+      const { run } = yield* Cli.fromHttpApi();
       const args = ["events", "stream"];
       yield* run(args).pipe(Effect.provide(httpApiCliEnvironmentLayer(args)));
 
@@ -103,7 +103,7 @@ describe("CLI result output", () => {
 
   it.effect("prints stream events as NDJSON without a trailing result", () =>
     Effect.gen(function* () {
-      const { run } = yield* makeHttpApiCli();
+      const { run } = yield* Cli.fromHttpApi();
       const args = ["events", "stream"];
       yield* run(args).pipe(Effect.provide(httpApiCliEnvironmentLayer(args)));
 
@@ -129,10 +129,37 @@ describe("CLI result output", () => {
 });
 
 describe("generated HttpApi commands", () => {
+  it.effect("keeps a field named body inside the object payload", () => {
+    const api = HttpApi.make("notes").add(
+      HttpApiGroup.make("notes").add(
+        HttpApiEndpoint.post("create", "/notes", {
+          payload: Schema.Struct({ body: Schema.String, title: Schema.String }),
+          success: Schema.Json,
+        }),
+      ),
+    );
+    const args = ["notes", "create", "--body", "Hello", "--title", "Intro"];
+    let received: unknown;
+    return Effect.gen(function* () {
+      const { run } = yield* Cli.fromHttpApi();
+      yield* run(args).pipe(Effect.provide(httpApiCliEnvironmentLayer(args)));
+      expect(received).toEqual({ body: "Hello", title: "Intro" });
+    }).pipe(
+      Effect.provide(
+        httpApiAdapterTestLayer(api, {
+          execute: ({ input }) => {
+            received = input.body;
+            return Effect.succeed(null);
+          },
+        }).pipe(Layer.provideMerge(TestConsole.layer)),
+      ),
+    );
+  });
+
   it.effect("propagates execution failures to the caller", () => {
     const error = new Error("Request failed");
     return Effect.gen(function* () {
-      const { run } = yield* makeHttpApiCli();
+      const { run } = yield* Cli.fromHttpApi();
       const args = ["events", "stream"];
       const failure = yield* run(args).pipe(
         Effect.provide(httpApiCliEnvironmentLayer(args)),
@@ -151,7 +178,7 @@ describe("generated HttpApi commands", () => {
 
   it.effect("runs with the version from API metadata", () =>
     Effect.gen(function* () {
-      const { run } = yield* makeHttpApiCli();
+      const { run } = yield* Cli.fromHttpApi();
       const args = ["--version"];
       yield* run(args).pipe(Effect.provide(httpApiCliEnvironmentLayer(args)));
       expect(yield* TestConsole.logLines).toEqual(["test-service-api v1.2.3"]);
@@ -166,7 +193,7 @@ describe("generated HttpApi commands", () => {
 
   it.effect("normalizes acronym endpoint names to kebab-case", () =>
     Effect.gen(function* () {
-      const { command } = yield* makeHttpApiCli();
+      const { command } = yield* Cli.fromHttpApi();
       const group = command.subcommands[0]?.commands.find(
         ({ name }) => name === "resources",
       );
@@ -215,7 +242,7 @@ describe("generated HttpApi commands", () => {
       ];
 
       return Effect.gen(function* () {
-        const { command, run } = yield* makeHttpApiCli();
+        const { command, run } = yield* Cli.fromHttpApi();
         expect(command.name).toBe("test-service-api");
         expect(
           command.subcommands[0]?.commands.map(({ name }) => name),

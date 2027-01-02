@@ -1,12 +1,12 @@
 import { Effect, Schema } from "effect";
 import type { Json } from "effect/Schema";
-import { Tool, Toolkit } from "effect/ai";
+import { Tool, Toolkit as AiToolkit } from "effect/ai";
 
-import { HttpApiAdapter } from "@/lib/httpapi-adapter";
 import {
+  HttpApiAdapter,
   type HttpApiOperationEntry,
   type HttpApiOperationDefinition,
-} from "@/lib/httpapi-adapter";
+} from "./httpapi";
 
 export type HttpApiToolkitConfig = {
   readonly toolMetaKey?: string;
@@ -22,8 +22,7 @@ const makeOperationTool = (
   entry: HttpApiOperationDefinition,
   config: HttpApiToolkitConfig,
 ) => {
-  const { method, operation } = entry;
-  const readOnly = entry.readOnly;
+  const { method, operation, readOnly } = entry;
   const strict = config.strict?.(entry) ?? true;
   const operationDescription = operation.description ?? operation.summary;
   const guidance = readOnly
@@ -57,28 +56,26 @@ const makeOperationTool = (
     });
 };
 
-export const makeHttpApiToolkit = Effect.fn("HttpApiToolkit.make")(function* (
+const fromHttpApi = Effect.fn("Toolkit.fromHttpApi")(function* (
   config: HttpApiToolkitConfig = {},
 ) {
-  const spec = yield* HttpApiAdapter;
-  const entries = spec.operations.map((operation) => ({
-    operation,
-    tool: makeOperationTool(operation, config),
-  }));
-  const toolkit = Toolkit.make(...entries.map(({ tool }) => tool));
+  const { operations } = yield* HttpApiAdapter;
+  const toolkit = AiToolkit.make(
+    ...operations.map((entry) => makeOperationTool(entry, config)),
+  );
 
   const handlers = toolkit.toLayer(
     Effect.map(HttpApiAdapter, (client) =>
       Object.fromEntries(
-        entries.map(({ operation: entry, tool }) => [
-          tool.name,
+        operations.map((entry) => [
+          entry.name,
           (input) =>
             Effect.gen(function* () {
               const result = yield* client.execute({ operation: entry, input });
               const encodedResult = yield* client.encodeResult(result, entry);
-              return (
-                config.transformResult?.(entry, encodedResult) ?? encodedResult
-              );
+              return config.transformResult
+                ? config.transformResult(entry, encodedResult)
+                : encodedResult;
             }).pipe(
               Effect.mapError((error) =>
                 error instanceof Error ? error.message : String(error),
@@ -90,3 +87,5 @@ export const makeHttpApiToolkit = Effect.fn("HttpApiToolkit.make")(function* (
   );
   return { toolkit, handlers };
 });
+
+export const Toolkit = { fromHttpApi };

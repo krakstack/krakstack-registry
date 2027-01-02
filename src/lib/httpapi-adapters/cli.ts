@@ -1,16 +1,14 @@
 import * as Data from "effect/Data";
 import { Console, Effect, JsonSchema, Option, Schema, Stream } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
+import type { Json } from "effect/Schema";
 
 import {
   HttpApiAdapter,
   type HttpApiAdapterService,
-} from "@/lib/httpapi-adapter";
-import {
   type HttpApiOperation,
   type HttpApiOperationDefinition,
-} from "@/lib/httpapi-adapter";
-import type { Json } from "effect/Schema";
+} from "./httpapi";
 
 class HttpApiCliError extends Data.TaggedError("HttpApiCliError")<{
   readonly message: string;
@@ -33,7 +31,7 @@ type CliInput = {
   readonly configKey: string;
   readonly location: CliInputLocation;
   readonly name: string;
-  readonly optionName: string;
+  readonly wholeBody?: boolean;
   readonly param: Argument.Argument<unknown> | Flag.Flag<unknown>;
 };
 type CliValues = Record<string, Json>;
@@ -76,16 +74,6 @@ const CliParsedConfig = Schema.Record(
   Schema.Union([Schema.Json, CliParsedOption]),
 ).annotate({ identifier: "HttpApiCliParsedConfig" });
 type CliParsedConfig = typeof CliParsedConfig.Type;
-export const makeHttpApiCli = Effect.fn("HttpApiCli.make")(function* () {
-  const spec = yield* HttpApiAdapter;
-  const command = yield* makeHttpApiCliCommand();
-
-  return {
-    command,
-    run: (args: ReadonlyArray<string>) =>
-      Command.runWith(command, { version: spec.info.version })(args),
-  };
-});
 
 const toHttpApiCliName = (value: string) =>
   value
@@ -276,6 +264,7 @@ const primitiveArgument = (name: string, schema: CliJsonSchema) => {
 };
 
 type CliInputDraft = {
+  readonly wholeBody?: boolean;
   readonly location: CliInputLocation;
   readonly name: string;
   readonly preferredName: string;
@@ -328,6 +317,7 @@ const operationInputDrafts = (operation: CliOperation) => {
       location: "body",
       name: "body",
       preferredName: "body",
+      wholeBody: true,
       required: document.required?.includes("body") ?? false,
       schema: body,
     });
@@ -365,7 +355,7 @@ const operationInputs = (operation: CliOperation): ReadonlyArray<CliInput> => {
       configKey: `input${index}`,
       location: draft.location,
       name: draft.name,
-      optionName,
+      wholeBody: draft.wholeBody,
       param:
         draft.location === "params"
           ? primitiveArgument(optionName, draft.schema)
@@ -381,7 +371,7 @@ const HttpApiCliResultStream = Schema.declare(
 ).annotate({ identifier: "HttpApiCliResultStream" });
 
 const printHttpApiCliResult = Effect.fn("HttpApiCli.printResult")(function* (
-  response: ErrorOptions["cause"],
+  response: unknown,
   operation: HttpApiOperationDefinition,
   client: HttpApiAdapterService,
 ) {
@@ -413,42 +403,31 @@ const callOperation = Effect.fn("HttpApiCli.callOperation")(function* (
   callConfig: CliParsedConfig,
   client: HttpApiAdapterService,
 ) {
-  const emptyValues = (): CliValues => ({});
-  const assembled = {
-    body: emptyValues(),
-    headers: emptyValues(),
-    params: emptyValues(),
-    query: emptyValues(),
-  };
+  const rawInput: RawCliInput = {};
+  const bodyFields: CliValues = {};
   for (const input of inputs) {
     const parsed = callConfig[input.configKey];
     const value = Option.isOption(parsed)
       ? Option.getOrUndefined(parsed)
       : parsed;
-    if (value !== undefined) {
-      assembled[input.location][input.name] = value;
+    if (input.wholeBody) {
+      if (value !== undefined) rawInput.body = value;
+      continue;
     }
+    const fields =
+      input.location === "body"
+        ? bodyFields
+        : (rawInput[input.location] ??= {});
+    if (value !== undefined) fields[input.name] = value;
   }
 
-  const bodyInput = inputs.some(
-    (input) => input.location === "body" && input.name === "body",
-  )
-    ? assembled.body.body
-    : Object.keys(assembled.body).length > 0 ||
-        cliJsonSchema(operation.inputJsonSchema).required?.includes("body")
-      ? assembled.body
-      : undefined;
-  const rawInput: RawCliInput = {};
-  if (inputs.some((input) => input.location === "params")) {
-    rawInput.params = assembled.params;
+  if (
+    rawInput.body === undefined &&
+    (Object.keys(bodyFields).length > 0 ||
+      cliJsonSchema(operation.inputJsonSchema).required?.includes("body"))
+  ) {
+    rawInput.body = bodyFields;
   }
-  if (inputs.some((input) => input.location === "headers")) {
-    rawInput.headers = assembled.headers;
-  }
-  if (inputs.some((input) => input.location === "query")) {
-    rawInput.query = assembled.query;
-  }
-  if (bodyInput !== undefined) rawInput.body = bodyInput;
 
   const input = yield* Schema.decodeEffect(operation.inputSchema)(
     rawInput,
@@ -533,9 +512,8 @@ const groupCommand = (
     ),
   );
 
-const makeHttpApiCliCommand = Effect.fn("HttpApiCli.makeCommand")(function* () {
+const fromHttpApi = Effect.fn("Cli.fromHttpApi")(function* () {
   const spec = yield* HttpApiAdapter;
-  const client = spec;
   const name = fallbackName(spec.info.title, "api");
   const groups = yield* Effect.try({
     try: () => httpApiCliOperationGroups(spec.operations.map(toCliOperation)),
@@ -546,11 +524,18 @@ const makeHttpApiCliCommand = Effect.fn("HttpApiCli.makeCommand")(function* () {
       }),
   });
   const groupCommands = yield* Effect.forEach(groups, (group) =>
-    groupCommand(group, client),
+    groupCommand(group, spec),
   );
 
-  return Command.make(name).pipe(
+  const command = Command.make(name).pipe(
     Command.withDescription(spec.info.description ?? spec.info.title),
     Command.withSubcommands([listCommand(groups), ...groupCommands]),
   );
+  return {
+    command,
+    run: (args: ReadonlyArray<string>) =>
+      Command.runWith(command, { version: spec.info.version })(args),
+  };
 });
+
+export const Cli = { fromHttpApi };

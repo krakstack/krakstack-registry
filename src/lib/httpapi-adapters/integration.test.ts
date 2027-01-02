@@ -5,10 +5,8 @@ import { HttpClient, HttpClientResponse, HttpRouter } from "effect/http";
 import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { TestConsole } from "effect/testing";
 
-import { makeHttpApiCli } from "../httpapi-cli";
-import { httpApiCliEnvironmentLayer } from "../httpapi-cli/test-utils";
-import { makeHttpApiToolkit } from "../httpapi-toolkit";
-import { HttpApiAdapter } from "./index";
+import { httpApiCliEnvironmentLayer } from "./cli-test-utils";
+import { Cli, HttpApiAdapter, Mcp, Toolkit } from "./index";
 
 const UrlFromString = Schema.String.pipe(
   Schema.decodeTo(
@@ -111,7 +109,7 @@ describe("shared HTTP API adapter inputs", () => {
               ];
               if (optional)
                 args.push("--days", invalid ? "invalid" : "7", "--no-active");
-              const { run } = yield* makeHttpApiCli();
+              const { run } = yield* Cli.fromHttpApi();
               const result = yield* Effect.result(
                 run(args).pipe(
                   Effect.provide(httpApiCliEnvironmentLayer(args)),
@@ -120,7 +118,7 @@ describe("shared HTTP API adapter inputs", () => {
               expect(result._tag).toBe(invalid ? "Failure" : "Success");
             } else if (adapter === "toolkit") {
               const { toolkit: definition, handlers } =
-                yield* makeHttpApiToolkit({ needsApproval: () => false });
+                yield* Toolkit.fromHttpApi({ needsApproval: () => false });
               const toolkit = yield* definition.pipe(Effect.provide(handlers));
               const results = Array.from(
                 yield* Stream.runCollect(
@@ -133,18 +131,7 @@ describe("shared HTTP API adapter inputs", () => {
               const web = yield* Effect.acquireRelease(
                 Effect.sync(() =>
                   HttpRouter.toWebHandler(
-                    Layer.effectDiscard(
-                      Effect.gen(function* () {
-                        const { toolkit, handlers } = yield* makeHttpApiToolkit(
-                          {
-                            needsApproval: () => false,
-                          },
-                        );
-                        yield* McpServer.registerToolkit(toolkit).pipe(
-                          Effect.provide(handlers),
-                        );
-                      }),
-                    ).pipe(
+                    Mcp.fromHttpApi().pipe(
                       Layer.provideMerge(
                         McpServer.layerHttp({
                           name: "test",

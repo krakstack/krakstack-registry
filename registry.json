@@ -8933,27 +8933,27 @@
       ]
     },
     {
-      "name": "httpapi-adapter",
-      "title": "HttpApi Adapter",
-      "description": "A shared Effect service for HTTP API operation discovery, generated client execution, and result encoding for CLI and toolkit adapters.",
+      "name": "httpapi-adapters",
+      "title": "HttpApi Adapters",
+      "description": "Generate Effect CLI commands and AI tools for agents and MCP from one HttpApi.",
       "meta": {
-        "createdAt": "2026-10-09",
-        "updatedAt": "2026-12-20",
+        "createdAt": "2027-01-01",
+        "updatedAt": "2027-01-01",
         "title": {
-          "en": "HttpApi Adapter",
-          "fr": "Adaptateur HttpApi"
+          "en": "HttpApi Adapters",
+          "fr": "Adaptateurs HttpApi"
         },
         "description": {
-          "en": "A shared Effect service for HTTP API operation discovery, generated client execution, and result encoding for CLI and toolkit adapters.",
-          "fr": "Configurez un client Effect partagé par les adaptateurs CLI et IA."
+          "en": "Generate Effect CLI commands and AI tools for agents and MCP from one HttpApi.",
+          "fr": "Générez des commandes Effect CLI et des outils IA pour les agents et MCP à partir d’une seule HttpApi."
         },
         "section": "libraries",
         "order": 640,
         "install": {
-          "registryItem": "httpapi-adapter",
+          "registryItem": "httpapi-adapters",
           "packages": ["@krak-stack/registry", "effect@^4.2.0"],
           "imports": {
-            "@/lib/httpapi-adapter": "@krak-stack/registry/httpapi/adapter"
+            "@/lib/httpapi-adapters": "@krak-stack/registry/httpapi-adapters"
           }
         }
       },
@@ -8961,9 +8961,29 @@
       "dependencies": ["effect@latest"],
       "files": [
         {
-          "path": "src/lib/httpapi-adapter/index.ts",
+          "path": "src/lib/httpapi-adapters/index.ts",
           "type": "registry:file",
-          "target": "lib/httpapi-adapter.ts"
+          "target": "lib/httpapi-adapters/index.ts"
+        },
+        {
+          "path": "src/lib/httpapi-adapters/httpapi.ts",
+          "type": "registry:file",
+          "target": "lib/httpapi-adapters/httpapi.ts"
+        },
+        {
+          "path": "src/lib/httpapi-adapters/cli.ts",
+          "type": "registry:file",
+          "target": "lib/httpapi-adapters/cli.ts"
+        },
+        {
+          "path": "src/lib/httpapi-adapters/mcp.ts",
+          "type": "registry:file",
+          "target": "lib/httpapi-adapters/mcp.ts"
+        },
+        {
+          "path": "src/lib/httpapi-adapters/toolkit.ts",
+          "type": "registry:file",
+          "target": "lib/httpapi-adapters/toolkit.ts"
         }
       ]
     },
@@ -9711,75 +9731,6 @@
         }
       ],
       "dependencies": []
-    },
-    {
-      "name": "httpapi-toolkit",
-      "title": "HttpApi Toolkit",
-      "description": "An Effect AI toolkit generator that exposes selected HttpApi operations as typed dynamic tools backed by the generated API client.",
-      "type": "registry:lib",
-      "registryDependencies": ["@krak-stack/httpapi-adapter"],
-      "dependencies": ["effect@latest"],
-      "files": [
-        {
-          "path": "src/lib/httpapi-toolkit/index.ts",
-          "type": "registry:file",
-          "target": "lib/httpapi-toolkit.ts"
-        }
-      ],
-      "meta": {
-        "updatedAt": "2026-12-20",
-        "title": {
-          "en": "HttpApi Toolkit",
-          "fr": "Boîte à outils HttpApi"
-        },
-        "description": {
-          "en": "An Effect AI toolkit generator that exposes selected HttpApi operations as typed dynamic tools backed by the generated API client.",
-          "fr": "Exposez des opérations HttpApi choisies en tant qu’outils IA typés."
-        },
-        "section": "libraries",
-        "order": 720,
-        "install": {
-          "packages": ["@krak-stack/registry", "effect@^4.2.0"],
-          "imports": {
-            "@/lib/httpapi-toolkit": "@krak-stack/registry/httpapi/toolkit"
-          }
-        }
-      }
-    },
-    {
-      "name": "httpapi-cli",
-      "title": "HttpApi CLI",
-      "description": "An Effect CLI generator using shared typed HttpApi operations, readable arguments and flags, and incremental NDJSON stream output.",
-      "meta": {
-        "updatedAt": "2026-12-20",
-        "title": {
-          "en": "HttpApi CLI",
-          "fr": "Interface en ligne de commande HttpApi"
-        },
-        "description": {
-          "en": "An Effect CLI generator using shared typed HttpApi operations, readable arguments and flags, and incremental NDJSON stream output.",
-          "fr": "Exposez les opérations choisies sous forme de commandes Effect."
-        },
-        "section": "libraries",
-        "order": 730,
-        "install": {
-          "registryItem": "httpapi-cli",
-          "packages": ["@krak-stack/registry", "effect@^4.2.0"],
-          "imports": {
-            "@/lib/httpapi-cli": "@krak-stack/registry/httpapi/cli"
-          }
-        }
-      },
-      "type": "registry:lib",
-      "registryDependencies": ["@krak-stack/httpapi-adapter"],
-      "dependencies": ["effect@latest"],
-      "files": [
-        {
-          "path": "src/lib/httpapi-cli/index.ts",
-          "type": "registry:file",
-          "target": "lib/httpapi-cli.ts"
-        }
-      ]
     },
     {
       "name": "provider-cnpg",

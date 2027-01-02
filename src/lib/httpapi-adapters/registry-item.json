@@ -1,0 +1,56 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "httpapi-adapters",
+  "title": "HttpApi Adapters",
+  "description": "Generate Effect CLI commands and AI tools for agents and MCP from one HttpApi.",
+  "meta": {
+    "createdAt": "2027-01-01",
+    "updatedAt": "2027-01-01",
+    "title": {
+      "en": "HttpApi Adapters",
+      "fr": "Adaptateurs HttpApi"
+    },
+    "description": {
+      "en": "Generate Effect CLI commands and AI tools for agents and MCP from one HttpApi.",
+      "fr": "Générez des commandes Effect CLI et des outils IA pour les agents et MCP à partir d’une seule HttpApi."
+    },
+    "section": "libraries",
+    "order": 640,
+    "install": {
+      "registryItem": "httpapi-adapters",
+      "packages": ["@krak-stack/registry", "effect@^4.2.0"],
+      "imports": {
+        "@/lib/httpapi-adapters": "@krak-stack/registry/httpapi-adapters"
+      }
+    }
+  },
+  "type": "registry:lib",
+  "dependencies": ["effect@latest"],
+  "files": [
+    {
+      "path": "src/lib/httpapi-adapters/index.ts",
+      "type": "registry:file",
+      "target": "lib/httpapi-adapters/index.ts"
+    },
+    {
+      "path": "src/lib/httpapi-adapters/httpapi.ts",
+      "type": "registry:file",
+      "target": "lib/httpapi-adapters/httpapi.ts"
+    },
+    {
+      "path": "src/lib/httpapi-adapters/cli.ts",
+      "type": "registry:file",
+      "target": "lib/httpapi-adapters/cli.ts"
+    },
+    {
+      "path": "src/lib/httpapi-adapters/mcp.ts",
+      "type": "registry:file",
+      "target": "lib/httpapi-adapters/mcp.ts"
+    },
+    {
+      "path": "src/lib/httpapi-adapters/toolkit.ts",
+      "type": "registry:file",
+      "target": "lib/httpapi-adapters/toolkit.ts"
+    }
+  ]
+}

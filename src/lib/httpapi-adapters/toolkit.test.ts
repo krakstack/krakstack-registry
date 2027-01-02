@@ -4,13 +4,8 @@ import { OpenAiStructuredOutput, Tool } from "effect/ai";
 import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-import {
-  HttpApiAdapter,
-  encodeHttpApiOperationResult,
-} from "@/lib/httpapi-adapter";
-import { httpApiAdapterTestLayer } from "../httpapi-adapter/test-utils";
-
-import { makeHttpApiToolkit } from "./index";
+import { HttpApiAdapter, encodeHttpApiOperationResult, Toolkit } from "./index";
+import { httpApiAdapterTestLayer } from "./test-utils";
 
 const TestApi = HttpApi.make("TestApi").add(
   HttpApiGroup.make("test")
@@ -39,11 +34,33 @@ const TestApi = HttpApi.make("TestApi").add(
 
 describe("HttpApi toolkit", () => {
   it.effect(
+    "keeps a null redaction instead of returning the original response",
+    () =>
+      Effect.gen(function* () {
+        const { toolkit, handlers } = yield* Toolkit.fromHttpApi({
+          transformResult: () => null,
+        });
+        const tools = yield* toolkit.pipe(Effect.provide(handlers));
+        const stream = yield* tools.handle("test_status", {});
+        expect(Array.from(yield* Stream.runCollect(stream))[0]).toMatchObject({
+          isFailure: false,
+          result: null,
+        });
+      }).pipe(
+        Effect.provide(
+          httpApiAdapterTestLayer(TestApi, {
+            execute: () => Effect.succeed("private"),
+          }),
+        ),
+      ),
+  );
+
+  it.effect(
     "constructs tools and handlers together without rebuilding definitions",
     () => {
       let definitions = 0;
       return Effect.gen(function* () {
-        const { toolkit: definition, handlers } = yield* makeHttpApiToolkit({
+        const { toolkit: definition, handlers } = yield* Toolkit.fromHttpApi({
           strict: () => {
             definitions++;
             return true;
@@ -93,7 +110,7 @@ describe("HttpApi toolkit", () => {
         baseUrl: "http://localhost",
       }).pipe(Layer.provide(Layer.succeed(HttpClient.HttpClient, http)));
       return Effect.gen(function* () {
-        const { toolkit: definition, handlers } = yield* makeHttpApiToolkit();
+        const { toolkit: definition, handlers } = yield* Toolkit.fromHttpApi();
         const toolkit = yield* definition.pipe(Effect.provide(handlers));
         const tool = definition.tools.workouts_summary;
         if (!tool) return yield* Effect.die("Missing summary tool");
@@ -127,7 +144,7 @@ describe("HttpApi toolkit", () => {
       });
       return Effect.gen(function* () {
         const { toolkit: toolkitDefinition, handlers } =
-          yield* makeHttpApiToolkit();
+          yield* Toolkit.fromHttpApi();
         const toolName = Object.keys(toolkitDefinition.tools)[0];
         expect(toolName).toBeDefined();
         const tool = toolkitDefinition.tools[toolName ?? ""];
@@ -168,7 +185,7 @@ describe("HttpApi toolkit", () => {
     });
     return Effect.gen(function* () {
       const { toolkit: toolkitDefinition, handlers } =
-        yield* makeHttpApiToolkit();
+        yield* Toolkit.fromHttpApi();
       const tool = toolkitDefinition.tools.test_create;
       expect(tool).toBeDefined();
       if (!tool) return yield* Effect.die("Missing create tool");
@@ -229,7 +246,7 @@ describe("HttpApi toolkit", () => {
 
   it.effect("rejects incomplete nested component data before execution", () =>
     Effect.gen(function* () {
-      const { toolkit } = yield* makeHttpApiToolkit();
+      const { toolkit } = yield* Toolkit.fromHttpApi();
       const tool = toolkit.tools.test_create;
       if (!tool) return yield* Effect.die("Missing create tool");
       const { codec } = OpenAiStructuredOutput.toCodecOpenAI(

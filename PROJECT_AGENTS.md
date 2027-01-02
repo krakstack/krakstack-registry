@@ -32,7 +32,7 @@
 
 - English and French are required for public copy. Store translations in `src/messages/en.json` and `src/messages/fr.json`; import from `src/paraglide/messages`.
 - Use `public/` for static assets, `scripts/` for utilities, and `tmp/` for uncommitted temporary files. Shared utilities live in `src/lib/`. `src/router.ts` defines routes for pages in `src/routes/`.
-- Serve OpenAPI at `/api/docs` and the application MCP server at `/api/mcp`. Use `@krak-stack/httpapi-toolkit` for HttpApi tools and `@krak-stack/httpapi-cli` for CLI support.
+- Serve OpenAPI at `/api/docs` and the application MCP server at `/api/mcp`. Use `@krak-stack/httpapi-adapters` for `Cli.fromHttpApi()`, `Toolkit.fromHttpApi()` and `Mcp.fromHttpApi()`.
 
 ## Registry services
 
